@@ -52,6 +52,10 @@ doc/
 
 | مجموعه | موضوع |
 |--------|--------|
+| [java-backend](java/java-backend/00-README.md) | ستون فقرات بک‌اند جاوا (چرخهٔ حیات) |
+| [spring-boot](java/spring-boot/00-README.md) | Spring Boot، IoC و MVC |
+| [java-persistence](java/java-persistence/00-README.md) | JDBC، JPA و Transaction |
+| [spring-security](java/spring-security/00-README.md) | Spring Security و هویت Request |
 | [java-internals](java/java-internals/00-README.md) | هسته و زیرساخت JVM |
 | [java-threads](java/java-threads/00-README.md) | Thread و چندنخی |
 | [java-concurrency](java/java-concurrency/00-README.md) | همزمانی، قفل و Race |
@@ -142,10 +146,12 @@ doc/
 ## مسیرهای پیشنهادی مطالعه (بین‌دسته‌ای)
 
 ### Backend Developer (جاوا)
-1. [java-internals](java/java-internals/00-README.md) → [exceptions](java/exceptions/00-README.md)
-2. [java-threads](java/java-threads/00-README.md) → [java-concurrency](java/java-concurrency/00-README.md)
-3. [build-and-maven](java/build-and-maven/00-README.md) → [docker](devops/docker/00-README.md)
-4. [communication-protocols](network/communication-protocols/00-README.md) → [microservices](architecture/microservices/00-README.md)
+1. [java-backend](java/java-backend/00-README.md) به‌عنوان مسیر یکپارچهٔ چرخهٔ حیات
+2. هم‌عمق با مسیر: [spring-boot](java/spring-boot/00-README.md) → [java-persistence](java/java-persistence/00-README.md) → [spring-security](java/spring-security/00-README.md)
+3. [java-internals](java/java-internals/00-README.md) → [exceptions](java/exceptions/00-README.md)
+4. [java-threads](java/java-threads/00-README.md) → [java-concurrency](java/java-concurrency/00-README.md)
+5. [build-and-maven](java/build-and-maven/00-README.md) → [docker](devops/docker/00-README.md)
+6. [communication-protocols](network/communication-protocols/00-README.md) → [microservices](architecture/microservices/00-README.md)
 
 ### DevOps / Platform
 1. [git](devops/git/00-README.md) → [docker](devops/docker/00-README.md)

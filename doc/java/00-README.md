@@ -28,12 +28,16 @@
 
 # دستهٔ جاوا و زبان
 
-مجموعه‌های مربوط به Runtime جاوا، همزمانی، I/O، Exception، Build و پیچیدگی الگوریتمی.
+مجموعه‌های مربوط به بک‌اند جاوا (ستون فقرات و تخصصی‌ها)، Runtime، همزمانی، I/O، Exception، Build و پیچیدگی الگوریتمی.
 
 بازگشت به [فهرست کل](../00-README.md).
 
 | مجموعه | خلاصه |
 |--------|--------|
+| [java-backend](java-backend/00-README.md) | ستون فقرات بک‌اند جاوا با چرخهٔ حیات؛ Zero → Expert |
+| [spring-boot](spring-boot/00-README.md) | Bootstrap، IoC، MVC و Actuator |
+| [java-persistence](java-persistence/00-README.md) | JDBC، Pool، JPA/Hibernate و Transaction |
+| [spring-security](spring-security/00-README.md) | Authentication، Authorization و Filter Chain |
 | [java-internals](java-internals/00-README.md) | Process، حافظه، GC، JIT و مشاهده‌پذیری JVM |
 | [java-threads](java-threads/00-README.md) | Thread API، Executor و Virtual Thread |
 | [java-concurrency](java-concurrency/00-README.md) | Race، قفل، JMM و تشخیص Contention |
@@ -46,9 +50,11 @@
 
 ## ترتیب پیشنهادی داخل دسته
 
-1. `java-internals` (مدل ذهنی Runtime)
-2. `exceptions` و `java-functional` (روزمره)
-3. `java-threads` → `java-concurrency`
-4. `java-reactive` بعد از Thread و آشنایی با I/O ناهم‌زمان
-5. `java-io-nio` و `build-and-maven` به‌موازات نیاز پروژه
-6. `big-o-complexity` وقتی درگیر هزینهٔ الگوریتم شدید
+1. `java-backend` (مسیر یکپارچهٔ چرخهٔ حیات؛ نقطهٔ شروع پیشنهادی بک‌اند)
+2. هم‌زمان با فصل‌های مرتبط ستون فقرات: `spring-boot`، `java-persistence`، `spring-security`
+3. `java-internals` (مدل ذهنی Runtime) وقتی لایهٔ JVM مبهم شد
+4. `exceptions` و `java-functional` (روزمره)
+5. `java-threads` → `java-concurrency`
+6. `java-reactive` بعد از Thread و آشنایی با I/O ناهم‌زمان
+7. `java-io-nio` و `build-and-maven` به‌موازات نیاز پروژه
+8. `big-o-complexity` وقتی درگیر هزینهٔ الگوریتم شدید

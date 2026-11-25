@@ -28,109 +28,37 @@
 
 # ۱۵. Concurrent Collection و BlockingQueue
 
-**هدف یادگیری:** ساختار دادهٔ آمادهٔ `java.util.concurrent` را به‌جای `synchronized(list)` انتخاب کنید و محدودیت «عملیات تکی امن است، ترکیب دو عمل نه» را جدی بگیرید.
+**هدف یادگیری:** ساختار آمادهٔ `java.util.concurrent` را به‌جای `synchronized` دور فهرست انتخاب کنید، و محدودیت «عمل تکی امن است، ترکیب دو عمل نه» را جدی بگیرید.
 
-**پیش‌نیاز:** [فصل ۱۲](12-executors-thread-pools-and-rejection-policies.md)؛ Producer–Consumer از [فصل ۸](08-wait-notify-and-producer-consumer.md)
+**پیش‌نیاز:** [فصل ۱۲](12-executors-thread-pools-and-rejection-policies.md)؛ تولیدکننده و مصرف‌کننده از [فصل ۸](08-wait-notify-and-producer-consumer.md)
 
-**خروجی پایان فصل:** برای سناریوهای Map، صف کار، و Snapshot خواندنی، کلاس درست را نام می‌برید و یک Pipeline با `BlockingQueue` می‌نویسید.
+**خروجی پایان فصل:** برای کش موجودی، صف کار، و عکس خواندنی کلاس درست را نام می‌برید و یک خط لوله با `BlockingQueue` می‌نویسید.
 
 ---
 
-## ۱۵.۱ اصل: Concurrent ≠ ترکیب اتمی
+## ۱۵.۱ عمل تکی امن است و بررسی بعد عمل هنوز مسابقه دارد
 
-`map.containsKey(k)` سپس `map.put(k, v)` روی `ConcurrentHashMap` هنوز Race دارد. متدهای اتمی مرکب استفاده کنید: `putIfAbsent`، `compute`، `computeIfAbsent`، `merge`.
+`containsKey` و بعد `put` روی `ConcurrentHashMap` هنوز مسابقه دارد. متد مرکب اتمی را بگذارید. `putIfAbsent`، `compute`، `computeIfAbsent`، `merge`. `cache.computeIfAbsent(id, this::loadFromDb)` بار را داخل همان عمل می‌آورد. در این Map برای یک کلید معمولاً محاسبات هم‌زمان سریال می‌شوند. تابع را گران و با اثر جانبی قفل‌دار ننویسید. اگر تابع همان Map را دوباره قفل کند بن‌بست ممکن است. کش قیمت چای اگر `contains` و بعد `put` باشد، دو درخواست هر دو پایگاه را می‌زنند و هر دو می‌نویسند.
 
-```java
-cache.computeIfAbsent(id, this::loadFromDb);
-```
+`ConcurrentHashMap` برای عمل تکی thread-safe است. پیمایش weakly consistent است. `ConcurrentModificationException` نمی‌دهد و ممکن است تغییر حین پیمایش را ببیند یا نبیند. کلید و مقدار null مجاز نیست. جایگزین `Hashtable` و `Collections.synchronizedMap` برای خواندن زیاد است. `size` تقریبی و گران‌تر از `HashMap` تک‌نخی است. برای منطق کسب‌وکار به `size == 0` حساس نباشید. `isEmpty` هم لحظه‌ای است. برای شمارندهٔ هر کلید `merge(k, 1, Integer::sum)` یا `LongAdder` داخل مقدار، با دقت. موجودی را با `size` این Map تصمیم نگیرید.
 
-`loadFromDb` ممکن است هم‌زمان برای یک کلید در برخی سناریوها دو بار صدا شود؟ در CHM جاوا، برای یک کلید معمولاً محاسبات هم‌زمان serialize می‌شوند — اما تابع را **گران و با Side Effect قفل‌دار** ننویسید (خطر Deadlock اگر تابع همان Map را قفل کند).
+`CopyOnWriteArrayList` و `CopyOnWriteArraySet` هر نوشتن یک کپی از آرایه می‌سازند. پیمایش روی عکس پایدار است و خواننده قفل نمی‌گیرد. برای شنوندهٔ کم‌تغییر و فهرست پیکربندی نادر مناسب است. برای نوشتن زیاد نامناسب است چون هر `add` هزینهٔ خطی دارد. فهرست شنوندهٔ «موجودی تمام شد» اگر شب یک بار عوض شود این‌جاست. اگر هر سفارش به آن اضافه کند، کپی مدام حافظه را می‌خورد.
 
-## ۱۵.۲ `ConcurrentHashMap`
+## ۱۵.۲ صف کران‌دار فشار را به تولیدکننده برمی‌گرداند
 
-- Thread-safe برای عملیات تکی؛ Iteration weakly consistent (ConcurrentModificationException نمی‌دهد؛ ممکن است تغییر حین پیمایش را ببیند یا نبیند).
-- `null` کلید/مقدار مجاز نیست.
-- جایگزین `Hashtable` و `Collections.synchronizedMap` برای خواندن زیاد.
-- `size()` تقریبی/گران‌تر از `HashMap` تک‌نخی است؛ برای منطق کسب‌وکار به `size == 0` حساس نباشید؛ `isEmpty` هم لحظه‌ای است.
+`ArrayBlockingQueue` کران‌دار است، روی آرایه، با یک قفل ساده. `LinkedBlockingQueue` می‌تواند کران داشته باشد و برای گذاشتن و برداشتن دو قفل دارد. `SynchronousQueue` ظرفیت صفر است و تحویل دست‌به‌دست. `PriorityBlockingQueue` اولویت دارد و بی‌کران است. `DelayQueue` عنصر را فقط بعد از تأخیر قابل برداشتن می‌کند. `LinkedTransferQueue` اگر مصرف‌کننده حاضر باشد فوری تحویل می‌دهد. `put` و `take` تا جا یا عنصر مسدود می‌شوند. `offer` و `poll` غیرمسدودند یا مهلت دارند. `add` روی صف پر استثنا می‌دهد.
 
-برای شمارندهٔ per-key: `merge(k, 1, Integer::sum)` یا `LongAdder` داخل value با دقت.
+خط لوله این است. صف ۲۵۶تایی. تولیدکننده در حلقه `put` می‌کند و اگر قطع شد پرچم را برمی‌گرداند. مصرف‌کننده تا وقتی قطع نشده `take` می‌کند و پردازش می‌کند و همان استثنا را با Restore تمام می‌کند. نام نخ‌ها `producer` و `consumer` است تا دامپ معلوم باشد کدام طرف خوابیده. کران صف فشار برگشتی است. صف بی‌کران یعنی تولیدکننده می‌تواند حافظه را پر کند. سفارش تصویر اگر سریع‌تر از تغییر اندازه بیاید، ۲۵۶ تا در صف می‌ماند و بعدی منتظر جا می‌شود، نه این‌که Heap تا کشته شدن فرآیند رشد کند.
 
-## ۱۵.۳ CopyOnWrite
+`ConcurrentLinkedQueue` مسدود نمی‌شود، بی‌کران است، و `offer` و `poll` بدون parkاند. برای وقتی مسدود شدن نمی‌خواهید و خودتان اندازه را کنترل می‌کنید. `size` پیمایش است و خطی. `Collections.synchronizedX` پوشش قفل درشت روی مجموعهٔ معمولی است. پیمایش باید `synchronized` روی همان پوشش باشد. برای کد تازه معمولاً Map هم‌زمان یا کپی‌هنگام‌نوشتن یا حبس بهتر است. `Vector` و `Hashtable` میراث‌اند. API قدیمی و قفل درشت.
 
-`CopyOnWriteArrayList` / `CopyOnWriteArraySet`: هر Write یک کپی از آرایه. Iteration روی Snapshot پایدار، بدون قفل خواننده.
+## ۱۵.۳ جمع‌بندی
 
-مناسب: Listenerهای کم‌تغییر، لیست کانفیگ نادر. نامناسب: Write زیاد — هزینهٔ O(n) هر add.
+پیمایش‌گر هم‌زمان ممکن است عنصری را که بعد از ساختش اضافه شده نبیند. اگر در دامپ یا باگ «گاهی عنصر نیست» دیدید، عکس دقیق را با کپی زیر قفل یا ساختار تغییرناپذیر منتشرشده بگیرید نه با امید به پیمایش زنده. Map پرخواندن و پرنوشتن هم‌زمان `ConcurrentHashMap` است. فهرست شنوندهٔ نادر `CopyOnWriteArrayList`. کار بین نخ‌ها با سقف `ArrayBlockingQueue`. تحویل بدون بافر `SynchronousQueue`. اولویت `PriorityBlockingQueue` به‌علاوهٔ سقف بیرونی، چون خودش بی‌کران است.
 
-## ۱۵.۴ صف‌های Blocking
+ساختار هم‌زمان عمل تکی را امن می‌کند نه منطق کسب‌وکار چندگامه را. صف کران‌دار فشار برگشتی است. `compute` را به contains و put ترجیح دهید.
 
-| کلاس | ویژگی |
-|--------|--------|
-| `ArrayBlockingQueue` | کران‌دار، آرایه، یک قفل (ساده) |
-| `LinkedBlockingQueue` | اختیاری کران‌دار؛ دو قفل put/take |
-| `SynchronousQueue` | ظرفیت صفر؛ تحویل دست‌به‌دست |
-| `PriorityBlockingQueue` | اولویت؛ **بی‌کران** |
-| `DelayQueue` | عنصر فقط بعد از Delay قابل take |
-| `LinkedTransferQueue` | Transfer فوری در صورت وجود Consumer |
-
-عملیات:
-
-- `put` / `take`: مسدود تا جا/عنصر.
-- `offer` / `poll`: غیرمسدود یا با Timeout.
-- `add` روی صف پر → Exception.
-
-Pipeline کلاسیک:
-
-```java
-BlockingQueue<Job> q = new ArrayBlockingQueue<>(256);
-
-new Thread(() -> {
-    try {
-        while (true) q.put(nextJob());
-    } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-    }
-}, "producer").start();
-
-new Thread(() -> {
-    try {
-        while (!Thread.currentThread().isInterrupted()) {
-            process(q.take());
-        }
-    } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-    }
-}, "consumer").start();
-```
-
-کران صف = Backpressure. صف بی‌کران یعنی Producer می‌تواند حافظه را پر کند.
-
-## ۱۵.۵ `ConcurrentLinkedQueue`
-
-Non-blocking، unbounded، `offer`/`poll` بدون park. برای وقتی مسدود شدن نمی‌خواهید و خودتان اندازه را کنترل می‌کنید. `size()` پیمایش است — O(n).
-
-## ۱۵.۶ `Collections.synchronizedX` هنوز کجاست؟
-
-پوشش قفل درشت روی Collection معمولی. Iteration باید `synchronized (wrapper)` باشد. برای کد جدید معمولاً CHM یا CopyOnWrite یا Confinement بهتر است.
-
-`Vector` و `Hashtable` میراث‌اند؛ API قدیمی، قفل درشت.
-
-## ۱۵.۷ Weakly Consistent Iterator
-
-در Dump و باگ‌های «گاهی عنصر نیست»: Iterator Concurrent ممکن است عنصری را که بعد از ساخت Iterator اضافه شده نبیند. اگر Snapshot دقیق لازم است: کپی زیر قفل، یا ساختار Immutable منتشرشده.
-
-## ۱۵.۸ انتخاب سریع
-
-```text
-Map پرخواندن/پرنوشتن هم‌زمان     → ConcurrentHashMap
-لیست Listener نادر-تغییر         → CopyOnWriteArrayList
-کار بین Threadها با سقف          → ArrayBlockingQueue
-تحویل بدون بافر                  → SynchronousQueue
-اولویت                          → PriorityBlockingQueue (+ سقف بیرونی)
-```
-
-## ۱۵.۹ جمع‌بندی
-
-Concurrent Collection عملیات تکی را امن می‌کند نه منطق کسب‌وکار چندگامه را. صف کران‌دار Backpressure است. `compute*` را به contains+put ترجیح دهید.
+فصل بعد هماهنگی جریان را از محافظت داده جدا می‌کند. چفت یک‌بار، مانع تکرارشونده، و مجوز برای سقف پایگاه.
 
 ---
 

@@ -32,107 +32,41 @@
 
 **پیش‌نیاز:** فصل ۱ تا ۵. قرارداد HTTP در [java-backend](../java-backend/00-README.md) (فصل ۱۰) برای لایهٔ web مفروض است.
 
-**خروجی پایان فصل:** یک درخت پکیج رسم می‌کنید که در آن کلاس اصلی، مرز اسکن، محل تنظیمات و محل فایل‌های `application` بدون ابهام باشند.
+**خروجی پایان فصل:** درخت پکیج فروشگاه را طوری رسم می‌کنید که کلاس اصلی، مرز اسکن، محل تنظیمات و فایل `application` معلوم باشد و بگویید چرا `POST /orders` مشتری ۴۲ با کنترلر درست باز هم ۴۰۴ می‌شود.
 
 ---
 
-## ۶.۱ ریشهٔ اسکن، ریشهٔ معماری است
+## ۶.۱ اسکن از پکیج کلاس اصلی پایین می‌رود، نه از کل پروژه
 
-`@SpringBootApplication` روی کلاس `com.shop.ShopApplication` یعنی اسکن پیش‌فرض از `com.shop` به پایین است. کلاسی در `com.other.billing` دیده نمی‌شود، حتی اگر `@RestController` داشته باشد. علامت آن ۴۰۴ یا نبود Bean هنگام تزریق است، نه خطای کامپایل.
+`@SpringBootApplication` روی `com.shop.ShopApplication` یعنی اسکن پیش‌فرض از `com.shop` به پایین است. کلاسی در `com.other.billing` دیده نمی‌شود، حتی اگر `@RestController` داشته باشد. کامپایل موفق است. در refresh هیچ Beanی برای آن مسیر ثبت نمی‌شود. درخواست ۴۲ به پورت می‌رسد و ۴۰۴ می‌گیرد، یا تزریق همان Bean در Startup می‌شکند. این خطای کامپایل نیست. مرز اسکن خالی است.
 
-```text
-src/main/java/com/shop/
-  ShopApplication.java          ← مرز اسکن
-  web/OrderController.java
-  service/OrderService.java
-  persistence/OrderRepository.java
-  config/ShopConfiguration.java
-src/main/resources/
-  application.yaml
-  application-prod.yaml
-src/test/java/com/shop/...
-```
+کنترلر سفارش، سرویس، مخزن، و `@Configuration` باید زیر همان ریشه باشند یا صریحاً `@Import` شوند. لایه‌هایی مثل `web` و `service` و `persistence` قرارداد تیمی‌اند، نه الزام Boot. الزام Boot این است که Stereotype زیر ریشه باشد. فایل `application.yaml` و `application-prod.yaml` در `src/main/resources` می‌نشینند، نه کنار کلاس جاوا. YAML داخل `src/main/java` روی Classpath منابع نمی‌آید، مگر ساخت غیرمعمول، و فصل ۴ آن کلید را هرگز نمی‌بیند. پورت پیش‌فرض می‌ماند و شما فایل را «گذاشته‌اید».
 
-لایه‌ها قرارداد تیمی‌اند، نه الزام Boot. الزام Boot این است که Stereotype زیر ریشهٔ اسکن باشد یا صریحاً `@Import` شود.
+یک `main` دوم در همان ماژول مرز اسکن را دو تا می‌کند. یک نقطهٔ ورود، یک مرز.
 
----
+## ۶.۲ Stereotype فقط اگر دیده شود وارد Context می‌شود
 
-## ۶.۲ هر نوع کلاس کی وارد Context می‌شود
+`@RestController` با اسکن، Handler برای MVC می‌شود. اگر دیده نشود، مسیری برای `/orders` نیست. `@Service` هم با اسکن می‌آید و جای تراکنش و منطق دامنه است. پروکسی آن در فصل ۱۹ است. `@Repository` استثنای پایگاه را به `DataAccessException` ترجمه می‌کند. جزئیات داده در [java-persistence](../java-persistence/00-README.md) است. `@Configuration` باید خودش دیده شود تا `@Bean`های داخلش پردازش شوند. کلاس محصولِ آن متد لازم نیست Stereotype داشته باشد. کلاس معمولی که با `new` ساخته می‌شود هرگز خودکار وارد ظرف نمی‌شود.
 
-| قرارداد | کشف | نقش در اجرا |
-|---------|-----|-------------|
-| `@RestController` | Component Scan | Handler برای MVC |
-| `@Service` | Component Scan | تراکنش و منطق دامنه؛ پروکسی در فصل ۱۹ |
-| `@Repository` | Component Scan | ترجمهٔ استثنا به DataAccessException؛ جزئیات داده در [java-persistence](../java-persistence/00-README.md) |
-| `@Configuration` | Component Scan | منبع `@Bean` |
-| `@Bean` داخل Configuration | هنگام پردازش کلاس پیکربندی | تعریف صریح، بدون نیاز به Stereotype روی خود کلاس محصول |
-| کلاس معمولی `new` | هرگز خودکار | خارج از چرخهٔ Boot |
+اگر کلاس پیکربندی بیرون از ریشه باشد، Beanهایش نیستند مگر `@Import` یا `scanBasePackages`. گسترش بی‌جهت `scanBasePackages` به کل `com` هزینهٔ Startup را بالا می‌برد و ممکن است Bean تصادفی کتابخانه را بردارد. کنترلر فروشگاه بالا می‌آید و کنارش یک پیکربندی ناخواسته DataSource دیگری می‌سازد. موجودی ۴۲ به پایگاه غلط می‌رود.
 
-`@Configuration` خودش باید دیده شود. اگر کلاس پیکربندی خارج از ریشه باشد، `@Bean`هایش وجود ندارند مگر `@Import` یا `scanBasePackages`.
+DTO را `@Component` نکنید. هر درخواست با `new` یا Jackson ساخته می‌شود. اگر Singleton شود، بدنهٔ سفارش مشتری قبلی داخل شیء مشترک می‌ماند و چای نفر بعد با فنجان نفر قبل قاطی می‌شود. Entity را هم `@Component` نکنید. چرخهٔ آن مال Persistence Context است، نه مال BeanFactory. یک Entity مشترک بین درخواست‌ها همان قاطی شدن را در سطح ردیف می‌سازد.
 
-```java
-@SpringBootApplication(scanBasePackages = "com.shop")
-public class ShopApplication { }
-```
+## ۶.۳ ماژول دوم روی Classpath کافی نیست
 
-گسترش بی‌جهت `scanBasePackages` به کل `com` هزینهٔ Startup و خطر برداشتن Bean تصادفی از کتابخانه را بالا می‌برد.
+در پروژهٔ چندماژوله، `@SpringBootApplication` معمولاً در ماژول `app` است. اسکن کلاس ماژول دیگر را فقط وقتی می‌بیند که وابستگی Maven یا Gradle کلاس را روی Classpath گذاشته باشد و پکیج زیر ریشهٔ اسکن باشد یا `@Import` شده باشد. اشتباه رایج این است که دامنه `com.shop.domain` باشد و اپ `com.shop.app`. اسکن از `com.shop.app` دامنه را نمی‌بیند. یا ریشه را `com.shop` بگذارید، یا پیکربندی دامنه را `@Import` کنید. JAR بدون تطبیق پکیج یعنی کلاس هست و Bean نیست. همان فرق مرحلهٔ Classpath و مرحلهٔ شرط در فصل ۲، این‌بار برای کد خودتان.
 
----
+Auto-Configuration کتابخانه را با اسکن اپلیکیشن پیدا نکنید. آن مسیر مال `AutoConfiguration.imports` است و فصل ۲۰ آن را باز می‌کند. `@Component` روی کلاس پیکربندی داخل JAR شخص ثالث، اگر پکیجش اسکن نشود، هرگز ساخته نمی‌شود. برای آن کتابخانه Starter لازم است، نه امید به اسکن `com.shop`.
 
-## ۶.۳ منابع و تست
+`src/test/resources/application.yaml` فقط در تست روی Environment می‌نشیند و می‌تواند کلید اصلی را بپوشاند. این مطلوب است اگر تیم بداند تست همان فایل تولید را اجرا نمی‌کند. کد تولید را در `src/test` کپی نکنید تا پورت عوض شود. Profile به نام `test` یا `@TestPropertySource` همان کار را روی چرخهٔ واقعی ویژگی انجام می‌دهد. فصل ۱۷ آن را نشان می‌دهد. `@SpringBootTest` باید همان کلاس اصلی یا زیرکلاس مشخص را بالا بیاورد، نه یک `@SpringBootApplication` دوم که مرز دیگری اسکن می‌کند.
 
-`src/main/resources` روی Classpath اصلی است. `src/test/resources/application.yaml` فقط در تست روی Environment می‌نشیند و می‌تواند کلیدهای اصلی را بپوشاند. این رفتار مطلوب است به شرطی که تیم بداند تست «همان فایل تولید» را اجرا نمی‌کند.
+منطق سفارش را که مستقیم از کنترلر به مخزن می‌رود Boot مانع نیست. تست لایه و تراکنش سخت می‌شود. مرز `@Transactional` سرویس است. اگر کنترلر خودش موجودی را کم کند، پروکسی سرویس دور زده می‌شود و همان دام خودفراخوانی فصل تراکنش برمی‌گردد.
 
-کد تولید را در `src/test` کپی نکنید تا پورت را عوض کنید. Profile `test` یا `@TestPropertySource` همان کار را روی چرخهٔ واقعی Property انجام می‌دهد (فصل ۱۷).
+## ۶.۴ جمع‌بندی
 
-کلاس `public static void main` دوم در یک ماژول گیج‌کننده است. یک نقطهٔ ورود، یک مرز اسکن.
+ساختار خوب یعنی مرز اسکن واضح. کنترلر زیر کلاس اصلی کشف می‌شود، DTO و Entity Bean نمی‌شوند، و ماژول دوم هم Classpath می‌خواهد هم پکیج. ۴۰۴ بعد از Startup سالم اغلب یعنی مسیر هرگز Handler نشده، نه اینکه پورت فصل ۳ خراب است.
 
----
-
-## ۶.۴ ماژول چندگانه
-
-در پروژهٔ چندماژوله، `@SpringBootApplication` معمولاً در ماژول `app` است و دامنه در ماژول‌های دیگر. اسکن فقط وقتی کلاس‌های ماژول دیگر را می‌بیند که:
-
-1. وابستگی Maven/Gradle برقرار باشد (کلاس روی Classpath).
-2. پکیج آن‌ها زیر ریشهٔ اسکن باشد یا `@Import` شده باشند.
-
-اشتباه رایج: ماژول `domain` با پکیج `com.shop.domain` و اپ با `com.shop.app`. اسکن از `com.shop.app` دامنه را نمی‌بیند. یا ریشه را `com.shop` بگذارید، یا پیکربندی دامنه را `@Import` کنید.
-
-Auto-Configuration کتابخانه‌ای را با Component Scan اپلیکیشن پیدا نکنید. آن مسیر مال `AutoConfiguration.imports` است (فصل ۲۰).
-
----
-
-## ۶.۵ Conventionهایی که Boot فرض می‌کند
-
-- نام فایل `application.yaml` نه `config.yaml`، مگر مکان را عوض کنید.
-- پکیج کلاس اصلی، مرز دامنهٔ کامپوننت است.
-- `@SpringBootApplication` را روی یک کلاس نگه دارید. تکرار آن در تست با `@SpringBootTest` باید همان کلاس یا زیرکلاس مشخص باشد.
-- DTO را `@Component` نکنید. DTO هر Request با `new` یا Jackson ساخته می‌شود و نباید Singleton شود.
-- Entity را `@Component` نکنید. چرخهٔ Entity مال Persistence Context است، نه مال BeanFactory.
-
----
-
-## ۶.۶ دام روزمره
-
-1. **کنترلر در پکیج بالاتر از کلاس main.** کامپایل موفق، اسکن خالی، ۴۰۴.
-2. **`@Component` روی کلاس پیکربندی کتابخانه داخل JAR شخص ثالث بدون اینکه پکیج اسکن شود.** آن Bean هرگز ساخته نمی‌شود. برای کتابخانه Starter بسازید.
-3. **منطق در Controller که مستقیم Repository را صدا می‌زند.** Boot مانع نیست؛ تست لایه و تراکنش سخت می‌شود. Service مرز `@Transactional` است ([java-persistence](../java-persistence/00-README.md)).
-4. **فایل YAML در `src/main/java`.** روی Classpath منابع نمی‌نشیند مگر build غیرمعمول.
-
----
-
-## ۶.۷ چک‌لیست
-
-- [ ] ریشهٔ `@ComponentScan` را با پکیج کلاس اصلی یکی می‌دانم.
-- [ ] DTO و Entity را Bean نمی‌کنم.
-- [ ] در چندماژوله، Classpath و پکیج را هر دو چک می‌کنم.
-- [ ] `src/test/resources` را سایهٔ پیکربندی تست می‌دانم نه راز.
-
----
-
-## ۶.۸ جمع‌بندی
-
-ساختار خوب یعنی مرز اسکن واضح و لایهٔ مشخص. فصل بعد روی همان Beanهای کشف‌شده، سبک تزریق وابستگی و لحظهٔ Populate را باز می‌کند.
+فصل بعد روی همان Beanهای کشف‌شده، سبک تزریق و لحظهٔ پر شدن وابستگی را باز می‌کند. آنجا می‌بینید سرویس سفارش کی نمونهٔ مخزن را می‌گیرد، هنوز قبل از آنکه ۴۲ به متد برسد.
 
 ---
 

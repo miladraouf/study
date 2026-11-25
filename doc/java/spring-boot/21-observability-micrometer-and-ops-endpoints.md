@@ -32,139 +32,33 @@
 
 **پیش‌نیاز:** فصل ۱۱ و ۱۸. سه سیگنال یک Request در [java-backend](../java-backend/00-README.md) (فصل ۲۸). حجم لاگ در [backend-capacity](../../architecture/backend-capacity/00-README.md).
 
-**خروجی پایان فصل:** یک Timer با Tag محدود ثبت می‌کنید، `/actuator/prometheus` را از API جدا می‌کنید، و Liveness را از سلامت پایگاه‌داده جدا توضیح می‌دهید.
+**خروجی پایان فصل:** برای سفارش‌های پذیرفته‌شده یک Timer با Tag محدود ثبت می‌کنید، `/actuator/prometheus` را از API جدا می‌کنید، و Liveness را از سلامت پایگاه جدا توضیح می‌دهید.
 
 ---
 
-## ۲۱.۱ سه سیگنال، یک رخداد
+## ۲۱.۱ عدد تجمیع جای روایت یک سفارش را نمی‌گیرد
 
-Log (لاگ) روایت یک رخداد است. Metric (متریک) عدد تجمیع‌شده در زمان است. Trace (رد) رابطهٔ Span (بازه)ها بین سرویس‌هاست. Spring Boot ۳ این‌ها را پشت Observation (مشاهده) جمع می‌کند: یک فراخوانی که Timer می‌سازد و اگر Tracer روی Classpath باشد Span هم باز می‌کند.
+لاگ روایت یک رخداد است. متریک عدد تجمیع‌شده در زمان است. رد، رابطهٔ Spanها بین سرویس‌هاست. Boot ۳ این‌ها را پشت Observation جمع می‌کند. یک فراخوانی که Timer می‌سازد و اگر Tracer روی Classpath باشد Span هم باز می‌کند. فصل ۱۱ لاگ و MDC و health روزمره را پوشاند. اینجا ابزار اندازه‌گیری است. Micrometer برای متریک همان نقش SLF4J را برای لاگ دارد. کد شما پیاده‌سازی Prometheus یا OTLP را نمی‌شناسد. `MeterRegistry` را Auto-Config می‌سازد. شما Counter یا Timer یا Gauge ثبت می‌کنید و JAR مقصد روی Classpath Binding را عوض می‌کند. `micrometer-registry-prometheus` نقطهٔ `prometheus` را نامزد می‌کند. Exposure هنوز جداست. نسخه از BOM می‌آید.
 
-فصل ۱۱ لاگ، MDC و `health` روزمره را پوشاند. اینجا ابزار اندازه‌گیری و Endpointهایی است که برای عملیات باز می‌کنید. Micrometer برای متریک همان نقش SLF4J را برای لاگ دارد. کد شما پیاده‌سازی Prometheus یا OTLP را نمی‌شناسد.
+شمارندهٔ `shop.orders.placed` را یک‌بار در سازندهٔ کامپوننت ثبت کنید و در پذیرش سفارش `increment` کنید. ساخت متر داخل هر درخواست نام تکراری می‌سازد و حافظه را با سری تازه پر می‌کند. Timer را هم یک‌بار بسازید و `record` کنید. `publishPercentileHistogram` سطل صدکی می‌دهد و تعداد سری را چند برابر می‌کند. فقط روی مسیر بحرانی روشن کنید. هر پذیرش ۴۲ یک رخداد لاگ است و یک واحد روی همان شمارنده. شناسهٔ ۴۲ خودش سری زمانی نیست.
 
----
+## ۲۱.۲ برچسب پرکاردینال خودش حادثه است
 
-## ۲۱.۲ MeterRegistry دفتر است نه انبار
+Tag بخشی از هویت سری است. هر ترکیب تازه یک سری در حافظهٔ Registry و در Prometheus است. `method` و `status` و قالب `uri` مناسب‌اند. شناسهٔ سفارش، ایمیل، متن آزاد خطا، SKU بی‌کران، و شناسهٔ کاربر نامناسب‌اند. متر پیش‌فرض `http.server.requests` قالب Mapping را می‌گذارد نه مقدار مسیر را. Tag به نام `orderId` برای هر سفارش یک سری می‌سازد و فرآیند زیر بار حافظه را تمام می‌کند، پیش از آنکه موجودی تمام شود.
 
-`MeterRegistry` (دفتر متر) را Auto-Configuration می‌سازد. شما Counter (شمارنده)، Timer (زمان‌سنج) یا Gauge (شاخص لحظه‌ای) ثبت می‌کنید. Binding مقصد یک JAR جدا روی Classpath است.
+سقف `MeterFilter.maximumAllowableTags` دفاع است، نه طراحی. طراحی این است که Tag پرکاردینال اصلاً ثبت نشود. سری قدیمی سمت Prometheus تا پایان retention می‌ماند. RAM جاوا آن تاریخچه را پاک نمی‌کند. Observation با `lowCardinalityKeyValue` مثل کانال `web` وارد متریک می‌شود. `highCardinalityKeyValue` برای Span است، مثلاً شناسهٔ درخواست، و نباید به متریک نشت کند. اگر پل Tracing نباشد، همان کد فقط متریک می‌سازد. `@Observed` روی متد عمومی، وقتی AOP باشد، از پروکسی رد می‌شود. فراخوانی `this` زمان را ثبت نمی‌کند. فصل ۱۹ همان دور زدن را گفت. Bean مربوط به `@Timed` را خودتان تعریف می‌کنید. نرخ نمونه را با `management.tracing.sampling.probability` نگه دارید. اگر پل Tracing حاضر باشد `traceId` وارد الگوی لاگ می‌شود، و MDC دست‌ساز همچنان در `finally` پاک می‌شود.
 
-```java
-@Component
-public class OrderMetrics {
-    private final Counter placed;
+## ۲۱.۳ پورت ۹۰۹۰ مجوز نیست
 
-    public OrderMetrics(MeterRegistry registry) {
-        this.placed = Counter.builder("shop.orders.placed")
-                .description("orders accepted")
-                .register(registry);
-    }
+`include` را به `health` و `info` و `metrics` و `prometheus` محدود کنید و روی پورت مدیریت بگذارید. `prometheus` برای Scrape دوره‌ای است و هزینهٔ سری‌ها را دارد. `metrics` خواندن یک نام است و وقتی نام‌ها زیاد است کند می‌شود. `heapdump` برای نشت حافظه است و فایل بزرگ و دادهٔ زنده دارد. `env` منشأ ویژگی و گاهی رمز است. `enabled: false` روی `env` و `heapdump` از `include: "*"` تصادفی هم جلوتر است. پورت ۹۰۹۰ سوکت را از API جدا می‌کند تا شبکهٔ کاربر به آن نرسد. مجوز نیست. هر دو پورت به یک Context وصل‌اند و با بستن Context هر دو می‌میرند.
 
-    public void accepted() {
-        placed.increment();
-    }
-}
-```
+Liveness یعنی فرآیند قفل نشده. Readiness می‌تواند Pool را ببیند. قطع پایگاه باید Pod را از چرخش بار خارج کند، نه اینکه فرآیند را بی‌دلیل Restart کند. پروب‌ها در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md) هستند. سفارش ۴۲ اگر به Podی برسد که زنده است ولی آماده نیست، نباید موجودی را نصفه ببیند.
 
-Timer را یک‌بار بسازید و `record` کنید؛ ساخت متر داخل هر Request نام تکراری تولید می‌کند. `publishPercentileHistogram()` سطل صدکی می‌دهد و تعداد سری را چند برابر می‌کند. فقط روی مسیر بحرانی روشن کنید. با این وابستگی، Endpoint به نام `prometheus` نامزد می‌شود؛ Exposure هنوز جداست (فصل ۱۱). نسخه از BOM می‌آید (فصل ۲).
+## ۲۱.۴ جمع‌بندی
 
-```xml
-<dependency>
-    <groupId>io.micrometer</groupId>
-    <artifactId>micrometer-registry-prometheus</artifactId>
-</dependency>
-```
+روند را متریک بگیرید و رخداد تکی را لاگ. Tag را به مجموعهٔ کوچک محدود کنید. خودفراخوانی را اندازه‌گیری‌شده فرض نکنید. `env` و `heapdump` حتی با Exposure گسترده خاموش بمانند و Liveness از سلامت وابستگی جدا باشد.
 
----
-
-## ۲۱.۳ Tag و انفجار کاردینالیتی
-
-Tag (برچسب) بخشی از هویت سری زمانی است. هر ترکیب تازه از مقدارها یک سری در حافظهٔ Registry و در Prometheus است.
-
-| مناسب | نامناسب |
-|--------|---------|
-| `method=GET`، `status=200`، قالب `uri` | شناسهٔ سفارش، ایمیل، متن آزاد خطا |
-| نام محدود استثنا | SKU یا شناسهٔ کاربر |
-
-متر پیش‌فرض سرور، `http.server.requests`، قالب Mapping را می‌گذارد نه مقدار Path را. Tag به نام `orderId` برای هر سفارش یک سری می‌سازد.
-
-سقف دفاعی روی همان نام:
-
-```java
-@Bean
-MeterFilter capSku() {
-    return MeterFilter.maximumAllowableTags(
-            "shop.orders", "sku", 50, MeterFilter.deny());
-}
-```
-
-طراحی درست این است که Tag پرکاردینال اصلاً ثبت نشود. سری قدیمی سمت Prometheus تا پایان retention می‌ماند؛ RAM فرآیند جاوا آن تاریخچه را پاک نمی‌کند.
-
----
-
-## ۲۱.۴ Observation و مرز پروکسی
-
-```java
-Observation.createNotStarted("shop.place", observations)
-        .lowCardinalityKeyValue("channel", "web")
-        .observe(() -> service.place(cmd));
-```
-
-`ObservationRegistry` یک Bean بوت است. `lowCardinalityKeyValue` وارد متریک می‌شود. `highCardinalityKeyValue` برای Span است، مثلاً شناسهٔ درخواست، و نباید به متریک نشت کند. اگر پل Tracing نباشد، همان کد فقط متریک می‌سازد.
-
-`@Observed` روی متد `public`، وقتی AOP روی Classpath باشد، از پروکسی رد می‌شود. فراخوانی `this` زمان را ثبت نمی‌کند (فصل ۱۹). Bean مربوط به `@Timed` را خودتان تعریف می‌کنید. نرخ نمونه را با `management.tracing.sampling.probability` نگه دارید. اگر پل Tracing حاضر باشد `traceId` وارد الگوی لاگ می‌شود، و MDC دست‌ساز همچنان در `finally` پاک می‌شود (فصل ۱۱).
-
----
-
-## ۲۱.۵ Endpoint عملیاتی
-
-```yaml
-management:
-  server:
-    port: 9090
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: when_authorized
-    env:
-      enabled: false
-    heapdump:
-      enabled: false
-  metrics:
-    tags:
-      application: shop
-```
-
-| Endpoint | کاربرد حادثه | اگر دائم باز بماند |
-|----------|----------------|---------------------|
-| `prometheus` | Scrape دوره‌ای | هزینهٔ سری‌ها |
-| `metrics` | خواندن یک نام | کند وقتی نام‌ها زیاد است |
-| `heapdump` | نشت حافظه | فایل بزرگ و دادهٔ زنده |
-| `env` | منشأ Property | رمز و نشانی |
-
-پورت `9090` مجوز نیست؛ سوکت را از API جدا می‌کند تا شبکهٔ کاربر به آن نرسد (فصل ۱۱ و ۱۸). هر دو پورت به یک Context وصل‌اند. `enabled: false` از `include: "*"` تصادفی هم جلوتر است.
-
-Liveness (`/actuator/health/liveness`) یعنی فرآیند قفل نشده. Readiness می‌تواند Pool را ببیند. قطع پایگاه باید Pod را از چرخش بار خارج کند. Probeها در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md).
-
----
-
-## ۲۱.۶ چک‌لیست
-
-- [ ] روند را متریک می‌گیرم و رخداد تکی را لاگ.
-- [ ] Tag را به مجموعهٔ کوچک محدود می‌کنم.
-- [ ] خودفراخوانی را اندازه‌گیری‌شده فرض نمی‌کنم.
-- [ ] `env` و `heapdump` حتی با Exposure گسترده خاموش‌اند.
-- [ ] Liveness را از سلامت وابستگی جدا می‌کنم.
-
----
-
-## ۲۱.۷ جمع‌بندی
-
-Micrometer قرارداد ثبت است و Actuator پنجرهٔ خواندن همان Process. عدد بدون مرز Tag خودش حادثه می‌سازد. فصل بعد وقتی همین Process بالا نمی‌آید، یا در محیط واقعی بد رفتار می‌کند، مسیر عیب‌یابی Bootstrap را مشخص می‌کند.
+فصل بعد وقتی همین فرآیند بالا نمی‌آید، یا در محیط واقعی بد رفتار می‌کند، مسیر عیب‌یابی Bootstrap را مشخص می‌کند.
 
 ---
 

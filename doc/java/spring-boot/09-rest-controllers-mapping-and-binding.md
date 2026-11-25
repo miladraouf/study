@@ -32,114 +32,39 @@
 
 **پیش‌نیاز:** فصل ۶ تا ۸. قرارداد HTTP در [java-backend](../java-backend/00-README.md) (فصل ۱۰ و ۱۴). داخل DispatcherServlet در فصل ۱۲ باز می‌شود.
 
-**خروجی پایان فصل:** یک Endpoint با Path Variable، Query و Body می‌نویسید و می‌گویید هر آرگومان را کدام Argument Resolver پر کرده است.
+**خروجی پایان فصل:** برای `POST /orders` مشتری ۴۲ می‌گویید الگو کی ثبت شده، کدام Resolver بدنهٔ یک چای و دو فنجان را پر کرده، و ۴۰۴ با ۴۰۵ و ۴۱۵ در کدام ایستگاه جدا می‌شوند.
 
 ---
 
-## ۹.۱ `@RestController` یعنی دو قرارداد
+## ۹.۱ کنترلر Singleton است و مقدار برگشتی بدنه است نه نام صفحه
 
-```java
-@RestController
-@RequestMapping("/orders")
-public class OrderController {
-    private final OrderService orders;
+`@RestController` یعنی `@Controller` به‌علاوهٔ `@ResponseBody` روی همهٔ متدها. مقدار برگشتی نام View نیست. باید با HttpMessageConverter به بدنهٔ پاسخ تبدیل شود. فصل ۱۴ همان تبدیل را باز می‌کند. `@RequestMapping("/orders")` پیشوند را در Startup به متدها وصل می‌کند. نام متد جاوا هیچ نقشی در URL ندارد. فقط Annotation مسیر را می‌سازد.
 
-    public OrderController(OrderService orders) {
-        this.orders = orders;
-    }
+کنترلر یک Singleton است. فیلد قابل‌تغییر روی آن بین درخواست‌ها مشترک است و مسابقه می‌سازد. اگر آخرین `userId` را در فیلد نگه دارید، سفارش نفر بعد ممکن است به نام ۴۲ ثبت شود. وضعیت درخواست در آرگومان متد می‌ماند، نه در فیلد کلاس. سرویس را از سازنده بگیرید، همان تزریق فصل ۷، تا بدون ظرف هم تست شود.
 
-    @GetMapping("/{id}")
-    ResponseEntity<OrderResponse> get(@PathVariable long id) {
-        return ResponseEntity.ok(orders.find(id));
-    }
-}
-```
+`ResponseEntity` وضعیت، هدر، و بدنه را با هم می‌دهد. `created` با `Location` برای سفارش تازه‌ساخته مناسب است. برگرداندن خود DTO یعنی ۲۰۰ و بدنه. `void` با `@ResponseStatus(NO_CONTENT)` برای ۲۰۴ است. استثنایی که از سرویس بالا بیاید هنوز به مبدل موفقیت نرسیده. آن مسیر مال `@ControllerAdvice` در فصل ۱۰ است و مدل کلی استثنا در [java-backend](../java-backend/00-README.md) فصل ۸ است.
 
-`@RestController` برابر `@Controller` به‌علاوهٔ `@ResponseBody` روی همهٔ متدهاست. یعنی مقدار برگشتی View Name نیست؛ باید با HttpMessageConverter به بدنهٔ پاسخ تبدیل شود (فصل ۱۴).
+## ۹.۲ تطبیق در Startup ثبت می‌شود و در درخواست انتخاب می‌شود
 
-Controller یک Singleton است. فیلد قابل تغییر روی آن بین Requestها مشترک می‌شود و Race می‌سازد. وضعیت درخواست را در فیلد Controller ذخیره نکنید.
+`RequestMappingHandlerMapping` هنگام Startup متدهای Handler را می‌خواند و الگوها را ثبت می‌کند. اگر دو متد یک method و یک الگو داشته باشند، refresh می‌میرد. این خطا را اولین مشتری نمی‌سازد. فرآیند اصلاً Ready نمی‌شود. `@GetMapping("/orders")` و `@GetMapping("/orders/{id}")` تعارض ندارند. معیار انتخاب، مشخص‌بودن الگو و شرط‌هاست، نه اینکه کدام Bean زودتر ساخته شده.
 
----
+هنگام درخواست، method و مسیر با الگوهای ثبت‌شده سنجیده می‌شوند. خاص‌تر بر عام غلبه می‌کند. بعد شرط‌های `consumes` و `produces` و headers و params. اگر هیچ الگویی جور نشد، ۴۰۴ است. اگر الگو جور شد و متد HTTP نه، ۴۰۵ است. اگر نوع رسانه جور نشد، ۴۱۵ یا ۴۰۶ است. `POST /orders` با JSON درست به `HandlerMethod` می‌رسد. `GET` همان مسیر اگر فقط `POST` ثبت باشد ۴۰۵ است و موجودی دست نمی‌خورد. این سه کد را با شکست اعتبارسنجی فصل ۱۰ یکی نکنید. هنوز آرگومان ساخته نشده است.
 
-## ۹.۲ مسیر تطبیق Mapping
+## ۹.۳ هر آرگومان را اولین Resolver که بشناسدش پر می‌کند
 
-هنگام Startup، `RequestMappingHandlerMapping` متدهای Handler را می‌خواند و الگوها را ثبت می‌کند. هنگام Request:
+بعد از انتخاب متد، `HandlerMethodArgumentResolver`ها به ترتیب پرسیده می‌شوند. اولین که از آن آرگومان پشتیبانی کند مقدار را می‌سازد. `@PathVariable` بخش مسیر است و تبدیل `abc` به `long` چهارصد می‌دهد. `@RequestParam` و `@RequestHeader` همین منطق را روی Query و هدر دارند. نبود پارامتر اجباری چهارصد است. `@RequestBody` بدنهٔ خام را یک‌بار می‌خواند. JSON نامعتبر چهارصد است و بدنهٔ خالی، اگر اجباری باشد، هم چهارصد. دو پارامتر `@RequestBody` در یک متد معنی عملی ندارند. برای فرم و JSON همزمان طراحی را عوض کنید.
 
-```text
-method + path
-  → الگوهای ثبت‌شده (خاص‌تر بر عام غلبه می‌کند)
-  → شرایط consumes / produces / headers / params
-  → HandlerMethod انتخاب‌شده
-  → اگر هیچ‌کدام جور نشد: 404
-  → اگر الگو جور شد ولی متد HTTP نه: 405
-  → اگر Media Type جور نشد: 415 یا 406
-```
+شیء ساده بدون Annotation از Query یا فرم به فیلدها پر می‌شود و نوع ناسازگار چهارصد است. `Principal` و `Authentication` از SecurityContext می‌آیند. اگر امنیت نباشد null می‌مانند یا ۴۰۱ می‌گیرید. مجموعهٔ [spring-security](../spring-security/00-README.md) همان قفسه را دارد. شناسهٔ داخل JSON هنوز هویت نیست.
 
-`@GetMapping("/orders")` و `@GetMapping("/orders/{id}")` با هم تعارض ندارند. دو متد با یک method و یک الگو تعارض Startup می‌دهند. این خطا را در refresh می‌بینید، نه در اولین مشتری.
+تبدیل رشته به نوع با `Converter` و `WebDataBinder` است، قبل از اعتبارسنجی فصل ۱۰. اگر تبدیل بشکند به Constraint نمی‌رسید. `@RequestParam` روی بدنهٔ JSON دام رایج است. Query خالی است و پارامتر اجباری چهارصد می‌دهد، در حالی که کلاینت JSON درست فرستاده و چای هرگز به سرویس نمی‌رسد. Jackson پیش‌فرض نام فیلد جاوا را می‌خواهد. `orderId` با `order_id` جور نمی‌شود مگر `@JsonProperty` یا استراتژی نام‌گذاری. `LocalDate` با ISO-8601 خوانده می‌شود. رشتهٔ شمسی یا قالب محلی بدون Converter شکست تبدیل است، نه شکست قاعدهٔ دامنه.
 
-ترتیب ثبت «هر کس زودتر Bean شد» معیار انتخاب الگو نیست. معیار، مشخص‌بودن الگو و شرط‌هاست.
+Binding در کنترلر بماند و قاعدهٔ دامنه در سرویس. کنترلر نباید Entity را مستقیم به JSON بدهد اگر چرخهٔ Lazy هنوز باز است. [java-persistence](../java-persistence/00-README.md) همان استثنا را دارد. پاسخ ۴۲ ممکن است به‌جای دو فنجان، خطای نشست بسته‌شده بدهد.
 
----
+## ۹.۴ جمع‌بندی
 
-## ۹.۳ Binding آرگومان‌ها
+الگو در Startup ثبت و در درخواست انتخاب می‌شود. ۴۰۴ و ۴۰۵ و ۴۱۵ مال همین انتخاب‌اند. Binding بعد از انتخاب متد است و بدنه فقط یک‌بار خوانده می‌شود. کنترلر Singleton است و وضعیت سفارش را در فیلد نگه نمی‌دارد.
 
-بعد از انتخاب متد، `HandlerMethodArgumentResolver`ها به ترتیب پرسیده می‌شوند. اولین Resolver که از آن آرگومان پشتیبانی کند مقدار را می‌سازد.
-
-| Annotation | منبع | شکست معمول |
-|------------|------|------------|
-| `@PathVariable` | بخش مسیر | تبدیل `abc` به `long` → ۴۰۰ |
-| `@RequestParam` | Query String | نبود پارامتر اجباری → ۴۰۰ |
-| `@RequestHeader` | Header | همین منطق |
-| `@RequestBody` | بدنهٔ خام، یک‌بار | JSON نامعتبر → ۴۰۰؛ بدنهٔ خالی اگر اجباری باشد → ۴۰۰ |
-| بدون Annotation روی شیء ساده | Query/Form به فیلدها | نوع ناسازگار → ۴۰۰ |
-| `Principal` / `Authentication` | SecurityContext | اگر امنیت نباشد null یا ۴۰۱؛ [spring-security](../spring-security/00-README.md) |
-
-بدنه فقط یک‌بار خوانده می‌شود. دو پارامتر `@RequestBody` در یک متد معنی عملی ندارند. برای فرم و JSON همزمان، طراحی را عوض کنید.
-
-تبدیل رشته به نوع با `Converter` و `WebDataBinder` انجام می‌شود، قبل از Validation فصل ۱۰. اگر تبدیل شکست بخورد، به Constraint نمی‌رسید.
-
----
-
-## ۹.۴ مقدار برگشتی
-
-```java
-@PostMapping
-ResponseEntity<OrderResponse> create(@RequestBody CreateOrderRequest body) {
-    var created = orders.create(body);
-    URI location = URI.create("/orders/" + created.id());
-    return ResponseEntity.created(location).body(created);
-}
-```
-
-`ResponseEntity` Status، Header و بدنه را با هم می‌دهد. برگرداندن خود DTO یعنی ۲۰۰ و بدنه. `void` با `@ResponseStatus(NO_CONTENT)` برای ۲۰۴ مناسب است.
-
-استثنایی که از Service بالا بیاید هنوز به MessageConverter موفقیت نرسیده. آن مسیر مال `@ControllerAdvice` است (فصل ۱۰) و مدل کلی Exception در [java-backend](../java-backend/00-README.md) (فصل ۸).
-
-نام متد هیچ نقشی در URL ندارد. فقط Annotation مسیر را می‌سازد.
-
----
-
-## ۹.۵ دام‌های Binding
-
-1. **`@RequestParam` روی بدنهٔ JSON.** Query خالی است و پارامتر اجباری ۴۰۰ می‌دهد، در حالی که کلاینت JSON درست فرستاده.
-2. **نام جاوا در برابر نام JSON.** Jackson پیش‌فرض نام فیلد را می‌خواهد. `orderId` با `order_id` جور نمی‌شود مگر `@JsonProperty` یا استراتژی نام‌گذاری.
-3. **نوع تاریخ بدون فرمت.** `LocalDate` با ISO-8601 استاندارد Boot/Jackson خوانده می‌شود. رشتهٔ شمسی یا قالب محلی بدون Converter شکست تبدیل است.
-4. **Controller چاق.** Binding را در Controller بگذارید و قاعدهٔ دامنه را در Service. Controller نباید Entity را مستقیم به JSON بدهد اگر چرخهٔ Lazy هنوز باز است ([java-persistence](../java-persistence/00-README.md)).
-
----
-
-## ۹.۶ چک‌لیست
-
-- [ ] ۴۰۴، ۴۰۵ و ۴۱۵ را به مرحلهٔ Mapping جدا می‌کنم.
-- [ ] می‌دانم هر آرگومان را یک Resolver پر می‌کند.
-- [ ] وضعیت درخواست را در فیلد Singleton نگه نمی‌دارم.
-- [ ] بدنه را فقط یک‌بار و با `@RequestBody` می‌خوانم.
-
----
-
-## ۹.۷ جمع‌بندی
-
-Mapping در Startup ثبت و در Request انتخاب می‌شود. Binding بعد از انتخاب متد است. فصل بعد روی همان آرگومان‌های Bound، Validation و شکل یکدست خطا را می‌گذارد.
+فصل بعد روی همان آرگومان‌های پرشده، اعتبارسنجی و شکل یکدست خطا را می‌گذارد، هنوز پیش از آنکه سرویس چای را کم کند.
 
 ---
 

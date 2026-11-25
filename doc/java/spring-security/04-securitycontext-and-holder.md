@@ -32,128 +32,45 @@
 
 **پیش‌نیاز:** [فصل ۲](02-principal-authority-and-identity-model.md) و [فصل ۳](03-securityfilterchain-from-request-view.md). مدل Thread درخواست در [java-backend](../java-backend/00-README.md) و [spring-boot](../spring-boot/00-README.md).
 
-**خروجی پایان فصل:** می‌توانید بگویید برای یک Request معمولی Context کی پر و کی خالی می‌شود، و برای `@Async` چرا `getAuthentication()` ناگهان `null` است.
+**خروجی پایان فصل:** برای `POST /orders` مشتری ۴۲ می‌گویید Context کی پر و کی خالی می‌شود، و چرا `@Async` ناگهان `getAuthentication()` را خالی می‌بیند در حالی که کنترلر همان درخواست ۴۲ را می‌شناخت.
 
 ---
 
-## ۴.۱ دو شیء که یکی دیده می‌شوند
+## ۴.۱ جعبه، قفسهٔ نخ، و مخزن بین درخواست‌ها یکی نیستند
 
-| شیء | نقش |
-|-----|-----|
-| `SecurityContext` | جعبهٔ کوچک؛ معمولاً فقط یک `Authentication` را نگه می‌دارد |
-| `SecurityContextHolder` | قفسهٔ Thread-local که جعبه را برای «همین Thread» در دسترس می‌گذارد |
-| `SecurityContextRepository` | محل ماندگار بین Requestها؛ پیش‌فرض Session است، در حالت Stateless خالی است |
+فصل ۳ گفت یک زنجیره انتخاب می‌شود و فیلترها هویت را روی نخ می‌گذارند. آن هویت داخل دو شیء است که اغلب یکی فرض می‌شوند. `SecurityContext` جعبهٔ کوچک است و معمولاً فقط یک `Authentication` را نگه می‌دارد. `SecurityContextHolder` قفسهٔ Thread-local است و جعبه را برای همین نخ در دسترس می‌گذارد. `SecurityContextRepository` محل ماندگار بین درخواست‌هاست. پیش‌فرضش Session است و در حالت Stateless خالی می‌ماند. فیلتر و کنترلر جعبه را از قفسه می‌خوانند. مخزن تصمیم می‌گیرد بعد از پایان درخواست جعبه در Session بماند یا نه. خود قفسه حافظهٔ بلندمدت نیست.
 
-Filterها و Controller جعبه را از Holder می‌خوانند. Repository تصمیم می‌گیرد جعبه بعد از پایان Request در Session بماند یا نه. خودِ Holder حافظهٔ بلندمدت نیست.
+استراتژی پیش‌فرض `MODE_THREADLOCAL` است. `MODE_INHERITABLETHREADLOCAL` به نخ فرزند ارث می‌دهد و برای استخر نخ خطرناک است، چون هویت ۴۲ ممکن است به کار بی‌ربط بعدی نشت کند. `MODE_GLOBAL` مال JVM تک‌کاربرهٔ محلی است، نه سرور فروشگاه. روی سرور، هر درخواست باید قفسهٔ خودش را داشته باشد و در بازگشت آن را خالی کند.
 
-استراتژی پیش‌فرض `MODE_THREADLOCAL` است. `MODE_INHERITABLETHREADLOCAL` به Thread فرزند ارث می‌دهد و برای Thread Pool خطرناک است، چون هویت ممکن است به کار بی‌ربط بعدی نشت کند. `MODE_GLOBAL` مال JVM تک‌کاربرهٔ محلی است، نه سرور.
+## ۴.۲ پر شدن و خالی شدن روی همان نخی که سفارش را اجرا می‌کند
 
----
+در Security 6 مسئول این چرخه `SecurityContextHolderFilter` است، جایگزین `SecurityContextPersistenceFilter`. درخواست روی نخی از استخر شروع می‌شود. مخزن جعبه را بار می‌کند، مثلاً از `HttpSession`، یا Context خالی می‌ماند. فیلتر `Holder.setContext` را صدا می‌زند. فیلترهای احراز اگر لازم باشد Authentication را عوض می‌کنند. مجوز و کنترلر همان را می‌خوانند و سرویس می‌فهمد صاحب سفارش ۴۲ است، نه فیلد JSON. در بازگشت، مخزن اگر سیاست بگوید ذخیره می‌کند و `Holder.clearContext` قفسه را خالی می‌کند تا نخ بعدی وارث نشود.
 
-## ۴.۲ چرخه روی یک Request
+`getContext()` اگر خالی باشد اغلب یک Context تهی می‌سازد. پس null نبودن جعبه به‌معنی ورود نیست. ملاک، وجود `Authentication` و معنی authenticated در برابر Anonymous است. خواندن در سازندهٔ Bean یا `@PostConstruct` هم بی‌معنی است. آنجا درخواستی نیست و قفسه مال یک مشتری نیست. کش کردن `Authentication` در فیلد Singleton بدتر است. هویت نفر اول به همهٔ سفارش‌های بعدی قرض داده می‌شود و موجودی به نام مشتری غلط کم می‌شود.
 
-در Spring Security 6 فیلتر مسئول این کار `SecurityContextHolderFilter` است (جایگزین `SecurityContextPersistenceFilter`):
+اگر خودتان در فیلتر سفارشی `setContext` می‌کنید، `clearContext` در `finally` اجباری است. فراموشی‌اش در استخر یعنی درخواست بعدی ممکن است با هویت ۴۲ اجرا شود و چای کس دیگری به نام او ثبت شود. فیلتر استاندارد این پاک‌سازی را می‌کند. فیلتر ناقص شما نه. پاک کردن قفسه به‌تنهایی خروج کامل نیست. خروج باید Session و Cookie و توکن سمت مخزن را هم تمام کند. فصل ۷ آن را جدا می‌کند.
 
-```text
-شروع Request روی Thread استخر
-  → Repository بار می‌کند (مثلاً از HttpSession) یا Context خالی می‌ماند
-  → Holder.setContext(...)
-  → فیلترهای Authentication در صورت نیاز Authentication را عوض می‌کنند
-  → Authorization و Controller همان را می‌خوانند
-  → Repository در صورت نیاز ذخیره می‌کند
-  → Holder.clearContext()  تا Thread بعدی وارث نشود
-```
+## ۴.۳ سیاست نشست می‌گوید جعبه بین دو درخواست می‌ماند یا نه
 
-خواندن در کد دامنه:
+`IF_REQUIRED`، پیش‌فرض وب، Session را به کار می‌گیرد. بعد از ورود، درخواست بعدی همان Principal را بدون رمز تازه می‌گیرد. فیلتر از Session به قفسهٔ همان نخ کپی می‌کند. `STATELESS` در Session ذخیره نمی‌کند. هر درخواست باید خودش هویت بسازد، با Basic یا Bearer. در طول همان درخواست هنوز قفسه پر است، وگرنه مجوز و کنترلر کور می‌مانند. پایان درخواست باز هم نخ را پاک می‌کند. `NEVER` برای امنیت Session تازه نمی‌سازد، ولی اگر جای دیگری Session ساخته شده باشد ممکن است هنوز دیده شود.
 
-```java
-Authentication current = SecurityContextHolder.getContext().getAuthentication();
-if (current == null || !current.isAuthenticated()) {
-    // هنوز فیلتر هویت را نگذارشته، یا این Thread همان Thread درخواست نیست
-}
-```
+STATELESS یعنی «هویت را در Session نگذار»، نه «در طول درخواست Principal نداریم». اگر Basic را روشن کنید و Stateless نکنید، موفقیت اول ممکن است Session بسازد و درخواست بعدی بدون هدر هم واردشده باشد. برای API این غافلگیری است. فصل ۸ همان ترکیب را باز می‌کند. تستی که در `@AfterEach` قفسه را پاک نکند، هویت ۴۲ را به تست بعدی قرض می‌دهد و شکست را تصادفی نشان می‌دهد.
 
-`getContext()` اگر خالی باشد اغلب یک Context تهی می‌سازد؛ پس null نبودن Context به‌معنی لاگین نیست. ملاک، `Authentication` و معنی authenticated در برابر Anonymous است.
+نوشتن دستی وقتی است که فیلتر سفارشی توکن را قبول کرده و بقیهٔ زنجیره باید کاربر را ببینند. یک Context خالی بسازید، یک `UsernamePasswordAuthenticationToken` با سازندهٔ `authenticated` بگذارید، رمز را `null` کنید، و جعبه را در قفسه بنشانید. Token ساخته‌شده با `unauthenticated` برای «لطفاً بررسی کن» است. اگر همان را در قفسه بگذارید، قانون `authenticated()` رفتار پایدار ندارد. بعد از نوشتن درست، `AuthorizationFilter` و `@PreAuthorize` همان نخ را می‌بینند. ذخیره در Session فقط اگر مخزن و سیاست Session بگویند انجام می‌شود.
 
----
+## ۴.۴ نخی که سفارش را ادامه می‌دهد قفسه را به ارث نمی‌برد
 
-## ۴.۳ Session در برابر Stateless
+قفسهٔ پیش‌فرض به نخ چسبیده است. متد `@Async` روی Executor معمولی، کار زمان‌بندی‌شده، بازگشت بعد از آزاد شدن نخ درخواست، و کلاینت واکنشی که ادامه را روی نخ دیگر می‌برد، Context را خودبه‌خود ندارند. کنترلر ۴۲ را می‌بیند و متد ناهمگام اغلب `null` می‌گیرد. اگر آن متد موجودی را به نام «کاربر جاری» کم کند، یا شکست می‌خورد یا به نام ناشناس می‌نویسد.
 
-| سیاست | Repository مؤثر | معنای عملی |
-|--------|-----------------|------------|
-| `IF_REQUIRED` (پیش‌فرض وب) | Session | بعد از لاگین، Request بعدی همان Principal را بدون رمز تازه می‌گیرد |
-| `STATELESS` | بدون ذخیره در Session | هر Request باید خودش هویت بسازد (Basic یا Bearer) |
-| `NEVER` | Session جدید برای امنیت ساخته نمی‌شود | اگر Session جای دیگری ساخته شده باشد ممکن است هنوز دیده شود |
+برای `@Async` باید Executor را با `DelegatingSecurityContextAsyncTaskExecutor` بپیچید تا Context موقع submit کپی شود. کپی، شیء زندهٔ قابل‌تغییر سراسری نیست. عکس لحظهٔ ارسال است. اگر بعد از ارسال نقش را عوض کنید، کار پس‌زمینه عکس قدیم را دارد. نخ مجازی هنوز جای Thread-local را عوض نمی‌کند. هر وظیفهٔ مجازی قفسهٔ خودش را دارد. ارث از نخ حامل را فرض نکنید.
 
-STATELESS یعنی «هویت را در Session نگذار». در **طول همان Request** هنوز Holder پر است، وگرنه Authorization و Controller کور می‌مانند. پایان Request پاک‌سازی Thread را انجام می‌دهد.
+آزمایش این فروشگاه سه جواب دارد. درخواست دوم همان مرورگر به `/api/me` روی نخ استخر می‌آید و فیلتر از Session به قفسهٔ همان نخ کپی می‌کند. سرویس اگر `@Async` را بدون Executor امنیتی صدا بزند، متد ناهمگام معمولاً خالی است. اگر سیاست را STATELESS کنید و هنوز انتظار داشته باشید Cookie نشست کاربر را نگه دارد، امنیت Session تازه نمی‌سازد و هویت قبلی از این مسیر برنمی‌گردد. Bearer یا سیاست Session را عمدی انتخاب کنید، نه هر دو را نیمه‌کاره.
 
-اگر Basic را روشن کنید ولی Stateless نکنید، موفقیت اول ممکن است Session بسازد و Request بعدی بدون Header هم «واردشده» باشد. برای API این غافلگیری امنیتی است (فصل ۸).
+## ۴.۵ جمع‌بندی
 
----
+`SecurityContext` هویت همین کار است، Holder قفسهٔ نخ است، و Repository تصمیم ماندگاری بین درخواست‌ها را می‌گیرد. برای سفارش ۴۲ قفسه در ابتدای زنجیره پر می‌شود، کنترلر همان را می‌خواند، و پایان درخواست باید آن را خالی کند. نخ دیگر، از جمله `@Async`، آن را نمی‌بیند مگر خودتان موقع ارسال کپی کنید.
 
-## ۴.۴ وقتی Thread عوض می‌شود
-
-Holder پیش‌فرض به Thread چسبیده است. این‌ها Context را خودبه‌خود ندارند:
-
-- متد `@Async` روی Executor معمولی؛
-- کار زمان‌بندی‌شده؛
-- callback بعد از آزاد شدن Thread درخواست؛
-- کلاینت واکنشی که ادامهٔ کار را روی Thread دیگر می‌برد.
-
-برای `@Async` باید Executor را با `DelegatingSecurityContextAsyncTaskExecutor` بپیچید تا Context موقع submit کپی شود. کپی، همان شیء زندهٔ قابل‌تغییر سراسری نیست؛ عکسِ لحظهٔ ارسال است.
-
-Virtual Thread (رشتهٔ مجازی) هنوز جای Thread-local را عوض نمی‌کند: هر Task مجازی Holder خودش را دارد. ارث‌بری خودکار از Carrier Thread فرض نکنید.
-
-در بلوک `try/finally` اگر خودتان `setContext` می‌کنید، `clearContext` اجباری است. فراموش کردنش در استخر Thread یعنی Request بعدی ممکن است با هویت نفر قبلی اجرا شود. فیلتر استاندارد این کار را می‌کند؛ فیلتر ناقص شما نه.
-
----
-
-## ۴.۵ کی Context را خودمان می‌نویسیم؟
-
-داخل فیلتر احراز هویتِ استاندارد، شما مستقیم Holder را دست نمی‌زنید؛ Provider نتیجه را برمی‌گرداند و فیلتر می‌نویسد. نوشتن دستی وقتی است که یک فیلتر سفارشی توکن را قبول کرده و باید بقیهٔ زنجیره کاربر را ببینند:
-
-```java
-UsernamePasswordAuthenticationToken authenticated =
-    UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities);
-SecurityContext context = SecurityContextHolder.createEmptyContext();
-context.setAuthentication(authenticated);
-SecurityContextHolder.setContext(context);
-```
-
-از سازندهٔ authenticated استفاده کنید تا پرچم پذیرش روشن باشد. Tokenی که با `unauthenticated(...)` ساخته شده برای «لطفاً بررسی کن» است؛ اگر همان را در Holder بگذارید، قانون `authenticated()` رفتار پایدار و قابل‌اعتماد ندارد.
-
-بعد از این نوشتن، `AuthorizationFilter` و `@PreAuthorize` همان Thread را می‌بینند. ذخیره در Session فقط اگر Repository و سیاست Session بگویند انجام می‌شود.
-
----
-
-## ۴.۶ دام‌های رایج
-
-- خواندن Holder در سازندهٔ Bean یا `@PostConstruct`. آنجا Requestی نیست.
-- کش کردن `Authentication` در یک فیلد Singleton. هویت نفر اول به همه قرض داده می‌شود.
-- فرض اینکه پاک کردن Holder یعنی Logout کامل. Logout باید Session، Cookie و توکن سمت مخزن را هم تمام کند (فصل ۷).
-- تست بدون `SecurityContextHolder.clearContext()` در `@AfterEach` و آلودگی تست بعدی.
-
----
-
-## ۴.۷ آزمایش فکری
-
-لاگین فرم موفق بوده و Session پر است. سپس:
-
-1. Request دوم همان مرورگر به `/api/me` روی Thread استخر می‌آید.
-2. Service متد `@Async` را بدون Executor امنیتی صدا می‌زند.
-3. سیاست را STATELESS می‌کنید ولی هنوز انتظار دارید Cookie نشست کاربر را نگه دارد.
-
-هر مورد Context را کجا دارد؟
-
-پاسخ نمونه: ۱ فیلتر از Session به Holder همان Thread کپی می‌کند؛ ۲ متد async معمولاً خالی است؛ ۳ با STATELESS امنیت Session جدید نمی‌سازد و هویت قبلی Security از این مسیر برنمی‌گردد. باید Bearer یا سیاست Session را عمدی انتخاب کنید، نه هر دو را نیمه‌کاره.
-
----
-
-## ۴.۸ جمع‌بندی
-
-`SecurityContext` هویتِ همین کار است، Holder قفسهٔ Thread است، و Repository تصمیم ماندگاری بین Requestها را می‌گیرد. پایان Request باید قفسه را خالی کند.
-
-این Thread همان Thread پردازش در [spring-boot](../spring-boot/00-README.md) است و عمرش در نقشهٔ [java-backend](../java-backend/00-README.md) دیده می‌شود. فصل بعد خروجی شکست همین مسیر را به ۴۰۱ و ۴۰۳ وصل می‌کند.
+این نخ همان نخ پردازش در [spring-boot](../spring-boot/00-README.md) است و عمرش در نقشهٔ [java-backend](../java-backend/00-README.md) دیده می‌شود. فصل بعد خروجی شکست همین مسیر را به ۴۰۱ و ۴۰۳ وصل می‌کند. یکی یعنی جعبه هرگز پذیرفته نشد و دیگری یعنی جعبه هست و اجازه نیست.
 
 ---
 

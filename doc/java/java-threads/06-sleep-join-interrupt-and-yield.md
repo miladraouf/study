@@ -28,118 +28,41 @@
 
 # ۶. `sleep`، `join`، Interrupt و `yield`
 
-**هدف یادگیری:** انتظار، پیوستن به پایان Thread، و لغو تعاونی را درست پیاده کنید — به‌خصوص پرچم Interrupt که بیشترین باگ خاموش این فصل است.
+**هدف یادگیری:** انتظار، پیوستن به پایان Thread، و لغو تعاونی را درست پیاده کنید. پرچم Interrupt بیشترین باگ خاموش این فصل است.
 
 **پیش‌نیاز:** [فصل ۵](05-shared-state-races-and-visibility-intro.md)
 
-**خروجی پایان فصل:** یک Worker می‌نویسید که با `interrupt` حلقه‌اش را تمیز تمام کند و اگر `InterruptedException` گرفت پرچم را ببلعد یا درست Restore کند.
+**خروجی پایان فصل:** کارگر موجودی با `interrupt` حلقه‌اش را تمیز تمام می‌کند و اگر `InterruptedException` گرفت پرچم را قورت نمی‌دهد.
 
 ---
 
-## ۶.۱ `sleep`: انتظار زمان‌دار بدون رها کردن قفل Monitor
+## ۶.۱ خوابیدن قفل را رها نمی‌کند و پیوستن فقط پایان را تضمین می‌کند
 
-```java
-Thread.sleep(Duration.ofMillis(200)); // JDK 19+؛ یا sleep(200)
-```
+`Thread.sleep(Duration.ofMillis(200))` از JDK ۱۹ به بعد، یا `sleep(200)`، نخ جاری را به `TIMED_WAITING` می‌برد. قفل ذاتی را رها نمی‌کند. اگر داخل `synchronized` روی موجودی بخوابید، درخواست بعدی پشت همان قفل می‌ماند. این ضدالگوست. برای «صبر تا شرط برقرار شود» حلقهٔ `sleep` ننویسید. `wait` و `notify`، یا `Condition`، یا `CompletableFuture` برای همان کارند. دقت میلی‌ثانیه هم تضمین زمان‌واقعی نیست. حداقل حدودی است. اگر وسط خواب قطع شوید، `InterruptedException` پرتاب می‌شود و پرچم Interrupt پاک می‌شود. همین پاک شدن همان جایی است که لغو گم می‌شود.
 
-- Thread جاری به `TIMED_WAITING` می‌رود.
-- **Intrinsic Lock را رها نمی‌کند.** اگر داخل `synchronized` بخوابید، بقیه پشت همان قفل می‌مانند — ضدالگو.
-- برای «صبر تا شرط برقرار شود» از `sleep` در حلقه استفاده نکنید؛ `wait`/`notify`، `Condition`، یا `CompletableFuture` مناسب‌ترند.
-- دقت میلی‌ثانیه تضمین real-time نیست؛ حداقل حدودی است.
+`worker.start()` و بعد `worker.join()` نخ جاری را تا `TERMINATED` شدن همان شیء نگه می‌دارد. بعد از `join` بدون مهلت می‌دانید `run` برگشته، عادی یا با استثنای گرفته‌نشده. `join(1_000)` حداکثر یک ثانیه صبر می‌کند و برگشت یعنی یا تمام شده یا مهلت سر آمده. `join` هم قطع‌پذیر است. برای چند کار، `join` دستی زود زشت می‌شود. `ExecutorService.invokeAll` و Future در فصل ۱۳ همان انتظار را جمع می‌کنند. بار کردن کش چای اگر فقط `start` شود و `join` نشود، سفارش ۴۲ ممکن است کش خالی را بخواند.
 
-`Thread.sleep` اگر Interrupt شود، `InterruptedException` می‌اندازد و پرچم Interrupt را **پاک می‌کند**.
+## ۶.۲ قطع درخواست توقف است نه کشتن نخ
 
-## ۶.۲ `join`: صبر تا دیگری تمام شود
+`t.interrupt()` نخ را نمی‌کشد. پرچم Interrupt آن نخ را true می‌کند، و اگر نخ در `sleep` یا `wait` یا `join` یا `BlockingQueue.take` و مانند آن باشد معمولاً با `InterruptedException` بیدار می‌شود. نخ باید همکاری کند. پرچم را چک کند یا استثنا را درست پیش ببرد. `Thread.stop` ممنوع است. لغو یعنی لطفاً در نقطهٔ امن توقف کن.
 
-```java
-worker.start();
-worker.join();           // نامحدود
-worker.join(1_000);      // حداکثر یک ثانیه؛ برگشت یعنی یا تمام شده یا timeout
-```
+حلقهٔ کارگر تا وقتی `isInterrupted` false است یک دسته کار می‌کند. اگر `InterruptedException` گرفت، پرچم را با `Thread.currentThread().interrupt()` برمی‌گرداند و از حلقه بیرون می‌آید، بعد منبع را آرام می‌بندد. وقتی این استثنا را می‌گیرید JVM پرچم را پاک کرده است. دو کار درست است. ترجیح با بازپرتاب به صداکننده است اگر می‌توانید `throws InterruptedException` را نگه دارید. وگرنه پرچم را Restore کنید و از کار خارج شوید. بلوک خالی، یا فقط لاگ بدون Restore، غلط است. حلقهٔ بالاتر `isInterrupted` را false می‌بیند و لغو گم می‌شود. در استخر نخ این فاجعه است. کارگر دیگر لغو نمی‌شود یا استخر در خاموشی گیر می‌کند. اگر داخل `Runnable` نمی‌توانید throws اعلام کنید، Restore کنید و برگردید.
 
-`join` روی همان شیء `Thread` منتظر `TERMINATED` می‌ماند. بعد از `join` بدون timeout، می‌دانید `run` برگشته (عادی یا با Exception گرفته‌نشده).
+`t.isInterrupted` فقط می‌خواند. `Thread.interrupted` پرچم نخ جاری را می‌خواند و پاک می‌کند. دومی را در شرط حلقه فقط وقتی بگذارید که عمداً می‌خواهید پرچم را مصرف کنید. بیشتر وقت‌ها `isInterrupted` روشن‌تر است.
 
-`join` هم Interruptپذیر است.
+## ۶.۳ `yield` قرارداد نیست و بعضی انتظارها با قطع بیدار نمی‌شوند
 
-برای چند کار، `join` دستی به‌سرعت زشت می‌شود → `ExecutorService.invokeAll` / Future (فصل ۱۳).
+`Thread.yield` به زمان‌بند می‌گوید اگر کسی آماده است نوبت را بده. هیچ تضمینی نیست. برای همگام‌سازی یا جلوگیری از چرخش مفید نیست. در کد تولید تقریباً جایی ندارد و حداکثر در آزمایش مصنوعی زمان‌بندی است.
 
-## ۶.۳ Interrupt یعنی لغو تعاونی، نه Kill
+بعضی ورودی‌خروجی قدیمی، مثل `InputStream.read` روی سوکت بسته به پیاده‌سازی، با Interrupt خوب بیدار نمی‌شوند. باید سوکت را ببندید. `InterruptibleChannel` و بسیاری از APIهای `java.util.concurrent` قطع را رعایت می‌کنند. وقتی Task را لغو می‌کنید بدانید نقطهٔ مسدود واقعاً قطع‌پذیر است یا باید منبع را ببندید. نخ مجازی روی ورودی‌خروجی مسدود مدرن معمولاً بهتر جدا می‌شود. فصل ۲۳. قرارداد قطع هنوز تعاونی است.
 
-`t.interrupt()` Thread را نمی‌کشد. فقط:
+متدی که `InterruptedException` را به `RuntimeException` می‌پیچد بدون Restore، استثنا را بالا می‌فرستد ولی پرچم پاک مانده. اگر صداکننده فقط `isInterrupted` را چک کند لغو را از دست می‌دهد. الگوی درست Restore است و بعد پرتاب، مثلاً `IllegalStateException` با علت همان استثنا. اول `interrupt` را صدا بزنید، بعد بپیچید.
 
-1. پرچم Interrupt آن Thread را true می‌کند؛
-2. اگر در `sleep`/`wait`/`join`/`BlockingQueue.take` و مشابه باشد، معمولاً با `InterruptedException` بیدار می‌شود.
+## ۶.۴ جمع‌بندی
 
-Thread باید **همکاری** کند: پرچم را چک کند یا Exception را درست پیش ببرد.
+`sleep` قفل مانیتور را نگه می‌دارد. `join` برای هم‌زمان شدن با پایان است. Interrupt درخواست توقف است نه اعدام. `InterruptedException` را بدون بازگرداندن پرچم یا بازپرتاب قورت ندهید. `yield` را فراموش کنید.
 
-```java
-public void run() {
-    while (!Thread.currentThread().isInterrupted()) {
-        try {
-            workOneBatch();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt(); // Restore
-            break;
-        }
-    }
-    closeQuietly();
-}
-```
-
-`Thread.stop()` ممنوع است. لغو یعنی «لطفاً در نقطهٔ امن توقف کن».
-
-## ۶.۴ قانون طلایی `InterruptedException`
-
-وقتی این Exception را می‌گیرید، JVM پرچم Interrupt را پاک کرده است. دو کار درست:
-
-1. **بازپرتاب** به Caller (اگر می‌توانید `throws InterruptedException` نگه دارید) — ترجیحی؛
-2. یا **Restore پرچم** با `Thread.currentThread().interrupt()` و خروج از کار.
-
-کار **غلط**:
-
-```java
-} catch (InterruptedException e) {
-    // خالی، یا فقط log، بدون Restore
-}
-```
-
-بعد از بلعیدن، حلقهٔ بالاتر `isInterrupted()` را false می‌بیند و لغو گم می‌شود. در Thread Pool این فاجعه است: Worker «دیگر لغو نمی‌شود» یا Pool در Shutdown گیر می‌کند.
-
-اگر نمی‌توانید throws اعلام کنید (مثلاً داخل `Runnable`): Restore کنید و برگردید.
-
-## ۶.۵ `interrupted()` در برابر `isInterrupted()`
-
-| متد | اثر روی پرچم |
-|------|----------------|
-| `t.isInterrupted()` | فقط می‌خواند |
-| `Thread.interrupted()` | پرچم **Thread جاری** را می‌خواند و **پاک می‌کند** |
-
-`Thread.interrupted()` را در شرط حلقه فقط وقتی استفاده کنید که عمداً می‌خواهید پرچم را مصرف کنید. بیشتر اوقات `isInterrupted()` روشن‌تر است.
-
-## ۶.۶ `yield`
-
-`Thread.yield()` به Scheduler می‌گوید «اگر کسی آماده است، نوبت را بده». هیچ تضمینی نیست. برای Synchronization یا جلوگیری از Spin مفید **نیست**. در کد Production تقریباً جایی ندارد؛ حداکثر در آزمایش‌های مصنوعی Timing.
-
-## ۶.۷ مسدود شدن I/O و Interrupt
-
-بعضی I/O قدیمی (`InputStream.read` روی Socket بسته به پیاده‌سازی) با Interrupt به‌خوبی بیدار نمی‌شوند؛ باید Socket را ببندید. `InterruptibleChannel` و بسیاری APIهای `java.util.concurrent` Interrupt را رعایت می‌کنند. وقتی Task را cancel می‌کنید، بدانید نقطهٔ مسدود واقعاً Interruptپذیر است یا باید منبع را Close کنید.
-
-Virtual Thread روی Blocking I/O مدرن معمولاً بهتر Unmount می‌شود (فصل ۲۳)؛ قرارداد Interrupt هنوز تعاونی است.
-
-## ۶.۸ آزمایش فکری
-
-متدی `catch (InterruptedException e) { throw new RuntimeException(e); }` می‌نویسد بدون Restore. آیا پرچم برای Caller Thread درست است؟ Exception می‌رود بالا، اما پرچم پاک مانده. اگر Caller فقط `isInterrupted` را چک کند، لغو را از دست می‌دهد. بهتر: Restore + Wrap، یا از `UncheckedIOException`-مانند الگوی صریح استفاده نکنید مگر Restore کرده باشید. بسیاری کدهای خوب:
-
-```java
-} catch (InterruptedException e) {
-    Thread.currentThread().interrupt();
-    throw new IllegalStateException("interrupted", e);
-}
-```
-
-## ۶.۹ جمع‌بندی
-
-`sleep` قفل Monitor را نگه می‌دارد. `join` برای همگام‌شدن با پایان است. Interrupt درخواست توقف است نه اعدام. هرگز `InterruptedException` را بدون Re-interrupt یا Re-throw قورت ندهید. `yield` را فراموش کنید.
+فصل بعد همان قفلی را نام می‌برد که خوابیدن داخلش بقیه را گرسنه می‌گذارد. مانیتور هر شیء، و این‌که باز کردنش نوشته‌های پیش از خودش را هم منتشر می‌کند.
 
 ---
 

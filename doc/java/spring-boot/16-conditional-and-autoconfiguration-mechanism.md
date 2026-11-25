@@ -32,114 +32,37 @@
 
 **پیش‌نیاز:** فصل ۲، ۳ و ۸. اثر این مکانیزم روی DataSource در [java-persistence](../java-persistence/00-README.md) (فصل ۷) دیده می‌شود.
 
-**خروجی پایان فصل:** یک کلاس Auto-Config نمونه را خط‌به‌خط به شرط‌ها ترجمه می‌کنید و گزارش شرط Startup را برای یک Bean مشخص تفسیر می‌کنید.
+**خروجی پایان فصل:** برای فروشگاه می‌گویید DataSource سفارش چرا ساخته شد یا کنار رفت، و گزارش `--debug` را از حدس YAML جدا می‌کنید.
 
 ---
 
-## ۱۶.۱ کی شرط ارزیابی می‌شود
+## ۱۶.۱ شرط در refresh تصمیم می‌گیرد و در هر درخواست دوباره پرسیده نمی‌شود
 
-شرط‌ها هنگام پردازش پیکربندی در refresh ارزیابی می‌شوند، نه در هر Request. نتیجه این است که BeanDefinition یا ثبت می‌شود یا هرگز وجود ندارد. ارزان‌ترین شکست، شکست شرط است: نمونه‌ای ساخته نمی‌شود و `@PostConstruct`ای در کار نیست.
+شرط‌ها هنگام پردازش پیکربندی در refresh ارزیابی می‌شوند، نه وقتی ۴۲ `POST` می‌زند. نتیجه این است که BeanDefinition یا ثبت می‌شود یا هرگز وجود ندارد. ارزان‌ترین شکست، شکست شرط است. نمونه‌ای ساخته نمی‌شود و `@PostConstruct`ای در کار نیست. پورت ممکن است بالا بیاید و سرویس داده غایب باشد، یا خود Startup بمیرد اگر چیز دیگری همان Bean را اجباری خواسته باشد.
 
-```java
-@AutoConfiguration
-@ConditionalOnClass(DataSource.class)
-@ConditionalOnProperty(prefix = "shop.ds", name = "enabled", havingValue = "true")
-public class ShopDataSourceAutoConfiguration {
+`@ConditionalOnClass` می‌پرسد کلاس روی Classpath قابل Load است یا نه. `@ConditionalOnMissingClass` می‌پرسد آیا عمداً غایب است. `@ConditionalOnBean` می‌پرسد Bean دیگری همین حالا ثبت شده یا نه. `@ConditionalOnMissingBean` می‌پرسد کاربر خودش این نوع را تعریف نکرده. `@ConditionalOnProperty` به Environment نگاه می‌کند. `@ConditionalOnWebApplication` می‌پرسد Context وب است یا نه. شرط روی `@Bean` فقط همان متد را فیلتر می‌کند. شرط روی کلاس اگر بشکند، هیچ متد `@Bean` آن کلاس پردازش نمی‌شود. یک پرچم `shop.ds.enabled` که true نباشد، کل پیکربندی اتصال را کنار می‌گذارد و سفارش به استخر نمی‌رسد.
 
-    @Bean
-    @ConditionalOnMissingBean
-    DataSource dataSource(ShopDataProperties props) {
-        return DataSourceBuilder.create().url(props.url()).build();
-    }
-}
-```
+## ۱۶.۲ فهرست imports اسکن پکیج شما نیست
 
-| Annotation | سؤال |
-|------------|------|
-| `@ConditionalOnClass` | آیا کلاس روی Classpath قابل Load است؟ |
-| `@ConditionalOnMissingClass` | آیا عمداً غایب است؟ |
-| `@ConditionalOnBean` | آیا Bean دیگری همین حالا ثبت شده؟ |
-| `@ConditionalOnMissingBean` | آیا کاربر خودش این نوع را تعریف نکرده؟ |
-| `@ConditionalOnProperty` | آیا Environment این مقدار را دارد؟ |
-| `@ConditionalOnWebApplication` | آیا Context وب است؟ |
+در Boot ۳ کلاس‌ها از `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` کشف می‌شوند، نه از اسکن `com.shop`. هر خط یک نام کلاس است. `@EnableAutoConfiguration` این نام‌ها را Import می‌کند و شرط‌ها را اجرا می‌کند. به همین دلیل JAR روی Classpath ممکن است رفتار را عوض کند، حتی اگر پکیجش زیر ریشهٔ اسکن نباشد. فصل ۲ همین را از دید Starter گفت. اینجا مکانیزم است.
 
-`@Conditional` روی `@Bean` فقط همان متد را فیلتر می‌کند. روی کلاس، اگر شکست بخورد هیچ متد `@Bean` آن کلاس پردازش نمی‌شود.
+ترتیب نسبت به کامپوننت شما با `@AutoConfigureBefore` و `@AutoConfigureAfter` و `after` روی خود `@AutoConfiguration` کنترل می‌شود. این ترتیب برای `@ConditionalOnBean` حیاتی است. اگر شرط را پیش از ثبت Bean کاربر ارزیابی کنید، فکر می‌کنید Bean غایب است و یکی دیگر می‌سازید. سپس دو DataSource دارید و موجودی ممکن است از استخر دوم خوانده شود. کاربر باید برنده باشد. الگوی Boot این است که Auto-Config بعد از پیکربندی کاربر بنشیند و با `@ConditionalOnMissingBean` عقب بنشیند.
 
----
+`spring.autoconfigure.exclude` یا `exclude` روی `@SpringBootApplication` یعنی آن کلاس Import مؤثر نمی‌شود. JAR هنوز هست. اگر کلاس را از Classpath حذف کنید، `@ConditionalOnClass` خودش می‌شکند و Exclude لازم نیست. Exclude وقتی لازم است که کلاس هست و نمی‌خواهید آن پیکربندی خاص اجرا شود. `--debug` گزارش مثبت و منفی شرط‌ها را در لاگ Startup چاپ می‌کند. برای «چرا DataSource ساخته نشد» اول آن گزارش را بخوانید، بعد YAML را.
 
-## ۱۶.۲ فهرست Auto-Configuration
+## ۱۶.۳ الگوی اتصال، و دو استخر وقتی شرط نوع را عوضی می‌خواند
 
-در Boot ۳ کلاس‌ها از فایل زیر کشف می‌شوند، نه از اسکن پکیج اپلیکیشن:
+الگوی ذهنی `DataSourceAutoConfiguration` این است. کلاس‌های JDBC روی Classpath باشند. نوع Context اجازه بدهد. اگر کاربر DataSource نداده، از `spring.datasource` یکی بسازید. اگر URL نباشد، در حالت غیر embedded شکست قابل‌فهم بدهید، نه یک اتصال پوچ. «Starter JPA را اضافه کردم و برنامه بالا نیامد» اغلب شرط ویژگی است، نه خراب بودن Hibernate. چرخهٔ اتصال بعد از ساخته شدن Bean شروع می‌شود و مال [java-persistence](../java-persistence/00-README.md) است، نه مال این شرط.
 
-```text
-META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
-```
+`@ConditionalOnBean` در کد خودتان شکننده است، چون به ترتیب ثبت تکیه دارد. برای اپ معمولی، `@Autowired` اجباری در سازنده صادق‌تر است. اگر Bean نباشد، همان Startup با نبود وابستگی می‌میرد و ۴۲ به فرآیند نیمه‌بالا نمی‌رسد.
 
-هر خط یک نام کلاس. `@EnableAutoConfiguration` این نام‌ها را Import می‌کند و شرط‌ها را اجرا می‌کند. به همین دلیل JAR روی Classpath «ممکن است» رفتار را عوض کند (فصل ۲) بدون اینکه پکیج آن زیر `com.shop` باشد.
+اگر خودتان `@Bean DataSource` دارید و هنوز دو تا می‌بینید، سه احتمال هست. شرط MissingBean نوع دیگری را چک می‌کند و Bean شما نوع مورد انتظار نیست. Auto-Config پیش از `@Bean` کاربر ارزیابی شده. یا تست یک Context دوم با Auto-Config کامل بالا کرده. گزارش شرط و نام Beanها در `/actuator/beans`، فقط در محیط امن، از حدس سریع‌تر است.
 
-ترتیب نسبت به `@Component` شما با `@AutoConfigureBefore` و `@AutoConfigureAfter` و `@AutoConfiguration(after = ...)` کنترل می‌شود. این ترتیب برای `@ConditionalOnBean` حیاتی است: اگر شرط را قبل از ثبت Bean کاربر ارزیابی کنید، فکر می‌کنید Bean غایب است و یکی دیگر می‌سازید. سپس دو Bean هم‌نوع دارید.
+## ۱۶.۴ جمع‌بندی
 
-کاربر با تعریف خودش باید برنده باشد. الگوی Boot این است: Auto-Config را بعد از پیکربندی کاربر بچینید و با `@ConditionalOnMissingBean` عقب بنشینید.
+Auto-Configuration کد جادویی نیست. پیکربندی مشروط است که از یک فایل imports وارد می‌شود و در Startup یا Bean را ثبت می‌کند یا کنار می‌رود. Exclude با حذف JAR یکی نیست. تعریف کاربر، اگر ترتیب درست باشد، با MissingBean برنده می‌شود.
 
----
-
-## ۱۶.۳ کنار گذاشتن صریح
-
-```yaml
-spring:
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-```
-
-یا `@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)`.
-
-Exclude یعنی آن کلاس Import مؤثر نمی‌شود. JAR هنوز هست. اگر کلاس را از Classpath حذف کنید، شرط `@ConditionalOnClass` خودش شکست می‌خورد و Exclude لازم نیست. وقتی Exclude لازم است که کلاس هست ولی نمی‌خواهید آن پیکربندی خاص اجرا شود.
-
-`--debug` گزارش مثبت و منفی شرط‌ها را در لاگ Startup چاپ می‌کند. برای یک شکست «چرا DataSource ساخته نشد» اول آن گزارش را بخوانید، بعد YAML را.
-
----
-
-## ۱۶.۴ خواندن یک Auto-Config واقعی
-
-الگوی ذهنی `DataSourceAutoConfiguration` (ساده‌شده):
-
-1. کلاس‌های JDBC روی Classpath باشند.
-2. نوع Context اجازه بدهد.
-3. اگر کاربر DataSource نداده، از Propertyهای `spring.datasource` یکی بساز.
-4. اگر URL نباشد، در حالت غیر embedded شکست قابل‌فهم بده نه یک اتصال پوچ.
-
-پس «Starter JPA را اضافه کردم و برنامه بالا نیامد» اغلب شرط Property است نه خراب بودن Hibernate. چرخهٔ اتصال بعد از ساخته شدن Bean شروع می‌شود و مال این فصل نیست؛ مال [java-persistence](../java-persistence/00-README.md) است.
-
-شرط `@ConditionalOnBean` را با احتیاط در کد خودتان استفاده کنید. وابستگی به ترتیب ثبت، تست را شکننده می‌کند. برای اپلیکیشن معمولی، `@Autowired` اجباری در سازنده صادق‌تر است: اگر Bean نباشد، همان Startup با خطای نبود وابستگی می‌میرد.
-
----
-
-## ۱۶.۵ آزمایش فکری
-
-شما `@Bean DataSource` تعریف کرده‌اید ولی هنوز دو DataSource می‌بینید. محتمل‌ها:
-
-1. شرط MissingBean نوع دیگری را چک می‌کند (مثلاً `DataSource` در برابر پیاده‌سازی خاص) و Bean شما نوع مورد انتظار را ندارد.
-2. Auto-Config شما قبل از `@Bean` کاربر ارزیابی شده.
-3. تست یک Context دوم با Auto-Config کامل بالا کرده.
-
-در هر سه، گزارش شرط و نام Beanها در `/actuator/beans` (فقط محیط امن) از حدس سریع‌تر است.
-
----
-
-## ۱۶.۶ چک‌لیست
-
-- [ ] شرط را تصمیم زمان Startup می‌دانم نه زمان Request.
-- [ ] کشف Auto-Config را از Component Scan جدا می‌کنم.
-- [ ] `@ConditionalOnMissingBean` را ابزار عقب‌نشینی در برابر تعریف کاربر می‌دانم.
-- [ ] Exclude را با حذف JAR اشتباه نمی‌گیرم.
-- [ ] برای عیب‌یابی اول گزارش `--debug` را می‌خوانم.
-
----
-
-## ۱۶.۷ جمع‌بندی
-
-Auto-Configuration کد جادویی نیست؛ پیکربندی مشروط است که از یک فایل imports وارد می‌شود. فصل بعد همین Context را در تست، کامل یا برش‌خورده، بالا می‌آورد.
+فصل بعد همین Context را در تست، کامل یا برش‌خورده، بالا می‌آورد تا شرط را بدون منتظر ماندن مشتری ببینید.
 
 ---
 

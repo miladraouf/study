@@ -32,119 +32,35 @@
 
 **پیش‌نیاز:** فصل ۳ و ۱۲. مسیر سوکت تا Servlet در [java-backend](../java-backend/00-README.md) (فصل ۲ و ۱۱). استخر نخ در [java-threads](../java-threads/00-README.md) و ظرفیت در [backend-capacity](../../architecture/backend-capacity/00-README.md).
 
-**خروجی پایان فصل:** می‌توانید بگویید پورت کی Bind می‌شود، درخواست بعدی در Shutdown چه می‌شود، و کدام تنظیم مال Tomcat است نه مال Controller.
+**خروجی پایان فصل:** می‌گویید پورت فروشگاه کی Bind می‌شود، `POST /orders` در خاموشی چه می‌شود، و کدام تنظیم مال Tomcat است نه مال کنترلر.
 
 ---
 
-## ۱۸.۱ سرور یک Bean چرخهٔ Context است
+## ۱۸.۱ تا Bind موفق نشود Ready دروغ است
 
-در برنامهٔ Servlet، `ServletWebServerApplicationContext` هنگام refresh یک `ServletWebServerFactory` می‌خواهد. Auto-Config با دیدن Tomcat روی Classpath یک `TomcatServletWebServerFactory` می‌سازد، `WebServer` را Start می‌کند، و همان‌جا `DispatcherServlet` را ثبت می‌کند.
+در برنامهٔ Servlet، `ServletWebServerApplicationContext` هنگام refresh یک `ServletWebServerFactory` می‌خواهد. Auto-Config با دیدن Tomcat روی Classpath یک `TomcatServletWebServerFactory` می‌سازد، `WebServer` را Start می‌کند، و همان‌جا `DispatcherServlet` را ثبت می‌کند. ترتیب این است. ساخت Factory، `getWebServer`، `Connector.listen` و Bind پورت، نخ‌های Acceptor و Worker، Active شدن Context، و بعدتر `ApplicationReadyEvent`. اگر پورت اشغال باشد، استثنا از همین نقطه بالا می‌آید و FailureAnalyzer می‌گوید Port already in use. کنترلر هنوز درگیر نشده. مشتری ۴۲ اتصال را رد می‌کند، نه چهارصد اعتبارسنجی.
 
-```text
-refresh
-  → ساخت Factory
-  → getWebServer(...)
-  → Connector.listen (bind پورت)
-  → Threadهای Acceptor و Worker
-  → Context در حالت Active
-  → بعداً ApplicationReadyEvent
-```
+`server.port=0` یعنی سیستم‌عامل پورت آزاد انتخاب کند. عدد واقعی فقط بعد از Start در `local.server.port` است. فصل ۴ و تست پورت تصادفی فصل ۱۷ همین کلید را می‌خوانند. تا قبل از Bind، health آمادگی نباید سبز باشد.
 
-تا قبل از Bind موفق، Ready دروغ است. اگر پورت اشغال باشد، استثنا از همین نقطه بالا می‌آید و FailureAnalyzer پیام «Port already in use» می‌دهد. Controller شما هنوز درگیر نشده.
+## ۱۸.۲ نخ کارگر تا پایان JDBC اشغال می‌ماند
 
-`server.port=0` یعنی سیستم‌عامل پورت آزاد انتخاب کند. عدد واقعی فقط بعد از Start در `local.server.port` است (فصل ۴).
+پذیرش سوکت با Acceptor است. بعد Poller، بعد نخ Worker از استخر تامکت، بعد Engine و Host و Context، بعد زنجیرهٔ فیلتر، بعد DispatcherServlet، و برگشت بایت روی همان اتصال. نخ Worker تا پایان کار مسدودکنندهٔ شما، از جمله JDBC موجودی، اشغال می‌ماند. `server.tomcat.threads.max` سقف همزمانی درخواست‌های در حال پردازش است، نه سقف کاربران آنلاین. اگر استخر پر شود، درخواست در صف قبول می‌ماند یا اتصال رد می‌شود. این ۵۰۰ داخل کنترلر نیست. اول متریک نخ مشغول را ببینید. بزرگ کردن بی‌حساب استخر، وقتی I/O بیرونی کند است، فقط صف پشت پایگاه را طولانی‌تر می‌کند. Boot پیش‌فرض عاقلانه دارد. عوض کردنش بدون عدد ظرفیت حدس است.
 
----
+سفارشی‌سازی از راه `WebServerFactoryCustomizer` است و قبل از Start صدا زده می‌شود. بعد از Bind، عوض کردن پورت ممکن نیست مگر Context از نو ساخته شود. محدودیت اندازهٔ هدر و `connection-timeout` و `max-swallow-size` در لایهٔ Connector اعمال می‌شوند، قبل از JSON. درخواست با هدر بزرگ‌تر از حد هرگز به `@Valid` نمی‌رسد و موجودی دست نمی‌خورد. جایگزینی تامکت با Jetty یعنی Exclude کردن `spring-boot-starter-tomcat` و آوردن Starter دیگر. فصل ۲ همان Exclude را از حذف Auto-Config جدا کرد. API نباید به کلاس‌های `org.apache.catalina` در سرویس وابسته باشد، وگرنه این جایگزینی ممکن نیست.
 
-## ۱۸.۲ Connector روی یک درخواست
+## ۱۸.۳ SIGTERM پذیرش را می‌بندد و kill -9 هیچ‌کدام را اجرا نمی‌کند
 
-```text
-قبول سوکت (Acceptor)
-  → Poller
-  → Worker Thread از استخر Tomcat
-  → Engine / Host / Context
-  → Filter Chain
-  → DispatcherServlet
-  → برگشت و نوشتن بایت روی همان اتصال
-```
+با `server.shutdown: graceful` و مهلت فاز، SIGTERM این ترتیب را می‌رود. Connector پذیرش اتصال تازه را متوقف می‌کند. درخواست‌های داخل Worker تا مهلت اجازهٔ تمام شدن دارند. سپس Context بسته می‌شود و `@PreDestroy`ها اجرا می‌شوند. اگر مهلت تمام شود، توقف سخت‌تر ادامه پیدا می‌کند. سفارش ۴۲ که پیش از قطع پذیرش وارد Worker شده باید یا commit شود یا در همان مهلت برگردد. سفارش تازه‌ای که بعد از قطع پذیرش برسد نباید وارد `place` شود.
 
-نخ Worker تا پایان کار مسدودکنندهٔ شما (از جمله JDBC) اشغال می‌ماند. اندازهٔ `server.tomcat.threads.max` سقف همزمانی درخواست‌های در حال پردازش است، نه سقف «کاربران آنلاین». اگر استخر پر شود، درخواست در صف قبول می‌ماند یا اتصال رد می‌شود؛ این ۵۰۰ داخل Controller نیست. اول متریک نخ مشغول را ببینید.
+در کوبرنتیس `terminationGracePeriodSeconds` باید از این مهلت بزرگ‌تر باشد و Readiness پیش از SIGTERM از چرخش خارج شده باشد تا بار جدید نیاید. پروب‌ها در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md) هستند. `kill -9` هیچ‌کدام از این مراحل را اجرا نمی‌کند. اتصال پایگاه ممکن است تا TCP Keepalive باز بماند و چای در تراکنش نصفه بماند.
 
-Boot پیش‌فرض‌های عاقلانه دارد. عوض کردن آن‌ها بدون عدد ظرفیت، حدس است. برای I/O کند بیرونی، بزرگ کردن بی‌حساب استخر فقط صف پشت پایگاه را طولانی‌تر می‌کند.
+Actuator می‌تواند پورت دوم داشته باشد. آن پورت Connector جدا در همان فرآیند است. خاموشی باید هر دو را پوشش دهد. هر دو به یک Context وابسته‌اند و با بستن Context هر دو می‌میرند، هرچند لحظهٔ بستن سوکت ممکن است یکی نباشد. پورت مدیریت بعد از مرگ API زندهٔ مستقل نیست.
 
----
+## ۱۸.۴ جمع‌بندی
 
-## ۱۸.۳ سفارشی‌سازی بدون بازنویسی Factory
+سرور توکار بخشی از چرخهٔ Context است. با refresh گوش می‌دهد و با بستن Context ساکت می‌شود. نخ تامکت تا پایان کار مسدود اشغال است. Customizer قبل از Start اثر دارد. خاموشی آرام را با مهلت سکو هماهنگ کنید و کلاس Catalina را وارد دامنه نکنید.
 
-```java
-@Component
-public class TomcatTweaks implements WebServerFactoryCustomizer<TomcatServletWebServerFactory> {
-    @Override
-    public void customize(TomcatServletWebServerFactory factory) {
-        factory.addConnectorCustomizers(connector ->
-                connector.setProperty("relaxedQueryChars", "|"));
-    }
-}
-```
-
-Customizer قبل از Start صدا زده می‌شود. بعد از Bind، عوض کردن پورت ممکن نیست مگر Context را از نو بسازید. برای Header و محدودیت اندازه:
-
-```yaml
-server:
-  max-http-request-header-size: 16KB
-  tomcat:
-    max-swallow-size: 2MB
-    connection-timeout: 5s
-```
-
-این‌ها در لایهٔ Connector اعمال می‌شوند، قبل از JSON. درخواست با هدر بیش از حد بزرگ هرگز به `@Valid` نمی‌رسد.
-
-جایگزینی Tomcat با Jetty یعنی Exclude کردن `spring-boot-starter-tomcat` و آوردن Starter دیگر (فصل ۲). API شما نباید به کلاس‌های `org.apache.catalina` در Service وابسته باشد وگرنه این جایگزینی ممکن نیست.
-
----
-
-## ۱۸.۴ خاموشی آرام
-
-```yaml
-server:
-  shutdown: graceful
-spring:
-  lifecycle:
-    timeout-per-shutdown-phase: 30s
-```
-
-با SIGTERM:
-
-1. Connector پذیرش اتصال تازه را متوقف می‌کند.
-2. درخواست‌های داخل Worker اجازهٔ تمام شدن دارند تا مهلت فاز.
-3. سپس Context بسته می‌شود و `@PreDestroy`ها اجرا می‌شوند.
-4. اگر مهلت تمام شود، توقف سخت‌تر ادامه پیدا می‌کند.
-
-در Kubernetes باید `terminationGracePeriodSeconds` از این مهلت بزرگ‌تر باشد و Readiness قبل از SIGTERM از چرخش خارج شده باشد تا بار جدید نیاید. Probeها در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md).
-
-`kill -9` هیچ‌کدام از این مراحل را اجرا نمی‌کند. اتصال‌های پایگاه ممکن است تا TCP Keepalive باز بمانند.
-
----
-
-## ۱۸.۵ چند Connector و پورت مدیریت
-
-Actuator می‌تواند پورت دوم داشته باشد (فصل ۱۱). آن پورت Factory/Connector جداگانه‌ای در همان Process است. خاموشی باید هر دو را پوشش دهد. تصور «پورت مدیریت جدا پس از مرگ API هنوز زنده است» را آزمایش کنید؛ هر دو به یک Context وابسته‌اند و با بستن Context هر دو می‌میرند، هرچند لحظهٔ بستن سوکت ممکن است یکی نباشد.
-
----
-
-## ۱۸.۶ چک‌لیست
-
-- [ ] Bind پورت را داخل refresh و قبل از Ready می‌دانم.
-- [ ] نخ Tomcat را تا پایان کار مسدودکننده اشغال‌شده می‌دانم.
-- [ ] Customizer را قبل از Start مؤثر می‌دانم.
-- [ ] Graceful Shutdown را با مهلت پلتفرم هماهنگ می‌کنم.
-- [ ] کلاس Catalina را وارد لایهٔ دامنه نمی‌کنم.
-
----
-
-## ۱۸.۷ جمع‌بندی
-
-Embedded Server بخشی از چرخهٔ Context است: با refresh گوش می‌دهد و با بستن Context ساکت می‌شود. فصل بعد پروکسی AOP را توضیح می‌دهد که روی Beanهای همین Context، دور متد می‌پیچد.
+فصل بعد پروکسی AOP را توضیح می‌دهد که روی Beanهای همین Context، دور متد سفارش می‌پیچد، بعد از آنکه درخواست از Connector به Servlet رسیده باشد.
 
 ---
 

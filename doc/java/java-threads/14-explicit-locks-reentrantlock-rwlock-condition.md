@@ -28,116 +28,35 @@
 
 # ۱۴. قفل صریح: ReentrantLock، ReadWriteLock و Condition
 
-**هدف یادگیری:** وقتی `synchronized` کافی نیست (`tryLock`، Timeout، چند Condition، Fairness)، قفل صریح را با `finally` اجباری به کار ببرید.
+**هدف یادگیری:** وقتی `synchronized` کافی نیست، قفل صریح را با `finally` اجباری به کار ببرید. `tryLock`، مهلت، چند Condition، و عدالت.
 
 **پیش‌نیاز:** [فصل ۷](07-synchronized-monitors-and-intrinsic-locks.md) و [فصل ۸](08-wait-notify-and-producer-consumer.md)
 
-**خروجی پایان فصل:** یک بخش بحرانی با `lock/unlock` در `finally` می‌نویسید؛ `tryLock` برای جلوگیری از Deadlock نشان می‌دهید؛ و دو `Condition` برای بافر محدود می‌سازید.
+**خروجی پایان فصل:** بخش بحرانی موجودی را با `lock` و `unlock` در `finally` می‌نویسید، `tryLock` را برای جلوگیری از بن‌بست نشان می‌دهید، و دو `Condition` برای بافر محدود می‌سازید.
 
 ---
 
-## ۱۴.۱ چه وقت از `synchronized` فراتر بروید؟
+## ۱۴.۱ پیش‌فرض هنوز `synchronized` است و قفل صریح دلیل می‌خواهد
 
-`synchronized` ساده، Reentrant، و Exception-safe است. `Lock` وقتی لازم است که:
+`synchronized` ساده و بازورود و در برابر استثنا امن است. `Lock` وقتی لازم است که `tryLock` یا قفل مهلت‌دار بخواهید، یا گرفتن قفل قطع‌پذیر با `lockInterruptibly`، یا چند صف انتظار جدا با `Condition`، یا عدالت اختیاری. عدالت معمولاً نمی‌خواهید چون گران است. اول همگام ذاتی. قفل صریح با دلیل.
 
-- `tryLock` یا Timed Lock بخواهید؛
-- Interruptible lock acquisition (`lockInterruptibly`)؛
-- چند صف انتظار جدا (`Condition`)؛
-- Fairness اختیاری (معمولاً نخواهید — گران است).
+الگوی اجباری این است. `lock` را صدا بزنید، بخش بحرانی را در try بگذارید، و `unlock` را در `finally`. فراموش کردن باز کردن یعنی بن‌بست دائمی برای بقیه. درخواست بعدی موجودی تا آخر عمر فرآیند پشت قفل می‌ماند. `lock` قطع را گوش نمی‌دهد. برای لغوپذیر بودن `lockInterruptibly` است. اگر `unlock` بدون داشتن قفل صدا شود `IllegalMonitorStateException` می‌گیرید. باز کردن را خارج از مسیری که قفل موفق بوده نگذارید.
 
-پیش‌فرض طراحی: **اول synchronized**؛ قفل صریح با دلیل.
+`tryLock` با مهلت روی قفل الف، و داخلش `tryLock` روی قفل ب، انتقال را انجام می‌دهد و هر کدام را در `finally` خودش باز می‌کند. اگر دومی در پنجاه میلی‌ثانیه نیاید false برمی‌گردانید یا با عقب‌نشینی تکرار می‌کنید. هر دو طرف مهلت دارند و انتظار چرخه‌ای ابدی نمی‌ماند. بدون عقب‌نشینی تصادفی قفل زنده ممکن است. دو انتقال برعکس موجودی دیگر تا ابد همدیگر را نگه نمی‌دارند. یکی کوتاه منتظر می‌ماند و رها می‌کند.
 
-## ۱۴.۲ الگوی اجباری
+## ۱۴.۲ قفل خواندن و نوشتن فقط وقتی بخش بحرانی واقعی است می‌ارزد
 
-```java
-private final ReentrantLock lock = new ReentrantLock();
+`ReentrantReadWriteLock` قفل خواندن و نوشتن جدا می‌دهد. چند خواننده هم‌زمان‌اند و نویسنده انحصاری است. وقتی خواندن زیاد است، نوشتن کم، و بخش بحرانی واقعی است مفید است. اگر بخش بحرانی چند نانوثانیه است، سربار خود این قفل ممکن است از `synchronized` بدتر باشد. کاتالوگ که هزار بار خوانده می‌شود و شب یک بار عوض می‌شود نامزد است. شمارندهٔ موجودی که هر سفارش می‌نویسد نامزد نیست. ارتقای خواندن به نوشتن بدون رها کردن خواندن معمولاً بن‌بست با خودتان است. بعضی پیاده‌سازی‌ها تنزل نوشتن به خواندن را با ترتیب مشخص اجازه می‌دهند. مستند `ReentrantReadWriteLock` را بخوانید. `StampedLock` با خواندن خوش‌بینانه پیشرفته‌تر و پرخطاتر است. در فصل ۲۵ اشاره می‌شود و برای کار روزانه لازم نیست.
 
-public void mutate() {
-    lock.lock();
-    try {
-        // بخش بحرانی
-    } finally {
-        lock.unlock();
-    }
-}
-```
+هر `Condition` از `lock.newCondition` به همان قفل وصل است. برای بافر، `notFull` و `notEmpty` جدا بسازید. `put` قفل را می‌گیرد، تا وقتی پر است `notFull.await` می‌کند، عنصر را می‌گذارد، و فقط `notEmpty.signal` می‌کند. `await` قفل را رها می‌کند مثل `wait`. `signal` و `signalAll` مثل `notify` و `notifyAll`. باز هم حلقه روی شرط. جدا بودن Condition یعنی تولیدکننده فقط مصرف‌کننده‌ها را بیدار می‌کند، نه همهٔ منتظرهای پر را. `new ReentrantLock(true)` صف را FIFOتر می‌کند و توان معمولاً بدتر است. فقط وقتی گرسنگی واقعی اندازه گرفته شده.
 
-فراموش کردن `unlock` = Deadlock دائمی برای بقیه. `lock()` Interrupt را گوش نمی‌دهد؛ برای لغوپذیر بودن: `lockInterruptibly()`.
+## ۱۴.۳ جمع‌بندی
 
-اگر `unlock` بدون داشتن قفل صدا شود → `IllegalMonitorStateException`. هرگز unlock را خارج از مسیری که lock موفق بوده نگذارید.
+منتظر `ReentrantLock` معمولاً `WAITING` روی `LockSupport.park` است نه `BLOCKED`. آشکارساز بن‌بست قدیمی ممکن است این را مثل قفل ذاتی نبیند. JFR و `jcmd Thread.print` را با `locked ownable synchronizers` بخوانید. دو درخواست روی موجودی اگر با این قفل باشند، جست‌وجوی فقط BLOCKED صف را پنهان می‌کند.
 
-## ۱۴.۳ `tryLock` و جلوگیری از Deadlock
+قفل صریح قدرت `tryLock` و چند Condition می‌دهد و مسئولیت `finally` را می‌گیرد. پیش‌فرض همان `synchronized` بماند. قفل خواندن و نوشتن را فقط با پروفایل توجیه کنید.
 
-```java
-if (lockA.tryLock(50, TimeUnit.MILLISECONDS)) {
-    try {
-        if (lockB.tryLock(50, TimeUnit.MILLISECONDS)) {
-            try {
-                transfer();
-            } finally {
-                lockB.unlock();
-            }
-        } else {
-            return false; // یا retry با backoff
-        }
-    } finally {
-        lockA.unlock();
-    }
-}
-```
-
-هر دو طرف Timeout دارند؛ Circular Wait ابدی نمی‌ماند. بدون Backoff تصادفی، Livelock ممکن است.
-
-## ۱۴.۴ `ReadWriteLock`
-
-```java
-private final ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
-private final Lock read = rw.readLock();
-private final Lock write = rw.writeLock();
-```
-
-چند Reader هم‌زمان؛ Writer انحصاری. وقتی **خواندن زیاد، نوشتن کم، و بخش بحرانی واقعی** است مفید است. اگر بخش بحرانی چند نانوثانیه است، Overhead خود RWLock ممکن است از `synchronized` بدتر باشد.
-
-دام: فراموش کردن اینکه ارتقا Read → Write بدون رها کردن Read معمولاً Deadlock با خودتان است. بعضی پیاده‌سازی‌ها Downgrade Write→Read را با ترتیب مشخص اجازه می‌دهند؛ مستند `ReentrantReadWriteLock` را بخوانید.
-
-`StampedLock` (Optimistic Read) پیشرفته‌تر و پرخطاتر است؛ در فصل ۲۵ اشاره می‌شود — برای Daily Use لازم نیست.
-
-## ۱۴.۵ `Condition` به‌جای `wait`/`notify` روی یک Monitor
-
-هر `Condition` از `lock.newCondition()` به همان Lock وصل است:
-
-```java
-private final ReentrantLock lock = new ReentrantLock();
-private final Condition notFull = lock.newCondition();
-private final Condition notEmpty = lock.newCondition();
-
-public void put(E e) throws InterruptedException {
-    lock.lock();
-    try {
-        while (count == items.length) {
-            notFull.await();
-        }
-        // insert ...
-        notEmpty.signal();
-    } finally {
-        lock.unlock();
-    }
-}
-```
-
-`await` قفل را رها می‌کند (مثل `wait`). `signal` / `signalAll` مثل `notify` / `notifyAll`. باز هم **حلقه روی شرط**. جدا بودن Condition یعنی Producer فقط Consumerها را بیدار می‌کند.
-
-## ۱۴.۶ Fairness
-
-`new ReentrantLock(true)` FIFOتر است؛ Throughput معمولاً بدتر. فقط وقتی Starvation واقعی اندازه‌گیری شده.
-
-## ۱۴.۷ Dump
-
-منتظر `ReentrantLock` معمولاً `WAITING` روی `LockSupport.park` است نه `BLOCKED`. JVM Deadlock Detector قدیمی ممکن است این را به شکل Intrinsic نبیند. JFR و `jcmd Thread.print` با `locked ownable synchronizers` را بخوانید.
-
-## ۱۴.۸ جمع‌بندی
-
-قفل صریح قدرت `tryLock` و چند Condition می‌دهد و مسئولیت `finally` می‌گیرد. پیش‌فرض همان `synchronized` بماند. RWLock را فقط با پروفایل توجیه کنید.
+فصل بعد به‌جای قفل دور فهرست، ساختار آماده را می‌گذارد و یادآوری می‌کند عمل تکی امن است و ترکیب دو عمل نه.
 
 ---
 

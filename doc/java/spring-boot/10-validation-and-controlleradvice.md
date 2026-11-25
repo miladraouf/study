@@ -32,108 +32,39 @@
 
 **پیش‌نیاز:** فصل ۹. مسیر کلی Exception در [java-backend](../java-backend/00-README.md) (فصل ۸ و ۱۵).
 
-**خروجی پایان فصل:** برای ورودی نامعتبر، ۴۰۰ با جزئیات فیلد برمی‌گردانید و برای خطای دامنه یک Handler مشخص دارید که Status را قورت نمی‌دهد.
+**خروجی پایان فصل:** برای سفارش نامعتبر ۴۲، چهارصد با جزئیات فیلد برمی‌گردانید و برای خطای دامنه یک Handler دارید که وضعیت را قورت نمی‌دهد و موجودی را دست نمی‌زند.
 
 ---
 
-## ۱۰.۱ سه لحظهٔ متفاوت «خطا»
+## ۱۰.۱ سه شکست پیش از دامنه یکی نیستند
 
-```text
-خواندن JSON
-  → شکست تبدیل نوع          MethodArgumentNotValid / HttpMessageNotReadable → ۴۰۰
-  → @Valid و Constraint     MethodArgumentNotValidException → ۴۰۰
-  → ورود به Service
-  → قاعدهٔ دامنه            استثنای خودتان → Statusی که شما انتخاب می‌کنید
-  → خطاهای پیش‌بینی‌نشده    → ۵۰۰ بدون افشای Stack
-```
+خواندن JSON اول تبدیل نوع است. رشته به‌جای `Long`، یا JSON شکسته، به Constraint نمی‌رسد. `HttpMessageNotReadableException` و شکست تبدیل معمولاً چهارصدند. بعد `@Valid` و قیدها می‌آیند و `MethodArgumentNotValidException` باز چهارصد است، ولی متد کنترلر اجرا نشده. بعد ورود به سرویس است. قاعدهٔ دامنه استثنای خودتان است و وضعیتی که شما انتخاب می‌کنید، مثلاً ۴۰۴ برای سفارش گم‌شده یا ۴۰۹ برای موجودی ناکافی. خطای پیش‌بینی‌نشده ۵۰۰ است، بدون افشای پشته.
 
-`@NotNull` روی فیلد JSON اگر مقدار `null` باشد Constraint است. اگر کلاینت رشته بفرستد و فیلد `Long` باشد، هنوز به Constraint نرسیده‌اید؛ تبدیل شکست خورده.
+`@NotNull` وقتی مقدار واقعاً `null` باشد قید است. اگر کلاینت برای تعداد فنجان رشته بفرستد و فیلد `int` باشد، هنوز در تبدیلید. `spring-boot-starter-validation` پیاده‌سازی Hibernate Validator را روی Classpath می‌گذارد. بدون آن، `@Valid` اثر Bean Validation ندارد و ممکن است بی‌صدا رد شود یا در Startup هشدار بدهد. وجود Annotation در منبع کافی نیست. فصل ۲ همین فرق Classpath و فعال شدن را گفت. سفارش با تعداد منفی ممکن است به سرویس برسد و چای را غلط کم کند.
 
-`spring-boot-starter-validation` پیاده‌سازی Hibernate Validator را روی Classpath می‌گذارد. بدون آن، `@Valid` اثر Bean Validation ندارد و ممکن است بی‌صدا رد شود یا در Startup هشدار بدهد. وجود Annotation در کد منبع کافی نیست (فصل ۲).
+`@Valid` کنار `@RequestBody` به Resolver می‌گوید بعد از ساخت شیء، Validator را صدا بزند. اگر `sku` خالی باشد یا تعداد مثبت نباشد، `create` اجرا نمی‌شود. برای تراکنش این مهم است. سرویس و `@Transactional` هنوز شروع نشده‌اند. Rollbackای نیست چون کاری انجام نشده و موجودی ۱۰ می‌ماند.
 
----
+## ۱۰.۲ دو نوع استثنا و یک Advice که فیلتر را نمی‌بیند
 
-## ۱۰.۲ `@Valid` روی بدنه
+قید روی پارامتر تکی، مثل `@RequestParam @Min(1) int page`، با `@Valid` بدنه یکی نیست. کلاس کنترلر باید `@Validated` باشد تا AOP متد آن قید را ببیند. استثنا `ConstraintViolationException` است، نه `MethodArgumentNotValidException`. بسیاری از APIها یکی را Handle می‌کنند و دیگری را به ۵۰۰ تبدیل می‌کنند. صفحه‌بندی غلط سفارش‌ها برای کلاینت خطای سرور می‌شود، در حالی که ورودی بد بوده است.
 
-```java
-public record CreateOrderRequest(
-        @NotBlank String sku,
-        @Positive int quantity) {}
+`@RestControllerAdvice` یک Bean است و بدنهٔ Handler خودش `@ResponseBody` است. `DispatcherServlet` آن را بعد از خروج استثنا از کنترلر و رهگیرهای مربوط صدا می‌زند. فیلتر Servlet این Advice را نمی‌بیند. آن‌ها بیرون DispatcherServletاند و فصل ۱۳ همان مرز را دارد. اگر امنیت پاسخ را commit کرده باشد، Advice دوم نوشته نمی‌شود. یک جا مسئول بدنه باشد.
 
-@PostMapping
-ResponseEntity<OrderResponse> create(@Valid @RequestBody CreateOrderRequest body) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(orders.create(body));
-}
-```
+`ProblemDetail` در Spring ۶ شکل RFC 7807 است و Boot آن را به `application/problem+json` تبدیل می‌کند. برای API جدید بهتر از نقشهٔ آزاد است، چون کلاینت `status` و `title` را ثابت دارد. Handler فیلدها را از `BindingResult` به یک ویژگی اضافه می‌ریزد تا ۴۲ ببیند کدام خانه غلط است. Handler سفارش گم‌شده `ProblemDetail` با ۴۰۴ برمی‌گرداند. اگر چند Handler قابل اعمال باشند، زیرکلاس نزدیک‌تر برنده است. Advice با `@Order` کوچک‌تر زودتر بررسی می‌شود. Handler برای `Exception.class` همه‌چیز را می‌بلعد اگر خاص‌ترها ثبت نشده باشند. استثنای پایدار دامنه نوع مشخص و Handler مشخص می‌خواهد. `ResponseStatusException` فقط وقتی کافی است که نوع جدا نمی‌خواهید.
 
-`@Valid` به Argument Resolver می‌گوید بعد از ساخت شیء، Validator را صدا بزند. اگر نقض باشد، متد Controller اجرا نمی‌شود. این نکته برای تراکنش مهم است: Service و `@Transactional` هنوز شروع نشده‌اند، پس Rollbackای در کار نیست چون کاری انجام نشده.
+خطای ۵۰۰ نباید پیام SQL را به کلاینت بدهد. جزئیات را لاگ کنید. فصل ۱۱ همان لاگ است. عنوان پایدار برای کلاینت کافی است. افشای پشته در Production نقص است، نه کمک به فرانت.
 
-برای اعتبارسنجی پارامتر تکی (`@RequestParam @Min(1) int page`) باید `@Validated` روی کلاس Controller باشد تا AOP متد، Constraint را ببیند. این یک Advice جدا از `@Valid` بدنه است و استثنای آن `ConstraintViolationException` است نه `MethodArgumentNotValidException`. بسیاری از APIها یکی را Handle می‌کنند و دیگری را به ۵۰۰ تبدیل می‌کنند.
+## ۱۰.۳ قید HTTP قاعدهٔ دامنه را جایگزین نمی‌کند
 
----
+Bean Validation مرز ورودی HTTP است. قاعده‌ای که باید در پیام‌رسان یا Job هم صادق باشد را فقط روی کنترلر نگذارید. سرویس باید همان قاعده را دوباره تضمین کند یا اعتبارسنج مشترک را صدا بزند. وگرنه مسیر غیر HTTP تعداد منفی را به موجودی می‌رساند و چای منفی می‌شود.
 
-## ۱۰.۳ `@ControllerAdvice`
+`BindingResult` بلافاصله بعد از آرگومان `@Valid` یعنی «استثنا نده؛ نتیجه را به من بده». اگر آن پارامتر را بگذارید و خودتان چک نکنید، درخواست نامعتبر وارد سرویس می‌شود. این دام خاموش است. چهارصد خودکار دیگر نمی‌آید و `place` روی بدنهٔ خالی کار می‌کند.
 
-```java
-@RestControllerAdvice
-public class ApiErrors {
+## ۱۰.۴ جمع‌بندی
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    ResponseEntity<ProblemDetail> invalid(MethodArgumentNotValidException ex) {
-        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        problem.setTitle("Validation failed");
-        problem.setProperty("fields", ex.getBindingResult().getFieldErrors().stream()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
-                .toList());
-        return ResponseEntity.badRequest().body(problem);
-    }
+تبدیل نوع، قید Bean Validation، و استثنای دامنه سه لحظه‌اند. `@Valid` متد را اجرا نمی‌کند و تراکنش شروع نمی‌شود. Advice بعد از کنترلر استثنا را به پاسخ برمی‌گرداند و فیلتر را نمی‌بیند. هر دو نوع استثنای قید باید Handler داشته باشند و بدنهٔ ۵۰۰ از جزئیات داخلی خالی بماند.
 
-    @ExceptionHandler(OrderNotFoundException.class)
-    ProblemDetail missing(OrderNotFoundException ex) {
-        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-        problem.setDetail(ex.getMessage());
-        return problem;
-    }
-}
-```
-
-`@RestControllerAdvice` یعنی بدنهٔ Handler خودش `@ResponseBody` است. Advice یک Bean است و در مسیر Return Value / Exception از `DispatcherServlet` صدا زده می‌شود، بعد از خروج استثنا از Controller و Interceptorهای مربوط. Filterهای Servlet این Advice را نمی‌بینند؛ آن‌ها بیرون DispatcherServletاند (فصل ۱۳).
-
-`ProblemDetail` در Spring ۶ شکل RFC 7807 است و Boot آن را به `application/problem+json` تبدیل می‌کند. برای API جدید بهتر از نقشهٔ آزاد `{error: ...}` است چون کلاینت فیلد `status` و `title` را ثابت دارد.
-
----
-
-## ۱۰.۴ ترتیب انتخاب Handler
-
-اگر چند `@ExceptionHandler` قابل اعمال باشند، خاص‌تر (زیرکلاس نزدیک‌تر) برنده است. Advice با `@Order` کوچک‌تر زودتر بررسی می‌شود. یک Handler برای `Exception.class` همه‌چیز را می‌بلعد اگر خاص‌ترها ثبت نشده باشند.
-
-استثنای دامنه را به `ResponseStatusException` ترجمه کنید فقط وقتی نمی‌خواهید نوع جدا داشته باشید. برای خطاهای پایدار دامنه، نوع مشخص و Handler مشخص خواناتر است.
-
-خطای ۵۰۰ نباید پیام داخلی SQL را به کلاینت بدهد. جزئیات را لاگ کنید (فصل ۱۱) و به کلاینت عنوان پایدار بدهید. افشای Stack در Production یک نقص است، نه کمک به فرانت.
-
----
-
-## ۱۰.۵ اعتبار در لایهٔ دامنه
-
-Bean Validation مرز ورودی HTTP است. قاعده‌ای که باید در پیام‌رسان یا Job هم صادق باشد را فقط در Annotation کنترلر نگذارید. Service باید همان قاعده را دوباره تضمین کند یا اعتبارسنج مشترک صدا بزند. وگرنه مسیر غیر HTTP قاعده را دور می‌زند.
-
-`BindingResult` بلافاصله بعد از آرگومان `@Valid` یعنی «استثنا نده؛ نتیجه را به من بده». اگر آن پارامتر را بگذارید و خودتان چک نکنید، درخواست نامعتبر وارد Service می‌شود. این دام خاموش است.
-
----
-
-## ۱۰.۶ چک‌لیست
-
-- [ ] تبدیل نوع را از Constraint جدا می‌کنم.
-- [ ] می‌دانم بدون Starter اعتبارسنجی، `@Valid` جادو نیست.
-- [ ] `ConstraintViolationException` و `MethodArgumentNotValidException` هر دو Handler دارند.
-- [ ] Advice را بیرون از Filter می‌دانم.
-- [ ] بدنهٔ ۵۰۰ را از جزئیات داخلی خالی می‌کنم.
-
----
-
-## ۱۰.۷ جمع‌بندی
-
-Validation در مرز متد و قبل از دامنه است. Advice استثنا را بعد از Controller به پاسخ HTTP برمی‌گرداند. فصل بعد مشاهدهٔ همین مسیر را با لاگ و Actuator روزمره ممکن می‌کند.
+فصل بعد مشاهدهٔ همین مسیر را با لاگ و Actuator روزمره ممکن می‌کند، تا ببینید سفارش ۴۲ در کدام ایستگاه چهارصد شده است.
 
 ---
 

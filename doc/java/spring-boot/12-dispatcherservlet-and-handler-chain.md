@@ -32,108 +32,35 @@
 
 **پیش‌نیاز:** فصل ۹ و ۱۰. خلاصهٔ همین مسیر در [java-backend](../java-backend/00-README.md) (فصل ۱۴). لایهٔ سوکت و Servlet قبل از این نقطه در همان مجموعه (فصل ۲ و ۱۱) است.
 
-**خروجی پایان فصل:** روی کاغذ از ورود به `DispatcherServlet.service` تا نوشتن بدنهٔ پاسخ را با نام مؤلفه‌ها رسم می‌کنید.
+**خروجی پایان فصل:** از ورود `POST /orders` به `DispatcherServlet.service` تا نوشتن بدنهٔ پاسخ را با نام مؤلفه‌ها رسم می‌کنید و می‌گویید ۴۰۴ کجا متد را اصلاً صدا نمی‌زند.
 
 ---
 
-## ۱۲.۱ Servlet تنها درِ ورود MVC
+## ۱۲.۱ تامکت کنترلر را مستقیم صدا نمی‌زند
 
-Boot یک `DispatcherServlet` ثبت می‌کند که معمولاً روی `/` نگاشت شده است. هر Request که Filterها رد کنند به `service` و بعد `doDispatch` می‌رسد. Controller شما مستقیماً از Tomcat صدا زده نمی‌شود.
+Boot یک `DispatcherServlet` ثبت می‌کند که معمولاً روی `/` نگاشت شده است. درخواستی که فیلترها رد کنند به `service` و بعد `doDispatch` می‌رسد. `HttpServletRequest` سفارش ۴۲ اول به `HandlerMapping.getHandler` می‌رود و یک `HandlerExecutionChain` برمی‌گردد. بعد Adapter مناسب آن Handler انتخاب می‌شود. `preHandle` رهگیرها به ترتیب اجرا می‌شود. سپس `HandlerAdapter.handle` کنترلر را صدا می‌زند. `postHandle` بعد از متد است. پردازش مقدار برگشتی یا MessageConverter است یا View. `afterCompletion` معکوس اجرا می‌شود. پاسخ روی همان Response متعهد می‌شود.
 
-```text
-HttpServletRequest
-  → DispatcherServlet.doDispatch
-      ۱. HandlerMapping.getHandler        → HandlerExecutionChain
-      ۲. HandlerAdapter برای آن Handler
-      ۳. Interceptor.preHandle (به ترتیب)
-      ۴. HandlerAdapter.handle             → Controller شما
-      ۵. Interceptor.postHandle
-      ۶. پردازش Return Value               → MessageConverter یا View
-      ۷. Interceptor.afterCompletion (معکوس)
-  → پاسخ متعهدشده روی همان Response
-```
+اگر مرحلهٔ اول هیچ Handlerی برنگرداند، استثنای NoHandler در نهایت ۴۰۴ است. Adapter و کنترلر اجرا نشده‌اند. موجودی چای دست نخورده است. این همان ۴۰۴ فصل ۹ است، این‌بار با نام متدی که داخل Servlet تصمیم می‌گیرد.
 
-اگر مرحلهٔ ۱ هیچ Handlerی برنگرداند، Exception مخصوص NoHandler است و در نهایت ۴۰۴. هنوز Adapter و Controller اجرا نشده‌اند.
+Mapping می‌گوید کدام شیء مسئول است. Adapter می‌گوید آن شیء چطور صدا زده شود. این جدایی هم `@RequestMapping` را نگه می‌دارد و هم Handler قدیمی‌تر را. برای REST امروز Mapping تقریباً همیشه `RequestMappingHandlerMapping` است که در Startup متدها را ایندکس کرده. Adapter همان `RequestMappingHandlerAdapter` است که Resolver آرگومان و Handler مقدار برگشتی دارد. زنجیره خود Handler به‌علاوهٔ رهگیرهای منطبق است. رهگیر سراسری `/**` روی همین زنجیره سوار می‌شود، نه به‌عنوان Filter. اگر دو Mapping یک درخواست را ادعا کنند و اولویت مشخص نباشد، Startup یا خود درخواست با استثنای ابهام می‌شکند. الگو را خاص‌تر کنید. ترتیب `@Bean` معیار نیست.
 
----
+## ۱۲.۲ داخل Adapter بدنه نوشته می‌شود و Status بعد از Commit دیر است
 
-## ۱۲.۲ HandlerMapping و HandlerAdapter
+`handle` اول Resolverها را تا پر شدن امضا اجرا می‌کند. فصل ۹ همان پر شدن است. اگر `@Valid` باشد Validator صدا زده می‌شود و فصل ۱۰ گفت متد اجرا نمی‌شود. سپس متد کنترلر با Reflection آماده در Startup فراخوانی می‌شود. مقدار برگشتی به `HandlerMethodReturnValueHandler` می‌رسد. برای `@ResponseBody` در نهایت `HttpMessageConverter.write` بدنه را می‌نویسد. اگر بدنه نوشته شود، Response متعهد شده است. عوض کردن Status در Advice بعد از Commit دیر است. استثنا را پیش از نوشتن بدنه پرتاب کنید، وگرنه کلاینت ۲۰۰ با JSON نصفه یا وضعیت قاطی می‌بیند.
 
-Mapping تصمیم می‌گیرد «کدام شیء مسئول است». Adapter تصمیم می‌گیرد «چطور آن شیء را صدا بزنیم». این جدایی باعث می‌شود هم `@RequestMapping` پشتیبانی شود و هم Handlerهای قدیمی‌تر.
+`postHandle` بعد از متد و قبل از رندر View است. برای `@ResponseBody` در بسیاری نسخه‌ها بدنه همین حوالی نوشته می‌شود. به `postHandle` برای تغییر JSON تکیه نکنید. هدر را در `preHandle` یا پیش از بازگشت کنترلر عوض کنید. `doDispatch` استثنای متد را به `HandlerExceptionResolver`ها می‌دهد. `ExceptionHandlerExceptionResolver` همان `@ControllerAdvice` را اجرا می‌کند. اگر یک Resolver پاسخ را کامل بنویسد، بعدی‌ها اجرا نمی‌شوند. اگر هیچ‌کدام برندارند، خطا به کانتینر برمی‌گردد و صفحه یا JSON پیش‌فرض سرور ساخته می‌شود. Boot معمولاً `BasicErrorController` و `/error` را هم ثبت می‌کند. اگر هم Advice و هم این کنترلر پاسخ بسازند، Advice استثنا را کامل مصرف نکرده یا نوع بیرون از آن مانده است. فیلتر اگر استثنا را قورت دهد، این Resolverها اصلاً اجرا نمی‌شوند و ۴۲ به‌جای چهارصد اعتبارسنجی یک ۵۰۰ کانتینر می‌بیند.
 
-برای REST امروز تقریباً همیشه:
+## ۱۲.۳ مشاهدهٔ زنجیره رهگیر می‌خواهد نه Servlet عوض
 
-- Mapping: `RequestMappingHandlerMapping` که در Startup متدها را ایندکس کرده.
-- Adapter: `RequestMappingHandlerAdapter` که Argument Resolver و Return Value Handler دارد.
+برای دیدن نام متد، یک `HandlerInterceptor` موقت در `preHandle` اگر Handler از نوع `HandlerMethod` باشد نام کلاس و متد را لاگ می‌کند و `true` برمی‌گرداند. ثبتش باید از `WebMvcConfigurer.addInterceptors` باشد تا داخل زنجیرهٔ همین Servlet قرار گیرد. `@Component` تنها کافی نیست، مگر خودتان آن را به رجیستری بدهید. وگرنه لاگ خالی است و خیال می‌کنید `doDispatch` متد را صدا نزده، در حالی که فقط رهگیر سوار نشده است. فصل ۱۳ ترتیب را باز می‌کند.
 
-زنجیرهٔ برگشتی `HandlerExecutionChain` است: خود Handler به‌علاوهٔ Interceptorهای منطبق. Interceptor سراسری `/**` روی همین زنجیره سوار می‌شود، نه به‌عنوان Filter.
+`DispatcherServlet` را جایگزین نکنید. اگر درِ ورود دیگری می‌خواهید Filter بنویسید. عوض کردن Servlet یعنی کنار گذاشتن کل این ماشین، از تطبیق تا Advice. سفارش دیگر نه Resolver دارد نه تبدیل JSON.
 
-اگر دو Mapping بتوانند یک Request را ادعا کنند و اولویت مشخص نباشد، Startup یا درخواست با استثنای ابهام می‌شکند. آن را با خاص‌تر کردن الگو حل کنید نه با ترتیب `@Bean`.
+## ۱۲.۴ جمع‌بندی
 
----
+DispatcherServlet هماهنگ‌کننده است و قاعدهٔ دامنه ندارد. Mapping، Adapter، و کنترلر سه مرحله‌اند. ۴۰۴ پیش از متد است. Advice یک Resolver داخل `doDispatch` است، نه Filter. بعد از Commit، Status قابل اعتماد نیست.
 
-## ۱۲.۳ داخل Adapter
-
-`RequestMappingHandlerAdapter.handle` تقریباً این کارها را می‌کند:
-
-1. Argument Resolverها را تا پر شدن امضای متد اجرا می‌کند (فصل ۹).
-2. Validator را اگر `@Valid` باشد صدا می‌زند (فصل ۱۰).
-3. متد Controller را با Reflection (آماده در Startup) فراخوانی می‌کند.
-4. مقدار برگشتی را به `HandlerMethodReturnValueHandler` می‌سپارد.
-
-برای `@ResponseBody`، هندلر بدنه در نهایت `HttpMessageConverter.write` را صدا می‌زند. اگر بدنه نوشته شود، Response متعهد شده است. بعد از Commit، عوض کردن Status در Advice دیر است. استثنا را قبل از نوشتن بدنه پرتاب کنید.
-
-`postHandle` بعد از متد Controller و قبل از رندر View است. برای `@ResponseBody` در بسیاری نسخه‌ها بدنه همین حوالی نوشته می‌شود؛ به `postHandle` برای تغییر JSON تکیه نکنید. تغییر Header را در `preHandle` یا قبل از بازگشت Controller انجام دهید.
-
----
-
-## ۱۲.۴ استثنا کجا گرفته می‌شود
-
-`doDispatch` استثنای متد را می‌گیرد و به `HandlerExceptionResolver`ها می‌دهد. `ExceptionHandlerExceptionResolver` همان `@ControllerAdvice` را اجرا می‌کند. اگر یک Resolver پاسخ را کامل بنویسد، Resolverهای بعدی اجرا نمی‌شوند.
-
-اگر هیچ Resolverی استثنا را برندارد، خطا به Servlet Container برمی‌گردد و صفحه یا JSON خطای پیش‌فرض سرور ساخته می‌شود. Boot معمولاً `BasicErrorController` و `/error` را هم ثبت می‌کند. اگر هم Advice و هم BasicErrorController پاسخ بسازند، یعنی Advice استثنا را کامل مصرف نکرده یا نوع استثنا بیرون از آن مانده است.
-
-Filter اگر استثنا را قورت دهد، این Resolverها اصلاً اجرا نمی‌شوند.
-
----
-
-## ۱۲.۵ کد مشاهدهٔ زنجیره
-
-برای یادگیری، یک Interceptor موقت (فصل ۱۳ جزئیات ترتیب است):
-
-```java
-@Component
-public class TraceInterceptor implements HandlerInterceptor {
-    @Override
-    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
-        if (handler instanceof HandlerMethod method) {
-            LoggerFactory.getLogger(getClass()).info("handler {}.{}",
-                    method.getBeanType().getSimpleName(),
-                    method.getMethod().getName());
-        }
-        return true;
-    }
-}
-```
-
-ثبت آن باید از طریق `WebMvcConfigurer.addInterceptors` باشد تا داخل Chain همین Servlet قرار گیرد. `@Component` تنها کافی نیست مگر خودتان آن را به رجیستری بدهید.
-
-`DispatcherServlet` را جایگزین نکنید. اگر نیاز به درِ ورود دیگری دارید، Filter بنویسید. عوض کردن Servlet یعنی کنار گذاشتن کل این ماشین.
-
----
-
-## ۱۲.۶ چک‌لیست
-
-- [ ] Mapping، Adapter و Controller را سه مرحلهٔ جدا می‌دانم.
-- [ ] می‌دانم ۴۰۴ قبل از اجرای متد رخ می‌دهد.
-- [ ] Advice را Resolver داخل `doDispatch` می‌دانم نه Filter.
-- [ ] بعد از Commit پاسخ، Status را غیرقابل‌اعتماد می‌دانم.
-
----
-
-## ۱۲.۷ جمع‌بندی
-
-DispatcherServlet هماهنگ‌کننده است. خودش قاعدهٔ دامنه ندارد. فصل بعد Filter را که بیرون این Servlet است با Interceptor که درون Chain است مقایسه می‌کند.
+فصل بعد Filter را که بیرون این Servlet است با Interceptor که درون زنجیره است مقایسه می‌کند، روی همان `POST` که ممکن است هنوز به متد نرسیده قطع شود.
 
 ---
 

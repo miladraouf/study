@@ -32,129 +32,35 @@
 
 **پیش‌نیاز:** فصل ۳ و ۱۰. همبستگی لاگ در [java-backend](../java-backend/00-README.md) (فصل ۱۷). محافظت Endpointها با [spring-security](../spring-security/00-README.md).
 
-**خروجی پایان فصل:** سطح لاگ یک پکیج را بدون تغییر کد عوض می‌کنید، `health` را می‌خوانید، و Exposure را از نمایش همهٔ Endpointها جدا می‌کنید.
+**خروجی پایان فصل:** سطح لاگ سرویس سفارش را بدون کامپایل عوض می‌کنید، `health` را از API دامنه جدا می‌خوانید، و می‌گویید چرا شناسهٔ مشتری ۴۲ نباید روی نخ درخواست بعدی بماند.
 
 ---
 
-## ۱۱.۱ لاگ در Boot چه چیزی است
+## ۱۱.۱ کد فقط SLF4J را می‌بیند و سطح، خط را پیش از ساختن رشته قطع می‌کند
 
-`spring-boot-starter` به‌طور پیش‌فرض `spring-boot-starter-logging` را می‌آورد: SLF4J به‌عنوان API و Logback به‌عنوان پیاده‌سازی. کد دامنه فقط SLF4J را می‌بیند.
+`spring-boot-starter` به‌طور پیش‌فرض `spring-boot-starter-logging` را می‌آورد. API همان SLF4J است و پیاده‌سازی Logback. سرویس سفارش `LoggerFactory.getLogger` را صدا می‌زند و به کلاس Logback وابسته نیست. `log.debug("loading order {}", id)` پارامتر را به رشته جوش نمی‌دهد. اگر Debug خاموش باشد، آرگومان فرمت نمی‌شود و هزینهٔ رشتهٔ اضافه نمی‌پردازید. استثنا پارامتر آخر است. `log.error("failed {}", id, ex)` پشته را به همان خط می‌چسباند. اگر استثنا را جدا چاپ کنید، شناسهٔ سفارش از پشته جدا می‌افتد.
 
-```java
-@Service
-public class OrderService {
-    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+سطح از کم‌حرف به پرحرف این است. `ERROR`، `WARN`، `INFO`، `DEBUG`، `TRACE`. خط وقتی نوشته می‌شود که هم Logger و هم Appender اجازه بدهند. کلید `logging.level` ویژگی معمولی فصل ۴ است. `LOGGING_LEVEL_COM_SHOP_SERVICE=DEBUG` همان کار YAML را می‌کند و Rebuild نمی‌خواهد. Logger موجود آستانه را عوض می‌کند. Bean تازه ساخته نمی‌شود. برای دیدن مسیر قیمت‌گذاری ۴۲ سطح پکیج سرویس را بالا می‌برید و `org.springframework.web` را روی INFO می‌گذارید تا هر تطبیق مسیر، دیسک را پر نکند.
 
-    public OrderResponse find(long id) {
-        log.debug("loading order {}", id);
-        return new OrderResponse(id);
-    }
-}
-```
+حتماً شناسهٔ درخواست، نتیجهٔ تصمیم مهم دامنه، نوع استثنا، و مدت تماس بیرونی را لاگ کنید، آن هم در INFO فقط اگر حجم قابل تحمل است. بدنهٔ کامل در INFO، هر Query موفق، و پشته برای چهارصد اعتبارسنجی عادت نیستند. هشدار کوتاه برای اعتبارسنجی کافی است. لاگ پرحجم خودش ظرفیت دیسک و I/O را می‌خورد. [backend-capacity](../../architecture/backend-capacity/00-README.md) همان هزینه را دارد. رمز کارت و توکن را داخل Git و داخل لاگ ننویسید. DEBUG روی پکیج امنیت یا کلاینت HTTP اغلب هدر را چاپ می‌کند و Bearer مشتری ۴۲ در فایل می‌ماند.
 
-پارامتر `{}` را به رشته جوش ندهید. اگر سطح Debug خاموش باشد، Logback آرگومان را فرمت نمی‌کند و هزینهٔ رشتهٔ اضافه نمی‌پردازید. استثنا را با پارامتر آخر بفرستید: `log.error("failed {}", id, ex)` تا Stack Trace بچسبد.
+## ۱۱.۲ MDC روی نخ استخر است و Actuator پنجرهٔ همان فرآیند
 
-سطح‌ها از کم‌حرف به پرحرف: `ERROR`، `WARN`، `INFO`، `DEBUG`، `TRACE`. خروجی یک خط وقتی نوشته می‌شود که سطح Logger و سطح Appender هر دو اجازه بدهند.
+MDC نقشهٔ تشخیصی روی Thread است. `orderId` را بگذارید، لاگ کنید، و در `finally` بردارید. اگر `remove` نکنید، استخر تامکت همان نقشه را به درخواست بعدی می‌دهد و شناسهٔ ۴۲ به سفارش غریبه می‌چسبد. این باگ زیر بار دیده می‌شود، نه در یک درخواست دستی. جزئیات نخ درخواست در [java-threads](../java-threads/00-README.md) است. `logging.pattern.level` می‌تواند همان کلید را در خط بیاورد تا حادثه را با یک سفارش تطبیق دهید.
 
----
+`spring-boot-starter-actuator` نقطه‌هایی زیر `/actuator` ثبت می‌کند. آن‌ها کنترلر دامنه نیستند، ولی از همان پورت و معمولاً همان DispatcherServlet می‌گذرند، مگر مدیریت را جدا کنید. موجود بودن Endpoint یعنی کلاس روی Classpath است و شرط برقرار است. `beans` و `env` و `health` از این جنس‌اند. Exposure یعنی کدام روی HTTP باز است. پیش‌فرض وب اغلب فقط `health` است. `show-details: when_authorized` جزئیات اجزا را به کلاینت گمنام نمی‌دهد. وجود با در معرض بودن یکی نیست. `env` ممکن است رمز ویژگی را نشان بدهد. بدون مجوز شبکه یا امنیت بازش نکنید. فصل ۲۱ متریک را عمیق‌تر می‌کند.
 
-## ۱۱.۲ پیکربندی سطح بدون کامپایل دوباره
+`health` وضعیت جمع HealthIndicatorهاست. DataSource ناسالم می‌تواند کل را `DOWN` کند. برای کوبرنتیس `livenessState` و `readinessState` با `probes.enabled` جدا می‌شوند تا وابستگی بیرونی Liveness را بی‌دلیل خراب نکند و Pod در حلقهٔ Restart بیفتد. زنده بودن فرآیند با آمادگی پذیرفتن سفارش ۴۲ یکی نیست. اگر پروب زنده بودن به پایگاه وصل باشد، قطع کوتاه پایگاه فرآیند سالم را می‌کشد.
 
-```yaml
-logging:
-  level:
-    root: INFO
-    com.shop.service: DEBUG
-    org.springframework.web: INFO
-```
+## ۱۱.۳ پورت جدا هنوز مجوز نیست
 
-این کلیدها Property معمولی‌اند (فصل ۴): متغیر `LOGGING_LEVEL_COM_SHOP_SERVICE=DEBUG` همان کار را می‌کند. تغییر سطح، Bean جدید نمی‌سازد؛ Logger موجود آستانه را عوض می‌کند.
+`management.server.port` مثلاً ۹۰۹۰ ابزار عملیاتی را از سوکت API جدا می‌کند. فایروال می‌تواند آن را فقط به شبکهٔ داخلی بدهد. اگر مسیر قابل دسترسی است، امنیت همچنان باید روی آن پورت زنجیره داشته باشد. پورت مخفی مجوز نیست. `include: health,info,metrics` را حداقلی نگه دارید. `info` از `info.*` در Environment پر می‌شود. نسخهٔ Build را آنجا بگذارید تا حادثه با Artifact درست تطبیق شود، نه با حدس اینکه کدام JAR بالا است.
 
-`logging.pattern.level` را می‌توان با Trace شناسه غنی کرد. MDC (نقشهٔ تشخیصی) روی Thread است:
+## ۱۱.۴ جمع‌بندی
 
-```java
-MDC.put("orderId", Long.toString(id));
-try {
-    log.info("priced");
-} finally {
-    MDC.remove("orderId");
-}
-```
+لاگ روایت نخ همان درخواست است و Actuator پنجرهٔ عملیاتی همان فرآیند. سطح را بدون Rebuild عوض می‌کنید، MDC را در `finally` پاک می‌کنید، و Exposure را از فهرست کلاس‌های موجود جدا می‌فهمید. Liveness نباید با سلامت پایگاه یکی باشد.
 
-اگر `remove` نکنید، Thread Pool سرور همان Map را به Request بعدی می‌دهد و شناسه دروغین می‌چسبد. این باگ در بار بالا ظاهر می‌شود نه در یک درخواست دستی. جزئیات Thread درخواست در [java-threads](../java-threads/00-README.md).
-
-لاگ را داخل Git با رمز کارت یا توکن ننویسید. سطح DEBUG روی پکیج امنیت یا کلاینت HTTP اغلب Header را چاپ می‌کند.
-
----
-
-## ۱۱.۳ Actuator یک برنامهٔ کوچک روی همان Context است
-
-`spring-boot-starter-actuator` Endpointهایی زیر `/actuator` ثبت می‌کند. آن‌ها Controller دامنه نیستند ولی از همان پورت و همان DispatcherServlet (مگر مدیریت را جدا کنید) عبور می‌کنند.
-
-```yaml
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      show-details: when_authorized
-      probes:
-        enabled: true
-```
-
-| مفهوم | معنی |
-|--------|------|
-| Endpoint موجود | کلاس روی Classpath و شرط برقرار است (`beans`، `env`، `health`, …) |
-| Exposure | کدام‌یک روی HTTP باز است. پیش‌فرض وب: فقط `health` |
-| `show-details` | آیا سلامت اجزا به کلاینت نشان داده شود |
-
-وجود Endpoint با در معرض بودن یکی نیست. `env` ممکن است رمز Property را نشان بدهد. آن را بدون مجوز شبکه یا امنیت باز نکنید. فصل ۲۱ متریک و Endpoint عملیاتی را عمیق‌تر می‌کند.
-
-`health` یک Status جمع از HealthIndicatorهاست. DataSource ناسالم می‌تواند کل را `DOWN` کند. برای Kubernetes، `livenessState` و `readinessState` با `probes.enabled` جدا می‌شوند تا وابستگی خارجی، Liveness را بی‌دلیل خراب نکند و Pod را در حلقهٔ Restart نیندازد.
-
----
-
-## ۱۱.۴ گروه و پورت مدیریت
-
-```yaml
-management:
-  server:
-    port: 9090
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics
-```
-
-پورت جدا یعنی API عمومی و ابزار عملیاتی یک Socket نیستند. Firewall می‌تواند ۹۰۹۰ را فقط به شبکهٔ داخلی بدهد. Security همچنان باید روی آن پورت زنجیره داشته باشد اگر مسیر قابل دسترسی است؛ پورت مخفی مجوز نیست.
-
-`info` از `info.*` در Environment پر می‌شود. نسخهٔ Build را آنجا بگذارید تا حادثه با Artifact درست تطبیق داده شود.
-
----
-
-## ۱۱.۵ چه چیزی را لاگ نکنید و چه چیزی را حتماً لاگ کنید
-
-حتماً: شناسهٔ درخواست، نتیجهٔ تصمیم دامنهٔ مهم، استثنا با نوع، مدت تماس بیرونی در سطح INFO فقط اگر حجم قابل تحمل است.
-
-هرگز به‌عنوان عادت: بدنهٔ کامل درخواست در INFO، هر Query موفق در INFO، Stack Trace برای ۴۰۰ اعتبارسنجی (هشدار کوتاه کافی است). لاگ پرحجم خودش ظرفیت دیسک و I/O را می‌خورد ([backend-capacity](../../architecture/backend-capacity/00-README.md)).
-
----
-
-## ۱۱.۶ چک‌لیست
-
-- [ ] در کد فقط SLF4J را صدا می‌زنم.
-- [ ] MDC را در `finally` پاک می‌کنم.
-- [ ] Exposure را حداقلی نگه می‌دارم.
-- [ ] Liveness را از سلامت پایگاه‌داده جدا می‌فهمم.
-- [ ] می‌دانم تغییر `logging.level` به Rebuild نیاز ندارد.
-
----
-
-## ۱۱.۷ جمع‌بندی
-
-لاگ روایت Thread است و Actuator پنجرهٔ عملیاتی همان Process. با این فصل سطح استفادهٔ روزمره کامل می‌شود. از فصل ۱۲ به داخل DispatcherServlet می‌رویم، جایی که Mapping فصل ۹ واقعاً اجرا می‌شود.
+از فصل ۱۲ به داخل DispatcherServlet می‌رویم، جایی که Mapping فصل ۹ برای همین سفارش واقعاً اجرا می‌شود.
 
 ---
 

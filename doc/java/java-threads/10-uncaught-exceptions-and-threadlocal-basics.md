@@ -28,99 +28,35 @@
 
 # ۱۰. Uncaught Exception و ThreadLocal پایه
 
-**هدف یادگیری:** خطای Worker را گم نکنید، Handler سراسری بگذارید، و ThreadLocal را به‌عنوان حافظهٔ محدود به Thread بفهمید — با هشدار نشت که در فصل ۲۲ کامل می‌شود.
+**هدف یادگیری:** خطای کارگر را گم نکنید، Handler سراسری بگذارید، و ThreadLocal را به‌عنوان حافظهٔ محدود به Thread بفهمید. هشدار نشت در فصل ۲۲ کامل می‌شود.
 
-**پیش‌نیاز:** [فصل ۴](04-lifecycle-states-daemon-priority-naming.md) و [فصل ۶](06-sleep-join-interrupt-and-yield.md)؛ خواندن Trace: [exceptions](../exceptions/00-README.md)
+**پیش‌نیاز:** [فصل ۴](04-lifecycle-states-daemon-priority-naming.md) و [فصل ۶](06-sleep-join-interrupt-and-yield.md)؛ خواندن رد: [exceptions](../exceptions/00-README.md)
 
-**خروجی پایان فصل:** برای یک Pool می‌گویید Exception کجا می‌رود؛ یک `UncaughtExceptionHandler` می‌نویسید؛ و یک `ThreadLocal` ساده با `remove` در `finally` استفاده می‌کنید.
+**خروجی پایان فصل:** برای استخر سفارش می‌گویید استثنا کجا می‌رود، یک `UncaughtExceptionHandler` می‌نویسید، و یک `ThreadLocal` ساده را در `finally` با `remove` پاک می‌کنید.
 
 ---
 
-## ۱۰.۱ Exception گرفته‌نشده Thread را می‌کشد، فرایند را نه
+## ۱۰.۱ مرگ کارگر فرآیند را نمی‌کشد و نتیجهٔ Task را هم نگه نمی‌دارد
 
-اگر `run` با RuntimeException بدون catch تمام شود:
+اگر `run` با `RuntimeException` بدون catch تمام شود، آن نخ `TERMINATED` است. پیش‌فرض چاپ رد پشته روی stderr است. نخ‌های دیگر ادامه می‌دهند. در Executor ممکن است کارگر جایگزین شود ولی نتیجهٔ Task گم می‌شود مگر `Future` را چک کنید. فصل ۱۳. اگر `main` استثنای گرفته‌نشده بخورد، معمولاً فرآیند با کد غیرصفر تمام می‌شود چون آخرین نخ کاربر مرده. در سرور با نخ‌های زنده، باگ کارگر فقط یک خط stderr است. اگر لاگ بازنشانی نشده باشد، هیچ. سفارش ۴۲ که وسط کم کردن موجودی استثنا بدهد، ویترین را نمی‌خواباند. فقط همان کارگر می‌میرد و موجودی ممکن است نیمه‌نوشته بماند اگر ناوردایی را پیش از پرتاب درست نکرده باشید.
 
-- آن Thread `TERMINATED` است؛
-- پیش‌فرض: چاپ Stack Trace روی stderr؛
-- Threadهای دیگر ادامه می‌دهند؛
-- در Executor، Worker ممکن است جایگزین شود اما **نتیجهٔ Task گم می‌شود** مگر `Future` را چک کنید (فصل ۱۳).
+`Thread.setDefaultUncaughtExceptionHandler` یک نخ و یک استثنا می‌گیرد و مثلاً با نام نخ لاگ خطا می‌کند. می‌توانید روی همان کارگر هم `setUncaughtExceptionHandler` بگذارید و متریک سقوط را زیاد کنید. ترتیب این است. اول Handler همان نخ، وگرنه Handler گروه که میراث است، وگرنه پیش‌فرض. این جایگزین `Future.get` نیست. برای Taskهای Executor استثنا داخل Future ذخیره می‌شود و Handler لزوماً صدا زده نمی‌شود، بسته به `afterExecute`. هر دو لایه را بشناسید. `Runnable` نمی‌تواند استثنای بررسی‌شده پرتاب کند. بپیچید. جزئیات ناهمگام در [exceptions — فصل ۱۵](../exceptions/15-exceptions-in-threads-async-completablefuture.md) است.
 
-`main` اگر Uncaught بخورد، معمولاً فرایند با کد غیرصفر تمام می‌شود چون آخرین User Thread مرده. در سرور با Threadهای زنده، باگ Worker فقط یک خط stderr است — اگر لاگ Redirect نشده باشد، هیچ.
+Handler برای فاجعهٔ گرفته‌نشده است. برای خطای قابل‌انتظار، مثل یک قلم خراب در دسته، داخل حلقه catch کنید. تا وقتی قطع نشده‌اید قلم را از صف بردارید، `process` را در try بگذارید، استثنای زمان اجرا را با شناسهٔ قلم هشدار لاگ کنید، و حلقه را زنده نگه دارید. بدون این، یک قلم بد کل کارگر را می‌کشد و صف سفارش می‌ایستد.
 
-## ۱۰.۲ `UncaughtExceptionHandler`
+## ۱۰.۲ ThreadLocal نقشهٔ نخ به مقدار است نه قفل
 
-```java
-Thread.setDefaultUncaughtExceptionHandler((t, e) ->
-        log.error("uncaught in {}", t.getName(), e));
+`ThreadLocal<T>` جعبه‌ای است که هر نخ مقدار جدا می‌بیند. برای زمینه مناسب است. کاربر فعلی، زبان، اتصال آگاهانه با احتیاط، شناسهٔ همبستگی. مقدار را در ابتدای رسیدگی می‌گذارید، لایهٔ پایین `get` می‌کند، و در `finally` حتماً `remove` می‌کنید. در استخر این پاک کردن حیاتی است. `initialValue` یا `ThreadLocal.withInitial` مقدار پیش‌فرض می‌دهد. این همگام‌سازی نیست. اگر مقدار را در Heap مشترک بگذارید و چند نخ همان شیء را عوض کنند، مسابقه سر جایش است. ThreadLocal فقط نقشهٔ نخ به مقدار است.
 
-worker.setUncaughtExceptionHandler((t, e) ->
-        metrics.increment("worker.crash"));
-```
+نخ سکو در Executor بازاستفاده می‌شود. اگر `remove` نکنید، درخواست بعدی همان نخ مقدار کاربر قبلی را می‌بیند. باگ امنیتی و منطقی است. در نخ مجازی که معمولاً به‌ازای هر Task است، نشت بین درخواست کمتر است. نشت حافظه اگر ThreadLocal به منبع سنگین اشاره کند هنوز مطرح است. فصل ۲۲ ارث‌بری، MDC، و الگوی اشتباه را باز می‌کند. `InheritableThreadLocal` مقدار را هنگام `new Thread` از والد کپی می‌کند، نه به‌صورت جادویی برای نخ مجازی و Executorهای مدرن. برای عبور زمینه به فرزند خام گاهی به کار می‌رود و در استخر غافلگیرکننده است. پیش‌فرض این است که استفاده نکنید مگر دلیل روشن.
 
-ترتیب: Handler همان Thread، وگرنه Handler گروه (میراث)، وگرنه Default.
+اسپرینگ یک نخ از استخر تامکت برای درخواست می‌گیرد. فیلتر شناسهٔ کاربر را می‌گذارد و `remove` را فراموش می‌کند. درخواست بعدی همان کارگر ممکن است مجوز غلط ببیند. کاربر ۴۲ تمام می‌شود و درخواست بعدی با همان هویت موجودی را کم می‌کند. دامنهٔ ThreadLocal باید دقیقاً طول درخواست باشد، مثل یک پشته.
 
-این **جایگزین** `Future.get()` نیست. برای Taskهای Executor، Exception داخل Future ذخیره می‌شود و Handler لزوماً صدا زده نمی‌شود (بسته به `afterExecute`). هر دو لایه را بشناسید.
+## ۱۰.۳ جمع‌بندی
 
-`Runnable` نمی‌تواند Checked پرتاب کند؛ Wrap کنید. جزئیات Async: [exceptions — فصل ۱۵](../exceptions/15-exceptions-in-threads-async-completablefuture.md).
+استثنا در کارگر پیش‌فرض مرگ خاموش نخ به‌علاوهٔ stderr است. Handler و catch داخل حلقه و Future سه لایهٔ متفاوت‌اند. ThreadLocal حافظهٔ هر نخ است و بدون `remove` در استخر سم است.
 
-## ۱۰.۳ چرا `try/catch` داخل `run` اغلب لازم است؟
-
-Handler برای «فاجعهٔ گرفته‌نشده» است. برای خطای قابل‌انتظار (یک آیتم خراب در Batch):
-
-```java
-public void run() {
-    while (!Thread.currentThread().isInterrupted()) {
-        Item item = queue.take();
-        try {
-            process(item);
-        } catch (RuntimeException ex) {
-            log.warn("item {} failed", item.id(), ex);
-            // حلقه ادامه؛ Worker زنده می‌ماند
-        }
-    }
-}
-```
-
-بدون این، یک آیتم بد کل Worker را می‌کشد.
-
-## ۱۰.۴ ThreadLocal چیست؟
-
-`ThreadLocal<T>` جعبه‌ای است که هر Thread مقدار **جدا** می‌بیند. مناسب Context: کاربر فعلی، Locale، Connection آگاهانه (با احتیاط)، Correlation Id.
-
-```java
-private static final ThreadLocal<String> USER = new ThreadLocal<>();
-
-public void handle(Request req) {
-    USER.set(req.userId());
-    try {
-        service.work(); // لایه‌های پایین USER.get()
-    } finally {
-        USER.remove(); // حیاتی در Thread Pool
-    }
-}
-```
-
-`initialValue()` / `ThreadLocal.withInitial(...)` برای مقدار پیش‌فرض.
-
-این Synchronization نیست. اگر مقدار را در Heap مشترک بگذارید و چند Thread همان Object را mutate کنند، Race سر جایش است. ThreadLocal فقط **نقشهٔ Thread → مقدار** است.
-
-## ۱۰.۵ نشت در Pool (پیش‌نمایش)
-
-Platform Thread در Executor **بازاستفاده** می‌شود. اگر `remove` نکنید، Request بعدی همان Thread مقدار کاربر قبلی را می‌بیند — Bug امنیتی و منطقی.
-
-در Virtual Thread که معمولاً per-task هستند، نشت بین Request کمتر است؛ نشت حافظه اگر ThreadLocal به منبع سنگین اشاره کند هنوز مطرح است. فصل ۲۲: InheritableThreadLocal، MDC، و الگوی اشتباه.
-
-## ۱۰.۶ `InheritableThreadLocal` (فقط نام)
-
-مقدار هنگام `new Thread` از والد کپی می‌شود — نه به‌صورت جادویی برای Virtual Thread و Executorهای مدرن. برای Context عبور به فرزند خام گاهی به کار می‌رود؛ در Pool غافلگیرکننده است. پیش‌فرض: استفاده نکنید مگر دلیل روشن.
-
-## ۱۰.۷ آزمایش فکری
-
-Spring MVC یک Thread از Tomcat Pool برای Request می‌گیرد. Filter، `USER.set` می‌کند و `remove` را فراموش می‌کند. چه می‌شود؟ Request بعدی همان Worker ممکن است Authorization غلط ببیند. دامنهٔ ThreadLocal باید دقیقاً طول Request باشد، مثل یک Stack.
-
-## ۱۰.۸ جمع‌بندی
-
-Exception در Worker پیش‌فرض «مرگ خاموش Thread + stderr» است. Handler و catch داخل حلقه و Future سه لایهٔ متفاوت‌اند. ThreadLocal حافظهٔ per-thread است؛ بدون `remove` در Pool سم است.
+فصل بعد دام‌هایی را جمع می‌کند که پیش از استخر هنوز نوشته می‌شوند، از جمله بن‌بست دو حساب که هر کدام قفل دیگری را گرفته‌اند.
 
 ---
 

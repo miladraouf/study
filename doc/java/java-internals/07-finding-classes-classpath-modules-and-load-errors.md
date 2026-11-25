@@ -32,79 +32,31 @@
 
 **پیش‌نیاز:** [فصل ۶](06-everyday-diagnostics-jcmd-jstat-jmap-jstack.md)
 
-**خروجی پایان فصل:** تفاوت `ClassNotFoundException` و `NoClassDefFoundError` را بگویید، Classpath را Debug کنید، و نقش Module Path را در حد عملی بدانید.
+**خروجی پایان فصل:** وقتی فروشگاه بالا نمی‌آید، `ClassNotFoundException` را از `NoClassDefFoundError` جدا می‌کنید و می‌گویید کدام JAR بایت کلاس سفارش را آورده است.
 
 ---
 
-## ۷.۱ سؤال اصلی Runtime
+## ۷.۱ سه قدم تا کلاس قابل استفاده شود
 
-وقتی کدی به کلاس `com.example.Foo` ارجاع می‌دهد، JVM باید:
+وقتی کد به `com.shop.OrderService` ارجاع می‌دهد، JVM اول تشخیص می‌دهد کدام ClassLoader مسئول است. بعد بایت‌ها را از Classpath یا ماژول یا منبع سفارشی می‌خواند. بعد Link و Initialize می‌کند. شکست هر مرحله پیام خودش را دارد. فرآیند ممکن است پیش از `main` بمیرد و ۴۲ هرگز به پورت نرسد.
 
-1. تشخیص دهد **کدام ClassLoader** مسئول است.
-2. بایت‌های کلاس را از **Classpath**، **Module**، یا منبع سفارشی بخواند.
-3. Link و Initialize کند.
+`java -cp` فهرست JAR را می‌دهد. روی ویندوز جداکننده نقطه‌ویرگول است و روی یونیکس دونقطه. ترتیب مهم است. تا پیش از سخت‌گیری JPMS اولین تعریف برنده است. داخل JAR فایل `.class` با مسیر بسته است و `META-INF/MANIFEST.MF` در حالت `-jar` ممکن است `Main-Class` و `Class-Path` داشته باشد. اگر Main-Class غلط باشد راه‌انداز اصلاً به سرویس سفارش نمی‌رسد.
 
-شکست در هر مرحله پیام متفاوتی دارد.
+از جاوا ۹ Module Path ماژول صریح با `module-info.java` است. `exports` و `opens` و `requires` کپسوله‌سازی را سخت‌تر می‌کنند. بسیاری از برنامه‌های قدیمی هنوز دنیای Classpath‌اند و ماژول‌ها را automatic می‌بینند. عمق بارکننده و JPMS در فصل ۱۲ است. `IllegalAccessError` در این دنیا رایج‌تر از گذشته است.
 
-## ۷.۲ Classpath کلاسیک
+## ۷.۲ پیدا نشدن با ناسازگاری باینری یکی نیست
 
-```bash
-java -cp 'app.jar:lib/*' com.example.Main
-```
+`ClassNotFoundException` یعنی `Class.forName` یا بارکنندهٔ صریح کلاس را پیدا نکرد. اغلب در API قدیمی چک‌شونده است. `NoClassDefFoundError` یعنی کلاس موقع کامپایل بوده و موقع اجرا برای Resolve یا Initialize پیدا نشد، یا Init قبلی همان کلاس شکست خورده و خطا کش شده. `NoSuchMethodError` و `NoSuchFieldError` نسخهٔ باینری ناسازگارند. وابستگی جهنم. `VerifyError` بایت‌کد نامعتبر یا ابزار خراب است. `ExceptionInInitializerError` یعنی `<clinit>` استثنا داده و علت ریشه در Cause است. قانون سرانگشتی این است که اولی اغلب «پیدا نشد» است و دومی اغلب «موقع نیاز واقعی در پیوند یا Init مشکل است».
 
-روی Windows جداکننده `;` است. ترتیب مهم است: اولین تعریف برنده‌است (تا قبل از JPMS سخت‌گیری‌ها).
+دو نسخه از یک کتابخانه روی Classpath خطای عجیب متد در تولید می‌سازد و در تست نسخهٔ دیگری Resolve شده. قفل وابستگی، جابه‌جایی سایه، یا بارکنندهٔ جدا در کارگزار برنامه درمان سمت ساخت است. سؤال زیرساخت این است که کدام Loader کدام بایت را آورد. `jcmd VM.classloader_stats` و `Foo.class.getClassLoader()` همان را نشان می‌دهند. `jar tf` بگوید کلاس داخل Artifact هست یا نه. درخت Maven تعارض نسخه را نشان می‌دهد. `-verbose:class` موقتاً می‌گوید کلاس از کدام JAR بار شد. در JPMS `--show-module-resolution` گراف را نشان می‌دهد.
 
-محتوای JAR: فایل‌های `.class` با Path متناظر Package، به‌علاوه `META-INF/MANIFEST.MF` که در `-jar` ممکن است `Main-Class` و `Class-Path` داشته باشد.
+fat-JAR ناقص اگر افزونهٔ Shade متد را جا انداخته باشد، کلاس هست و متد نیست و `NoSuchMethodError` می‌آید. تفاوت حروف بسته روی دیسک بی‌تفاوت به حروف در برابر CI لینوکسی، کلاس را «نیست» نشان می‌دهد. چند binding همزمان SLF4J لاگ را قاطی می‌کند و گاهی کلاس را دو بار به شکل ناسازگار می‌آورد. موجودی در هیچ‌کدام از این‌ها کم نشده. فرآیند یا بالا نیامده یا در اولین استفادهٔ کلاس مرده است.
 
-## ۷.۳ Module Path و JPMS
+## ۷.۳ جمع‌بندی
 
-از جاوا ۹:
+کلاس سفارش از یک بارکننده و یک JAR می‌آید. پیدا نشدن با شکست Init و با نسخهٔ ناسازگار سه پیام متفاوت است. اولین تعریف روی Classpath برنده است تا وقتی ماژول خلافش را بگوید. `-verbose:class` حدس «حتماً داخل JAR است» را تمام می‌کند.
 
-- **Module Path:** ماژول‌های صریح با `module-info.java`
-- Encapsulation قوی‌تر: `exports` / `opens` / `requires`
-
-بسیاری از اپ‌های قدیمی هنوز بیشتر «Classpath world» هستند و ماژول‌ها را automatic module می‌بینند. عمق ClassLoader و JPMS در [فصل ۱۲](12-classloaders-deep-dive-and-jpms.md).
-
-## ۷.۴ جدول خطاهای بارگذاری
-
-| خطا | معنی رایج |
-|-----|-----------|
-| `ClassNotFoundException` | `Class.forName` / Loader صریحاً پیدا نکرد (اغلب checked در API قدیمی) |
-| `NoClassDefFoundError` | کلاس موقع Compile بوده، موقع اجرا برای Initialize/Resolve پیدا نشد یا قبلاً Init شکست خورده |
-| `NoSuchMethodError` / `NoSuchFieldError` | نسخهٔ باینری ناسازگار (Dependency Hell) |
-| `VerifyError` | Bytecode نامعتبر یا نسخه/ابزار خراب |
-| `ExceptionInInitializerError` | `<clinit>` Exception پرتاب کرده؛ علت ریشه را در Cause ببینید |
-| `IllegalAccessError` | نقض دسترسی؛ در JPMS خیلی رایج‌تر |
-
-قانون سرانگشتی: **`ClassNotFoundException`** اغلب «پیدا نشد»؛ **`NoClassDefFoundError`** اغلب «موقع نیاز واقعی درLinkage/Init مشکل» — گاهی به‌خاطر شکست قبلی Init همان کلاس.
-
-## ۷.۵ Dependency Hell
-
-دو نسخه از یک Library روی Classpath:
-
-- خطاهای عجیب `NoSuchMethodError` در Production
-- رفتار متفاوت در Test (نسخهٔ دیگر Resolve شده)
-
-راه‌حل‌ها در سطح Build: Dependency Lock، Shadow/Relocation، یا جداسازی ClassLoader (در Application Server). در سطح فهم زیرساخت: **کدام Loader کدام بایت را آورد؟**
-
-```bash
-jcmd <pid> VM.classloader_stats
-# و در کد:
-Foo.class.getClassLoader()
-```
-
-## ۷.۶ تکنیک Debug سریع
-
-1. `jar tf app.jar | findstr Foo` (یا `grep`) — آیا کلاس داخل Artifact هست؟
-2. درخت وابستگی Maven/Gradle — تداخل نسخه؟
-3. `-verbose:class` موقتی — ببینید کلاس از کدام JAR Load شد.
-4. در JPMS: `--show-module-resolution` برای دیدن گراف.
-
-## ۷.۷ دام رایج
-
-- fat-JAR ناقص (Plugin Shade متد را جا انداخته)
-- فرق Case در نام Package روی دیسک‌های Case-insensitive در برابر Linux CI
-- چند `slf4j` Binding همزمان
+فصل بعد همان شکست را وقتی فرآیند بالا آمده و درخواست داخل متد مرده، از روی قاب‌های پشته می‌خواند.
 
 ---
 

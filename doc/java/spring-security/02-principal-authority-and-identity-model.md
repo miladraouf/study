@@ -32,123 +32,51 @@
 
 **پیش‌نیاز:** [فصل ۱](01-authentication-vs-authorization.md). آشنایی با اینکه هویت قبل از Controller در Filter ساخته می‌شود؛ مرور کلی Request در [java-backend](../java-backend/00-README.md).
 
-**خروجی پایان فصل:** با دیدن یک `Authentication` می‌گویید «که هست»، «با چه چیزی ثابت شد»، و «چه اختیارهایی برای Authorization مانده است».
+**خروجی پایان فصل:** برای `POST /orders` مشتری ۴۲، با دیدن یک `Authentication` می‌گویید که هست، با چه چیزی ثابت شد، چه اختیاری برای مجوز مانده، و چرا شناسهٔ داخل JSON هنوز هویت نیست.
 
 ---
 
-## ۲.۱ چهار بخش شیء هویت
+## ۲.۱ بدنهٔ سفارش چهار تکهٔ هویت را پر نمی‌کند
 
-`Authentication` ارث‌بر `java.security.Principal` است، ولی مدل عملی چهار تکه دارد:
+مشتری ۴۲ یک چای و دو فنجان می‌فرستد. JSON ممکن است فیلد `userId` هم داشته باشد. آن فیلد ادعا است. هویتی که مجوز را تصمیم می‌گیرد شیء `Authentication` است که فیلتر، قبل از کنترلر، روی نخ همین درخواست می‌گذارد. این شیء از `java.security.Principal` ارث می‌برد، ولی مدل عملی چهار تکه دارد.
 
-| بخش | پرسش | بعد از موفقیت معمولاً |
-|-----|------|------------------------|
-| Principal | که هست؟ | نام کاربری، `UserDetails`، یا `Jwt` |
-| Credentials | با چه چیزی ثابت شد؟ | پاک می‌شود (`null`) تا در Session نماند |
-| Authorities | چه اختیارهایی دارد؟ | مجموعهٔ `GrantedAuthority` |
-| authenticated | آیا Provider این شیء را پذیرفته؟ | `true` |
+Principal می‌پرسد که هست. بعد از موفقیت معمولاً نام کاربری، یک `UserDetails` کوچک، یا خود `Jwt` است، نه ردیف کامل جدول کاربر. Credentials می‌پرسد با چه چیزی ثابت شد. بعد از موفقیت معمولاً پاک می‌شود و `null` می‌ماند تا رمز خام در Session ننشیند. Authorities مجموعهٔ `GrantedAuthority` است و می‌پرسد چه اختیاری برای مجوز باقی مانده. پرچم authenticated می‌پرسد آیا Provider این شیء را پذیرفته است. تا این پرچم راست نشود، نقش داخل شیء برای عبور از در کافی نیست.
 
-Principal «نام شخص داخل سیستم» است، نه لزوماً Entity جدول کاربر. اگر Entity را مستقیم Principal کنید، رمز، ارتباط Lazy و فیلدهای داخلی وارد Session یا JSON می‌شوند. یک شیء کوچک و پایدار (شناسه، نام، اختیارها) Principal بهتری است.
+اگر Entity پایگاه را مستقیم Principal کنید، رمز، ارتباط تنبل، و فیلد داخلی وارد Session یا JSON پاسخ می‌شود. یک شیء کوچک و پایدار، با شناسه و نام و اختیارها، Principal بهتری است. `getName()` قرارداد `Principal.getName()` است. برای JWT اغلب `sub` است، نه حتماً ایمیل مشتری. `getPrincipal()` ممکن است `UserDetails` یا `Jwt` یا یک رشته باشد. `getAuthorities()` همان فهرستی است که فیلتر مجوز و بعداً `@PreAuthorize` می‌خوانند. این خواندن فقط روی همان نخ و تا پاک شدن Context معتبر است. فصل ۴ آن بازه را نشان می‌دهد.
 
-```java
-Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-String name = auth.getName();                 // از Principal
-Object who = auth.getPrincipal();             // UserDetails یا Jwt یا String
-Collection<? extends GrantedAuthority> rights = auth.getAuthorities();
-```
+## ۲.۲ UserDetails ورودی بررسی است و Authentication خروجی قابل‌نگهداری
 
-`getName()` قرارداد `Principal.getName()` است. برای JWT اغلب `sub` (subject) است، نه حتماً ایمیل.
+`UserDetails` رکورد کاربر در لحظهٔ بررسی رمز است. نام، رمز کدشده، اختیارها، و وضعیت حساب را دارد. فعال بودن، قفل، انقضای حساب، و انقضای رمز اینجاست. `UserDetailsService` همین را از مخزن می‌خواند و فصل ۹ آن خواندن را باز می‌کند. این شیء هنوز شیء چرخهٔ درخواست نیست.
 
----
+`Authentication` شیء همان درخواست است. قبل از بررسی، Credential خام دارد و authenticated نیست. `DaoAuthenticationProvider` اول `UserDetails` را بار می‌کند، وضعیت حساب را می‌سنجد، بعد `PasswordEncoder.matches` رمز خام را با هش مقایسه می‌کند. فصل ۱۰ عمر رمزگذار است. اگر این سه بگذرند، یک Token تازه ساخته می‌شود با Principal و Authorities و بدون رمز خام. خروجی را `SecurityContext` نگه می‌دارد. در حالت Session، همین خروجی می‌ماند و درخواست بعدی دوباره رمز را چک نمی‌کند، مگر استراتژی شما چیز دیگری بگوید.
 
-## ۲.۲ UserDetails در برابر Authentication
+پس اگر رمز مشتری ۴۲ غلط باشد، به خروجی قابل‌نگهداری نمی‌رسید. کنترلر اجرا نمی‌شود و موجودی چای دست نمی‌خورد. اگر حساب قفل یا غیرفعال باشد، یا رمز و حساب منقضی باشد، هنوز در سؤال احراز هویت هستید و `AuthenticationException` می‌آید. کاربر فعال بدون نقش مناسب، احراز موفق و مجوز ناموفق است. قاطی کردن این دو در یک پیام «دسترسی ندارید» هم عیب‌یابی را خراب می‌کند و هم قرارداد کلاینت را.
 
-`UserDetails` رکورد کاربر در لحظهٔ بررسی رمز است: نام، رمزِ کدشده، اختیارها، و وضعیت حساب (فعال، قفل، انقضای حساب، انقضای رمز). `UserDetailsService` همین را از Store می‌خواند (فصل ۹).
+## ۲.۳ نقش و محدوده هر دو اختیارند و پیشوندشان یکی نیست
 
-`Authentication` شیء چرخهٔ Request است. قبل از بررسی، Credential خام دارد و authenticated نیست. بعد از `DaoAuthenticationProvider`:
+`GrantedAuthority` یک رشته است. معنی را پیشوند و صادرکننده می‌سازند، نه یک کلاس جدا برای هر نوع. نقش داخلی برنامه معمولاً `ROLE_USER` است. `hasRole("USER")` پیشوند `ROLE_` را خودش اضافه می‌کند و به‌دنبال `ROLE_USER` می‌گردد. اگر در مخزن فقط `USER` ذخیره کنید، قانون URL رد می‌کند در حالی که خیال می‌کنید نقش را داده‌اید. `User.builder().roles("USER")` پیشوند را می‌گذارد. `.authorities("USER")` نمی‌گذارد.
 
-1. `UserDetails` بار می‌شود.
-2. وضعیت حساب چک می‌شود.
-3. `PasswordEncoder.matches` رمز خام را با هش مقایسه می‌کند (فصل ۱۰).
-4. یک Token جدید با Principal و Authorities و بدون رمز خام ساخته می‌شود.
+Scope (محدوده) قول یک Token است. این دسترسی برای همین صدور مجاز است، نه لزوماً عضویت پایدار حساب. نمونهٔ رایج `SCOPE_orders.read` است و با `hasAuthority` خوانده می‌شود، نه با `hasRole`. اختیار ریز دامنه مثل `invoice:read` هم Authority خام است. `hasRole("invoice:read")` آن را پیدا نمی‌کند، چون دنبال `ROLE_invoice:read` می‌گردد.
 
-پس `UserDetails` ورودیِ بررسی است؛ `Authentication` خروجیِ قابل‌نگهداری در `SecurityContext` است. در حالت Session، همین خروجی در Session می‌ماند و هر Request بعدی دوباره رمز را چک نمی‌کند، مگر استراتژی شما چیز دیگری بگوید.
+یک کاربر با `ROLE_USER` می‌تواند توکنی بگیرد که فقط `orders.read` دارد. مجوز این `POST` باید همان چیزی را ببیند که برای این درخواست صادر شده، نه فقط نقش حساب در پایگاه. اگر نقش حساب اجازهٔ ساخت سفارش بدهد و Scope توکن ندهد، فیلتر باید توکن را مبنا بگذارد. پایگاه نقش را برای صدور بعدی تازه می‌کند، نه برای دور زدن محدودهٔ همین توکن.
 
----
+برای JWT، Principal اغلب خود `Jwt` است و Authorities از Claimهایی مثل `scope` یا `roles` ساخته می‌شوند. فصل ۱۵ و ۱۶ آن ساخت را باز می‌کنند. در آن حالت `UserDetailsService` روی هر درخواست لازم نیست، مگر بخواهید هر بار وضعیت قفل حساب را از پایگاه تازه کنید. آن تازگی یک رفت‌وبرگشت اضافه است و هویت را از «آنچه توکن گفته» به «آنچه پایگاه همین حالا می‌گوید» عوض می‌کند.
 
-## ۲.۳ Authority، Role و Scope
+مسیر تا اینجا این است. گواهی روی درخواست است، فرم یا Basic یا Bearer. فیلتر آن را به `AuthenticationManager` می‌دهد. خروجی Principal و Authorities است و روی نخ همین درخواست می‌نشیند. بعد فیلتر مجوز و بعد کنترلر. شناسه را در متد از `authentication.getName()` یا Principal خودتان بگیرید. فیلد JSON را با آن مقایسه کنید اگر دامنه لازم دارد، نه به‌جای آن.
 
-`GrantedAuthority` یک رشتهٔ اختیار است. معنی را پیشوند و صادرکننده می‌سازند، نه کلاس جدا برای هر نوع.
+## ۲.۴ آزمایش فکری
 
-| قرارداد | نمونه در Authority | بررسی روزمره |
-|---------|---------------------|--------------|
-| Role داخلی برنامه | `ROLE_ADMIN` | `hasRole("ADMIN")` پیشوند را خودش اضافه می‌کند |
-| Scope در OAuth2 / JWT | `SCOPE_orders.read` | `hasAuthority("SCOPE_orders.read")` |
-| اختیار ریز دامنه | `invoice:approve` | `hasAuthority("invoice:approve")` |
+خروجی Provider برای این سفارش این است. Principal یک رکورد با شناسهٔ ۴۲ است. Credentials برابر `null` است. Authorities شامل `ROLE_USER` و `invoice:read` است. authenticated راست است.
 
-`hasRole("ADMIN")` به‌دنبال `ROLE_ADMIN` می‌گردد. اگر در Store فقط `ADMIN` ذخیره کنید، قانون URL رد می‌کند در حالی که «نقش را داده‌اید». `User.builder().roles("ADMIN")` پیشوند را می‌گذارد؛ `.authorities("ADMIN")` نمی‌گذارد.
+رمز در Session نمی‌ماند، اگر پاک‌سازی Credential انجام شده باشد. `hasRole("USER")` قبول است، چون پیشوند را خودش می‌سازد و `ROLE_USER` هست. `hasRole("invoice:read")` قبول نیست. این یکی اختیار خام است و `hasAuthority` می‌خواهد. اگر کنترلر همان Entity پایگاه را به‌عنوان Principal در JSON برگرداند، فیلد داخلی و حتی هش رمز ممکن است به کلاینت برسد. DTO جدا برگردانید. هویت برای مجوز کافی است و برای پاسخ HTTP قالب عمومی نیست.
 
-Scope (محدوده) قولِ یک Token است: این دسترسی برای همین صدور مجاز است. Role (نقش) اغلب عضویت پایدار کاربر در برنامه است. یک کاربر `ROLE_ADMIN` می‌تواند توکنی با Scope محدود `orders.read` بگیرد. Authorization باید همان چیزی را ببیند که برای این Request صادر شده، نه فقط نقش حساب در دیتابیس.
+اگر همین درخواست `userId` دیگری در بدنه داشته باشد، Principal هنوز ۴۲ است. سرویس اگر بدنه را صاحب سفارش حساب کند، مشتری ۴۲ برای کس دیگری چای کم کرده است. صاحب را از Context بگیرید.
 
----
+## ۲.۵ جمع‌بندی
 
-## ۲.۴ از کجا روی Request می‌آید؟
+هویت این `POST` یک شیء است، نه رشتهٔ داخل JSON. که هست، با چه گواهی‌ای ثابت شد، چه اختیاری مانده، و آیا Provider پذیرفته است. مجوز فقط اختیار و پرچم پذیرش را مصرف می‌کند. رمز خام بعد از موفقیت نباید روی نخ یا در Session بماند.
 
-مسیر هویت تا Principal:
-
-```text
-Credential روی Request (فرم، Basic، Bearer)
-  → Authentication Filter
-  → AuthenticationManager
-  → Principal + Authorities
-  → SecurityContext روی Thread همین Request
-  → AuthorizationFilter و بعد Controller
-```
-
-Principal را از Body کسب‌وکار نخوانید. فیلد JSON به نام `userId` که Client فرستاده، ادعا است نه هویت. هویت از Filter و Context می‌آید. در متد، شناسه را با `authentication.getName()` یا یک Principal خودتان مقایسه کنید.
-
-برای JWT، Principal اغلب خود `Jwt` است و Authorities از Claim (ادعا)هایی مثل `scope` یا `roles` ساخته می‌شوند (فصل ۱۵ و ۱۶). در آن حالت `UserDetailsService` روی هر Request لازم نیست، مگر بخواهید هر بار وضعیت حساب را از دیتابیس تازه کنید.
-
----
-
-## ۲.۵ وضعیت حساب بخشی از هویت است
-
-پرچم‌های `UserDetails` هنوز Authentication هستند، نه Authorization:
-
-- حساب غیرفعال یا قفل: ورود رد می‌شود.
-- رمز منقضی: Credential دیگر معتبر نیست.
-- حساب منقضی: هویت قابل قبول نیست.
-
-این‌ها `AuthenticationException` می‌سازند. کاربرِ فعالِ بدون Role مناسب، Authentication موفق و Authorization ناموفق است. اگر این دو را در یک پیام «دسترسی ندارید» قاطی کنید، هم عیب‌یابی و هم قرارداد Client خراب می‌شود.
-
----
-
-## ۲.۶ دام‌های رایج
-
-- برگرداندن Principal در REST طوری که `password` هنوز داخل `User` باشد. حتی هش، دادهٔ حساس است.
-- تکیه بر `getAuthorities()` بعد از اینکه یک Filter دیگر Context را عوض یا پاک کرده باشد. فقط همان Thread و همان بازهٔ Request معتبر است (فصل ۴).
-- اختراع Role داخل Controller از روی پارامتر. Authority باید از Provider، JWT Converter، یا ذخیرهٔ معتبر بیاید.
-- فرض اینکه Anonymous یعنی `authentication == null`. فیلتر Anonymous یک Principal با نام `anonymousUser` و Authority به شکل `ROLE_ANONYMOUS` می‌گذارد.
-
----
-
-## ۲.۷ آزمایش فکری
-
-خروجی Provider این است: Principal یک رکورد با `id=42`، Credentials برابر `null`، Authorities شامل `ROLE_USER` و `invoice:read`، authenticated برابر true.
-
-1. آیا رمز هنوز در Session خواهد ماند؟
-2. `hasRole("USER")` قبول است؟
-3. `hasRole("invoice:read")` قبول است؟
-4. اگر Controller همان Entity دیتابیس را به‌عنوان Principal در JSON برگرداند چه می‌شود؟
-
-پاسخ نمونه: ۱ خیر، اگر پاک‌سازی Credential انجام شده باشد؛ ۲ بله؛ ۳ خیر، چون `hasRole` پیشوند `ROLE_` می‌خواهد و این یکی Authority خام است؛ ۴ ریسک نشت فیلد داخلی. DTO جدا برگردانید.
-
----
-
-## ۲.۸ جمع‌بندی
-
-هویت Request یک شیء است نه یک رشتهٔ جادویی: که، با چه گواهی‌ای، با چه اختیارهایی، و آیا پذیرفته شده است. Authorization فقط بخش اختیار و پرچم پذیرش را مصرف می‌کند.
-
-ادامهٔ مسیر Filter در [spring-boot](../spring-boot/00-README.md) و تصویر کامل Request در [java-backend](../java-backend/00-README.md) است. فصل بعد خودِ زنجیره را از دید ورود Request باز می‌کند.
+فصل بعد خود زنجیره را از دید ورود همین درخواست باز می‌کند. آنجا می‌بینید این شیء در کدام فیلتر ساخته می‌شود و کجا، اگر ساخته نشود، مسیر هرگز به `place` نمی‌رسد.
 
 ---
 

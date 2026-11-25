@@ -32,13 +32,13 @@
 
 **پیش‌نیاز:** فصل ۱. ساخت Artifact در [build-and-maven](../build-and-maven/00-README.md) و [java-backend](../java-backend/00-README.md) (فصل ۹) کمک می‌کند، ولی شرط این فصل نیست.
 
-**خروجی پایان فصل:** با دیدن `pom.xml` می‌گویید کدام قابلیت فقط روی Classpath است و کدام تا شرط `@Conditional` به Context وارد می‌شود.
+**خروجی پایان فصل:** با دیدن `pom.xml` فروشگاه می‌گویید Tomcat و Jackson فقط روی Classpath هستند یا تا شرط `@Conditional` به Context وارد شده‌اند، پیش از آنکه مشتری ۴۲ `POST /orders` بزند.
 
 ---
 
-## ۲.۱ BOM نسخه را قفل می‌کند، Bean نمی‌سازد
+## ۲.۱ BOM نسخه را قفل می‌کند و هنوز شنونده‌ای نمی‌سازد
 
-`spring-boot-starter-parent` (یا BOM به‌صورت `spring-boot-dependencies`) یک Bill of Materials است: نسخهٔ سازگار کتابخانه‌ها را اعلام می‌کند. تا وقتی Dependency را واقعاً Declare نکنید، کلاسی Load نمی‌شود و هیچ Beanی ساخته نمی‌شود.
+مشتری ۴۲ هنوز درخواستی نفرستاده. روی دیسک یک `pom.xml` است. `spring-boot-starter-parent`، یا BOM به نام `spring-boot-dependencies`، یک Bill of Materials است. فهرست نسخهٔ سازگار کتابخانه‌ها را اعلام می‌کند. تا وقتی خودتان وابستگی را Declare نکنید، کلاسی Load نمی‌شود و هیچ Beanی ساخته نمی‌شود. Parent برنامه را Start نمی‌کند. فقط وقتی Maven وابستگی را Resolve می‌کند، می‌داند Tomcat و Jackson را با کدام نسخه بیاورد تا با هم نجنگند.
 
 ```xml
 <parent>
@@ -55,100 +55,41 @@
 </dependencies>
 ```
 
-نسخهٔ Tomcat و Jackson را شما ننوشته‌اید؛ Parent آن را مدیریت می‌کند. خود Parent برنامه را Start نمی‌کند.
+نسخهٔ Tomcat و Jackson را در این قطعه ننوشته‌اید. Parent آن را مدیریت می‌کند. اگر فقط Parent را داشته باشید و `starter-web` را Declare نکنید، فرآیند `main` حتی کلاس سرور توکار را روی Classpath ندارد. `POST /orders` به پورت نمی‌رسد، چون اصلاً چیزی برای گوش دادن ساخته نمی‌شود. BOM قول سازگاری نسخه است، نه قول بالا آمدن فروشگاه.
 
----
+اگر نسخهٔ Jackson را دستی بالاتر از مجموعهٔ Boot ببرید، BOM دیگر آن خانه را قفل نکرده است. ترجمهٔ JSON چای و فنجان ممکن است در مرزی بشکند که Boot با هم تست نکرده. این شکست مال نبودن Starter نیست. مال سوراخ کردن قفل نسخه است، بعد از آنکه Resolve تمام شده و JAR دیگری سوار شده است.
 
-## ۲.۲ Starter یک POM تجمیعی است
+## ۲.۲ Starter نامزد می‌آورد، قابلیت را روشن نمی‌کند
 
-Starter معمولاً کد اجرایی کمی دارد یا اصلاً ندارد. کارش کشیدن وابستگی‌های هم‌خانواده است.
+Starter معمولاً کد دامنه ندارد. کارش کشیدن JARهای هم‌خانواده به Artifact است. `spring-boot-starter-web` Tomcat، Spring MVC و Jackson را نامزد می‌کند. تضمین نمی‌کند کنترلری برای `/orders` نوشته باشید. `spring-boot-starter-data-jpa` Hibernate و DataSource و تراکنش را نامزد می‌کند و تضمین نمی‌کند URL پایگاه درست باشد. `spring-boot-starter-actuator` نقطهٔ عملیاتی را نامزد می‌کند و تضمین نمی‌کند در Production بدون محافظ در معرض باشد. `spring-boot-starter-security` یک SecurityFilterChain پیش‌فرض می‌آورد و مدل هویت شما را نمی‌سازد. جزئیات هویت در [spring-security](../spring-security/00-README.md) است.
 
-| Starter | چه چیزی را نامزد می‌کند | چه چیزی را تضمین نمی‌کند |
-|---------|-------------------------|---------------------------|
-| `spring-boot-starter-web` | Tomcat، Spring MVC، Jackson | اینکه حتماً Controller دارید |
-| `spring-boot-starter-data-jpa` | Hibernate، DataSource، Transaction | اینکه URL پایگاه‌داده درست است |
-| `spring-boot-starter-actuator` | Endpointهای عملیاتی | اینکه در Production بدون محافظ در معرض باشند |
-| `spring-boot-starter-security` | SecurityFilterChain پیش‌فرض | مدل هویت شما؛ جزئیات در [spring-security](../spring-security/00-README.md) |
+وجود کلاس `DataSource` روی Classpath شرط لازم بسیاری از Auto-Configهاست، نه شرط کافی. اگر ویژگی اتصال نباشد، Context ممکن است در Startup بشکند، قبل از آنکه مشتری ۴۲ به پورت برسد. آن شکست یعنی نامزد دیده شده و ساخت Bean نصفه مانده است. چرخهٔ استخر و SQL بعد از ساخته شدن موفق DataSource در [java-persistence](../java-persistence/00-README.md) است. تا آن ساخت تمام نشود، سفارش در حافظهٔ کلاینت می‌ماند.
 
-وجود کلاس `DataSource` روی Classpath شرط لازم بسیاری از Auto-Configهاست، نه شرط کافی. اگر Propertyهای اتصال نباشند، Context ممکن است در Startup شکست بخورد. چرخهٔ Pool و SQL در [java-persistence](../java-persistence/00-README.md) است.
+پس سه جمله را جدا نگه دارید. Starter JAR را به Artifact می‌آورد. Classpath کلاس را قابل Load می‌کند. شرط Auto-Configuration تصمیم می‌گیرد Bean ثبت شود یا نه. دیدن کلاس در IDE یعنی مرحلهٔ دوم ممکن است. یعنی Bean سفارش یا مبدل JSON در Context هست، نه.
 
----
+## ۲.۳ سه مرحله تا قبل از اولین درخواست
 
-## ۲.۳ از Classpath تا Bean: سه مرحله
+Maven یا Gradle اول وابستگی را Resolve می‌کند و JAR را داخل Artifact می‌گذارد. این کار زمان ساخت است، نه زمان `POST`. بعد، در Startup، ClassLoader آن کلاس‌ها را قابل Load می‌کند. هنوز Bean نیست. در refresh ظرف، شرط‌هایی مثل `@ConditionalOnClass` و `@ConditionalOnMissingBean` تصمیم می‌گیرند BeanDefinition وارد Context شود یا رد شود. این مرحلهٔ سوم در فصل ۱۶ باز می‌شود. تا refresh تمام نشود، پورت مال مشتری نیست.
 
-```text
-۱. Resolve وابستگی (Maven/Gradle)  → JAR داخل Artifact
-۲. ClassLoader در Startup          → کلاس قابل Load است
-۳. Condition در refresh            → BeanDefinition وارد Context می‌شود یا رد می‌شود
-```
+اگر JAR جکسون هست، `MappingJackson2HttpMessageConverter` می‌تواند ثبت شود تا بدنهٔ چای و فنجان به شیء جاوا تبدیل شود. اگر خودتان همان مبدل را `@Bean` کرده باشید، شرط OnMissingBean شکست می‌خورد و Auto-Config عقب می‌نشیند. مال شما می‌ماند. اگر JAR را Exclude کرده باشید، شرط اصلاً کلاس را پیدا نمی‌کند و بدنهٔ JSON ممکن است اصلاً خوانده نشود، حتی اگر کنترلر درست باشد. دیدن کلاس در ویرایشگر این سه حالت را یکی نشان می‌دهد. گزارش شرط‌ها با `--debug` در Startup چاپ می‌شود و در فصل ۲۲ به درد عیب‌یابی می‌خورد.
 
-مرحلهٔ ۳ همان `@ConditionalOnClass` و `@ConditionalOnMissingBean` است (فصل ۱۶). مثال ذهنی:
+Exclude از مرحلهٔ اول، یعنی Classpath، حذف می‌کند. `spring.autoconfigure.exclude` از مرحلهٔ سوم جلوگیری می‌کند، در حالی که JAR هنوز حاضر است. کلاس هست ولی Bean نیست، با کلاس اصلاً نیست، دو عیب‌یابی متفاوت دارند. جایگزینی Tomcat با Undertow از جنس اول است. JAR تامکت نباید بیاید، وگرنه دو سرور نامزد می‌شوند. حذف یک Auto-Config خاص، در حالی که کلاس را برای جای دیگر می‌خواهید، از جنس دوم است.
 
-- JAR جکسون هست → `MappingJackson2HttpMessageConverter` می‌تواند ثبت شود.
-- شما خودتان همان Converter را `@Bean` کرده‌اید → شرط OnMissingBean شکست می‌خورد و Auto-Config عقب می‌نشیند.
-- JAR را Exclude کرده‌اید → Condition اصلاً کلاس را پیدا نمی‌کند.
+`mvn -q dependency:tree` را قبل از حدس دربارهٔ Bean ببینید. دو نسخه از یک Artifact، مثلاً Jackson، یعنی Parent نتوانسته یکی کند و مبدل درخواست ممکن است با نسخه‌ای بالا بیاید که انتظار ندارید. `starter-jdbc` کنار `starter-data-jpa` معمولاً تکرار خطرناک نیست، چون دومی اولی را می‌آورد و `@ConditionalOnMissingBean` یک DataSource را نگه می‌دارد، نه دو تا. وابستگی Test که اشتباهاً در Scope کامپایل مانده، در Production یک Auto-Config اضافه را بیدار می‌کند و مسیری را باز می‌کند که فقط برای آزمون بود.
 
-دیدن کلاس در IDE به‌معنی ثبت Bean نیست. گزارش شرط‌ها با `--debug` در Startup چاپ می‌شود (فصل ۲۲).
+نسخهٔ دستی روی کتابخانهٔ مدیریت‌شده همان سوراخ BOM است. `starter-actuator` هم به‌معنی «همهٔ Endpointها در معرضند» نیست. Exposure پیش‌فرض اغلب فقط `health` است و فصل ۱۱ آن را جدا می‌کند. درایور JDBC بدون URL یعنی کلاس حاضر است، Auto-Config تلاش می‌کند DataSource بسازد، و Startup می‌شکند. این شکست مال BOM نیست. مال شرط ناقص ویژگی است. فرآیند به Ready نمی‌رسد و سفارش ۴۲ هرگز به متد `place` نمی‌رسد.
 
----
+## ۲.۴ آزمایش فکری
 
-## ۲.۴ چه چیزی را Exclude کنید و چرا
+همکارتان می‌گوید Starter وب را اضافه کرده و فروشگاه باید سفارش بگیرد. `POST /orders` اتصال را رد می‌کند. درخت وابستگی `starter-web` را نشان می‌دهد، ولی در لاگ Startup شرط Tomcat رد شده چون JAR تامکت Exclude شده و جایگزین هم Declare نشده است. Classpath نامزد وب را نصفه دارد. MVC شاید باشد و شنونده نه. health هم جواب نمی‌دهد، چون سروری پورت را نگرفته است.
 
-گاهی Starter چیزی می‌آورد که نمی‌خواهید. مثال رایج: جایگزینی Tomcat با Undertow، یا حذف Hibernate Validator.
+حالت دوم: پورت باز است و ۴۰۴ می‌گیرید. آن‌وقت Starter کارش را کرده و سرور هست. نبودن کنترلر یا اشتباه اسکن، مال فصل ۱ است نه مال BOM. حالت سوم: Startup روی DataSource می‌میرد. درایور روی درخت هست و URL نیست. کلاس نامزد شده و شرط ساخت ناتمام است. در هر سه حالت، تا مرحله را نام نبرید، اضافه کردن نسخهٔ تازهٔ Parent هیچ درخواستی را به چای و فنجان نمی‌رساند.
 
-```xml
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-web</artifactId>
-    <exclusions>
-        <exclusion>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-tomcat</artifactId>
-        </exclusion>
-    </exclusions>
-</dependency>
-```
+## ۲.۵ جمع‌بندی
 
-Exclude از مرحلهٔ ۱ (Classpath) حذف می‌کند. `spring.autoconfigure.exclude` از مرحلهٔ ۳ (ثبت Auto-Config) جلوگیری می‌کند در حالی که JAR هنوز حاضر است. این دو را قاطی نکنید: کلاس هست ولی Bean نیست، با کلاس اصلاً نیست، دو عیب‌یابی متفاوت دارند.
+برای این فروشگاه، BOM فقط نسخه را قفل می‌کند. Starter نامزدها را به Artifact می‌آورد. Auto-Configuration در Startup تصمیم می‌گیرد کدام نامزد Bean شود تا بعداً بدنهٔ سفارش خوانده شود و پورت باز بماند. Exclude از Classpath با خاموش کردن یک پیکربندی خودکار یکی نیست.
 
----
-
-## ۲.۵ درخت وابستگی را بخوانید
-
-فرمان عملی:
-
-```text
-mvn -q dependency:tree -Dincludes=org.springframework.boot
-```
-
-به دنبال این نشانه‌ها باشید:
-
-- دو نسخه از یک Artifact (مثلاً Jackson) که Parent باید یکی می‌کرد.
-- `starter-jdbc` و `starter-data-jpa` با هم؛ دومی معمولاً اولی را هم می‌آورد. Bean تکراری با `@ConditionalOnMissingBean` حل می‌شود، نه با «هر کدام یک DataSource».
-- وابستگی Test که اشتباهاً در Scope پیش‌فرض Compile مانده و در Production یک Auto-Config اضافه را بیدار می‌کند.
-
----
-
-## ۲.۶ دام رایج
-
-1. **نسخهٔ دستی روی یک کتابخانهٔ مدیریت‌شده.** Boot مجموعه را با هم تست کرده. بالابردن تنها Jackson بدون دلیل، MessageConverter را در مرز ناسازگاری می‌برد.
-2. **فرض اینکه Starter یعنی قابلیت روشن است.** `starter-actuator` Endpoint را می‌سازد؛ Exposure پیش‌فرض فقط `health` است (فصل ۱۱).
-3. **اضافه‌کردن درایور JDBC بدون URL.** کلاس حاضر است، Auto-Config تلاش می‌کند DataSource بسازد، Startup می‌شکند. این شکست مال BOM نیست؛ مال شرط ناقص Property است.
-
----
-
-## ۲.۷ چک‌لیست
-
-- [ ] BOM را از Declare واقعی Dependency جدا می‌کنم.
-- [ ] می‌دانم Starter عمدتاً POM است نه منطق دامنه.
-- [ ] Exclude از Classpath را با `spring.autoconfigure.exclude` اشتباه نمی‌گیرم.
-- [ ] قبل از عیب‌یابی Bean، `dependency:tree` را می‌بینم.
-
----
-
-## ۲.۸ جمع‌بندی
-
-Classpath فهرست نامزدهاست. Auto-Configuration با شرط تصمیم می‌گیرد کدام نامزد Bean شود. فصل بعد همان تصمیم را داخل `SpringApplication.run` تا لحظهٔ Ready دنبال می‌کند.
+فصل بعد همان تصمیم را داخل `SpringApplication.run` دنبال می‌کند، از لحظهٔ شروع `main` تا وقتی Context آماده است و اولین `POST` می‌تواند وارد شود.
 
 ---
 

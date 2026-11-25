@@ -32,130 +32,33 @@
 
 **پیش‌نیاز:** فصل ۲ و ۱۶. تست سبک با `ApplicationContextRunner` در فصل ۱۷ معرفی شد. بسته‌بندی Maven در [build-and-maven](../build-and-maven/00-README.md). مدل چرخه در [java-backend](../java-backend/00-README.md) (فصل ۱۲).
 
-**خروجی پایان فصل:** دو ماژول `autoconfigure` و `starter` را طراحی می‌کنید که Bean پیش‌فرض می‌سازند، با `@ConditionalOnMissingBean` کنار می‌روند، و Property را با `@ConfigurationProperties` می‌گیرند.
+**خروجی پایان فصل:** دو ماژول می‌سازید که کلاینت فروشگاه را پیش‌فرض می‌سازند، با Bean کاربر کنار می‌روند، و بدون فایل imports اصلاً بیدار نمی‌شوند.
 
 ---
 
-## ۲۰.۱ چرا Component Scan کتابخانه کافی نیست
+## ۲۰.۱ اسکن میزبان پکیج کتابخانه را حدس نمی‌زند
 
-اگر کلاس کتابخانه `@Component` باشد، فقط وقتی ساخته می‌شود که پکیجش زیر اسکن میزبان باشد (فصل ۶). کتابخانه نباید پکیج مشتری را حدس بزند. مسیر رسمی Boot این است که میزبان `@EnableAutoConfiguration` دارد و شما نام کلاس را در `AutoConfiguration.imports` می‌گذارید.
+اگر کلاس کتابخانه `@Component` باشد، فقط وقتی ساخته می‌شود که پکیجش زیر اسکن میزبان باشد. فصل ۶ این مرز را گفت. کتابخانه نباید پکیج مشتری را حدس بزند. مسیر رسمی این است که میزبان `@EnableAutoConfiguration` دارد و شما نام کلاس را در `AutoConfiguration.imports` می‌گذارید. دو Artifact رسم رایج است. ماژول `autoconfigure` کلاس `@AutoConfiguration` و Properties و فایل imports را دارد و وابستگی‌اش به کتابخانهٔ واقعی `optional` است. ماژول `starter` تقریباً فقط POM است و به autoconfigure و کتابخانه وابسته است. Starter خالی از منطق، مشتری را از فهرست بلند وابستگی نجات می‌دهد. autoconfigure را می‌شود بدون Starter هم آورد اگر کسی وابستگی را دستی کنترل کند.
 
-دو Artifact جدا رسم رایجی است:
+اگر فایل `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` در JAR نهایی نباشد، شرط‌ها هرگز ارزیابی نمی‌شوند. شایع‌ترین «Starter من هیچ کاری نمی‌کند» همین است. سفارش بدون `ShopClient` بالا می‌آید و در اولین تماس بیرونی می‌میرد، یا اگر سازنده اجباری باشد اصلاً Ready نمی‌شود. در تست، `jar tf` یا نگاه به `target/classes/META-INF/spring` را عادت کنید. یک خط داخل فایل، نام کامل کلاس پیکربندی است.
 
-| ماژول | محتوا | وابستگی |
-|-------|--------|---------|
-| `shop-spring-boot-autoconfigure` | کلاس `@AutoConfiguration`، Properties، فایل imports | `optional` به کتابخانهٔ واقعی |
-| `shop-spring-boot-starter` | تقریباً فقط POM | وابستگی به autoconfigure و کتابخانه |
+## ۲۰.۲ شرط کلاس خطا را خاموش می‌کند و MissingBean نمونهٔ دوم را
 
-Starter خالی از منطق، مشتری را از فهرست بلند وابستگی نجات می‌دهد. autoconfigure را می‌توان بدون Starter هم آورد اگر کسی بخواهد وابستگی را دستی کنترل کند.
+`@ConditionalOnClass(ShopClient.class)` اگر کسی ماژول پیاده‌سازی را کنار بگذارد، پیکربندی را بی‌صدا کنار می‌گذارد و وسط refresh `ClassNotFoundException` نمی‌دهد. `@EnableConfigurationProperties` رکورد `shop.client` را Bind می‌کند. مهلت اگر null باشد در سازندهٔ فشرده به دو ثانیه می‌رسد. `@Bean` با `@ConditionalOnMissingBean` فقط وقتی کلاینت می‌سازد که کاربر خودش یکی نداده باشد. کاربر می‌تواند `@Bean ShopClient` با نشانی localhost و مهلت کوتاه تست بنویسد و نمونهٔ دوم ساخته نمی‌شود، به شرطی که Auto-Config بعد از پیکربندی کاربر دیده شود. `@AutoConfiguration` در Boot ۳ این ترتیب را نسبت به کامپوننت کاربر بهتر از `@Configuration` خام مدیریت می‌کند. جایگزینی با `@Configuration` ساده فقط با دلیل نسخه‌ای معنی دارد.
 
----
+`@ComponentScan` روی Auto-Config پکیج کتابخانه را ناخواسته وارد Context میزبان می‌کند. کار سنگین شبکه را در `@Bean` هنگام Startup انجام ندهید. ساخت شیء کلاینت کافی است. اتصال را تنبل یا در اولین فراخوانی بگیرید، وگرنه هر برنامه‌ای که Starter دارد، حتی تست، به شبکهٔ شما وابسته می‌شود و سفارش ۴۲ در CI پشت نشانی واقعی می‌ماند. راز پیش‌فرض داخل JAR نگذارید. نسخهٔ Boot را در کتابخانه سخت قفل نکنید. BOM میزبان نسخه را مدیریت می‌کند. وابستگی `optional` باشد و نسخهٔ تکراری ناسازگار نگذارید.
 
-## ۲۰.۲ کلاس پیکربندی
+فراداده در `additional-spring-configuration-metadata.json` تکمیل IDE را می‌دهد. پردازندهٔ `spring-boot-configuration-processor` این فایل را از روی رکورد می‌سازد. به چرخهٔ اجرا ربط ندارد. به تجربهٔ پیکربندی ربط دارد.
 
-```java
-@AutoConfiguration
-@EnableConfigurationProperties(ShopClientProperties.class)
-@ConditionalOnClass(ShopClient.class)
-public class ShopClientAutoConfiguration {
+## ۲۰.۳ تست باید فایل imports را بسنجد نه اسکن com.shop
 
-    @Bean
-    @ConditionalOnMissingBean
-    ShopClient shopClient(ShopClientProperties props) {
-        return new ShopClient(props.baseUrl(), props.timeout());
-    }
-}
-```
+`ApplicationContextRunner` با `AutoConfigurations.of` فقط همان کلاس را می‌آورد و کل وب را بالا نمی‌آورد. سناریوی اول این است که کاربر Bean داده و Context فقط یک `ShopClient` دارد. سناریوی دوم نبود کلاس روی Classpath است و شرط منفی است. سناریوی سوم Bind شدن `shop.client.base-url` از PropertySource تست است. اگر تست را به اسکن پکیج میزبان گره بزنید، Component Scan را تست می‌کنید نه فایل imports را. سبز می‌شود در حالی که JAR بدون آن فایل در تولید هیچ کلاینتی نمی‌سازد.
 
-```java
-@ConfigurationProperties(prefix = "shop.client")
-public record ShopClientProperties(URI baseUrl, Duration timeout) {
-    public ShopClientProperties {
-        if (timeout == null) {
-            timeout = Duration.ofSeconds(2);
-        }
-    }
-}
-```
+## ۲۰.۴ جمع‌بندی
 
-فایل منابع:
+Starter سفارشی همان مکانیزم فصل ۱۶ است که شما نویسنده‌اش هستید. Import مشروط، پیش‌فرض قابل جایگزینی، و تست روی Context کوچک. کشف با فایل imports است، نه با امید به اسکن میزبان.
 
-```text
-META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
-```
-
-محتوا یک خط، نام کلاس پیکربندی:
-
-```text
-com.shop.boot.ShopClientAutoConfiguration
-```
-
-اگر این فایل در JAR نهایی نباشد، شرط‌ها هرگز ارزیابی نمی‌شوند. این شایع‌ترین «Starter من هیچ کاری نمی‌کند» است. در تست، `jar tf` یا نگاه به `target/classes/META-INF/spring` را عادت کنید.
-
-`@ConditionalOnClass(ShopClient.class)` باعث می‌شود اگر کسی ماژول پیاده‌سازی را کنار بگذارد، پیکربندی بی‌صدا کنار برود و وسط refresh خطای `ClassNotFoundException` ندهد.
-
----
-
-## ۲۰.۳ عقب‌نشینی در برابر کاربر
-
-کاربر میزبان باید بتواند بنویسد:
-
-```java
-@Bean
-ShopClient shopClient() {
-    return new ShopClient(URI.create("http://localhost"), Duration.ofMillis(50));
-}
-```
-
-`@ConditionalOnMissingBean` روی متد شما باید مانع ساخت نمونهٔ دوم شود. برای این کار Auto-Config شما باید بعد از پیکربندی کاربر دیده شود. `@AutoConfiguration` در Boot ۳ این ترتیب را نسبت به `@Component` کاربر بهتر از `@Configuration` خام مدیریت می‌کند. جایگزینی با `@Configuration` ساده فقط وقتی معنی دارد که دلیل نسخه‌ای داشته باشید.
-
-Property را در `additional-spring-configuration-metadata.json` توصیف کنید تا IDE تکمیل خودکار بدهد. پردازندهٔ `spring-boot-configuration-processor` در Scope پیش‌پردازش این فایل را از روی رکورد می‌سازد. این به چرخهٔ اجرا ربط ندارد؛ به تجربهٔ پیکربندی ربط دارد.
-
----
-
-## ۲۰.۴ تست با Context کوچک
-
-```java
-class ShopClientAutoConfigurationTest {
-    private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(ShopClientAutoConfiguration.class));
-
-    @Test
-    void backsOffWhenUserProvidesBean() {
-        runner.withBean(ShopClient.class, () -> new ShopClient(URI.create("http://x"), Duration.ofMillis(1)))
-                .run(ctx -> assertThat(ctx).hasSingleBean(ShopClient.class));
-    }
-}
-```
-
-این تست کل Boot وب را بالا نمی‌آورد. سناریوی دوم: بدون کلاس `ShopClient` روی Classpath (ماژول جدا) شرط منفی است. سناریوی سوم: `shop.client.base-url` از PropertySource تست Bind شده است.
-
-تست را به اسکن پکیج `com.shop` میزبان گره نزنید. اگر گره بزنید، Component Scan را تست می‌کنید نه فایل imports را.
-
----
-
-## ۲۰.۵ دام‌های انتشار
-
-- نسخهٔ Spring Boot را در کتابخانه سخت قفل نکنید؛ BOM میزبان باید نسخه را مدیریت کند. در کتابخانه وابستگی `optional` باشد و نسخهٔ تکراری ناسازگار نگذارید.
-- `@ComponentScan` روی Auto-Config، پکیج کتابخانه را به شکل غیرمنتظره وارد Context میزبان می‌کند.
-- کار سنگین شبکه را در `@Bean` هنگام Startup انجام ندهید؛ ساخت شیء کلاینت کافی است. اتصال را تنبل یا در اولین فراخوانی بگیرید وگرنه هر برنامه‌ای که Starter را دارد حتی در تست به شبکهٔ شما وابسته می‌شود.
-- راز پیش‌فرض داخل JAR کتابخانه نگذارید.
-
----
-
-## ۲۰.۶ چک‌لیست
-
-- [ ] کشف را با `AutoConfiguration.imports` انجام می‌دهم نه با امید به اسکن میزبان.
-- [ ] `@ConditionalOnClass` و `@ConditionalOnMissingBean` هر دو حاضرند.
-- [ ] Property نوع‌دار دارم نه فقط `@Value` پراکنده.
-- [ ] عقب‌نشینی را با `ApplicationContextRunner` تست می‌کنم.
-- [ ] نسخهٔ Boot را در Starter دوباره قفل ناسازگار نمی‌کنم.
-
----
-
-## ۲۰.۷ جمع‌بندی
-
-Starter سفارشی همان مکانیزم فصل ۱۶ است که شما نویسنده‌اش هستید: Import مشروط، پیش‌فرض قابل جایگزینی، و تست روی Context کوچک. فصل بعد مشاهدهٔ عملیاتی Processی را می‌گوید که این Beanها داخلش کار می‌کنند.
+فصل بعد مشاهدهٔ فرآیندی را می‌گوید که این Bean داخلش کار می‌کند. شمارندهٔ سفارش پذیرفته‌شده و نقطه‌ای که راز را لو ندهد.
 
 ---
 

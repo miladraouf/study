@@ -32,98 +32,37 @@
 
 **پیش‌نیاز:** فصل ۳، ۱۲ و ۱۶. نقشهٔ کلی تست در [java-backend](../java-backend/00-README.md) (فصل ۲۵). Slice داده در [java-persistence](../java-persistence/00-README.md). تست امنیت در [spring-security](../spring-security/00-README.md) (فصل ۲۰).
 
-**خروجی پایان فصل:** برای یک باگ مشخص، ارزان‌ترین تستی را انتخاب می‌کنید که همان لایه را واقعاً اثبات کند.
+**خروجی پایان فصل:** برای باگ سفارش ۴۲، ارزان‌ترین تستی را انتخاب می‌کنید که همان لایه را واقعاً اثبات کند، نه اینکه فقط متد جاوا را صدا بزند.
 
 ---
 
-## ۱۷.۱ سه هزینهٔ متفاوت
+## ۱۷.۱ هزینهٔ Context باید با ادعای تست یکی باشد
 
-| تست | چه چیزی بالا می‌آید | چه چیزی را اثبات می‌کند |
-|-----|---------------------|-------------------------|
-| `new Service` و JUnit | هیچ Context | منطق خالص همان کلاس |
-| `@WebMvcTest` | لایهٔ MVC، بدون سرور و بدون DataSource کامل | Mapping، Binding، Advice، Status |
-| `@SpringBootTest` | کل `run` تا Context آماده | سیم‌کشی واقعی Auto-Config |
-| `@SpringBootTest(webEnvironment = RANDOM_PORT)` | Context + Tomcat واقعی | پورت، Filter سرور، سریال‌سازی روی سوکت |
+`new` سرویس و JUnit هیچ Contextی بالا نمی‌آورد و فقط منطق خالص همان کلاس را ثابت می‌کند. شاخهٔ «تعداد فنجان منفی است» اینجا ارزان است. `@WebMvcTest` لایهٔ MVC را بدون سرور و بدون DataSource کامل می‌آورد و Mapping و Binding و Advice و Status را ثابت می‌کند. `@SpringBootTest` کل `run` را تا Context آماده می‌آورد و سیم‌کشی Auto-Config را ثابت می‌کند. `webEnvironment = RANDOM_PORT` علاوه بر آن تامکت واقعی را بالا می‌آورد و پورت و فیلتر سرور و سریال‌سازی روی سوکت را می‌سنجد.
 
-هر چه Context کامل‌تر باشد، شکست کندتر و علت دورتر از خط تست است. منطق `if` دامنه را با `@SpringBootTest` ننویسید. آن تست باید سیم‌کشی را حفظ کند، نه همهٔ شاخه‌ها را.
+هر چه Context کامل‌تر باشد، شکست کندتر است و علت از خط تست دورتر. منطق `if` دامنه را با `@SpringBootTest` ننویسید. آن تست باید سیم‌کشی را نگه دارد، نه همهٔ شاخه‌ها را. TestContext فریم‌ورک، Context را بین تست‌های هم‌پیکربندی کش می‌کند. تغییر ایستا یا Bean قابل‌تغییر، تست بعدی را آلوده می‌کند. سفارش ۴۲ در تست اول موجودی را عوض می‌کند و تست دوم عدد دروغ می‌بیند. `@DirtiesContext` کش را دور می‌ریزد و هزینه را برمی‌گرداند. درمان بهتر، تست بدون وضعیت مشترک است.
 
-TestContext فریم‌ورک Context را بین تست‌های هم‌پیکربندی Cache می‌کند. تغییر Static یا Bean قابل‌تغییر داخل تست، تست بعدی را آلوده می‌کند. `@DirtiesContext` Cache را دور می‌ریزد و هزینه را برمی‌گرداند؛ درمان بهتر، تست بدون وضعیت مشترک است.
+## ۱۷.۲ MockMvc از Servlet می‌گذرد و صدا زدن متد این کار را نمی‌کند
 
----
+`perform` یک درخواست ساختگی می‌سازد و آن را از DispatcherServlet و Advice عبور می‌دهد. متد جاوا را مستقیم صدا نمی‌زند. پس `@Valid` و Converter و Status واقعی را می‌بینید. `post("/orders")` با JSON بدون `sku` باید چهارصد بدهد و سرویس را، اگر Mock شده، اصلاً برای ایجاد سفارش نبیند. صدا زدن `controller.create(body)` داخل تست MVC همان Converter و چهارصد را دور می‌زند. سبزِ دروغین است.
 
-## ۱۷.۲ MockMvc مسیر Servlet را طی می‌کند
+فیلترهایی که فقط در تامکت ثبت شده‌اند ممکن است در این Slice نباشند. امنیت را با `@AutoConfigureMockMvc` و تنظیم صریح اضافه کنید. وگرنه یا ۴۰۱ غیرمنتظره می‌گیرید یا اصلاً زنجیره را تست نکرده‌اید. خاموش کردن امنیت در تست و روشن گذاشتن در تولید همان دروغ است. حداقل یک تست با زنجیرهٔ واقعی لازم است.
 
-```java
-@WebMvcTest(OrderController.class)
-class OrderControllerTest {
-    @Autowired MockMvc mvc;
-    @MockitoBean OrderService orders;
+`@MockitoBean`، و نام قدیمی `@MockBean`، جایگزین Bean در Context تست می‌شود. اگر سرویس واقعی بالا بیاید، تست به پایگاه وصل می‌شود و دیگر Slice نیست. اگر فراموش کنید متد را Stub کنید، مقدار پیش‌فرض Mockito یعنی `null` یا `0` وارد کنترلر می‌شود و ۵۰۰ گمراه‌کننده می‌گیرید. خیال می‌کنید اعتبارسنجی شکسته، در حالی که بدنه گذشته و سرویس تهی برگردانده است.断言 روی پیام انگلیسی استثنا قرارداد API نیست. قرارداد Status و ProblemDetail فصل ۱۰ است.
 
-    @Test
-    void missingSkuIs400() throws Exception {
-        mvc.perform(post("/orders")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"quantity\":1}"))
-                .andExpect(status().isBadRequest());
-    }
-}
-```
+## ۱۷.۳ پورت تصادفی و Slice مرز را نگه می‌دارند
 
-`perform` یک Request ساختگی می‌سازد و آن را از DispatcherServlet و Advice عبور می‌دهد. متد Java را مستقیم صدا نمی‌زند. پس `@Valid`، Converter و Status واقعی را می‌بینید. Filterهای سرور که فقط در Tomcat ثبت شده‌اند ممکن است در این Slice نباشند. امنیت را با `@AutoConfigureMockMvc` و تنظیم صریح اضافه کنید؛ وگرنه یا ۴۰۱ غیرمنتظره می‌گیرید یا اصلاً زنجیره را تست نکرده‌اید.
+`RANDOM_PORT` یعنی `server.port=0` مؤثر و یک تامکت واقعی. `local.server.port` بعد از Bind پر می‌شود. این تست کند است و برای یک سفر بحرانی مناسب است، نه برای هر قاعدهٔ فیلد. پیش‌فرض `MOCK` سرور گوش نمی‌دهد. MockMvc را با `@AutoConfigureMockMvc` می‌آورید و اگر `@SpringBootTest` کامل باشد، DataSource را هم دارید. برای CI معمولاً گران است.
 
-`@MockitoBean` (در نسخه‌های تازهٔ Boot؛ نام قدیمی `@MockBean`) جایگزین Bean در Context تست می‌شود. اگر سرویس واقعی بالا بیاید، تست به پایگاه وصل می‌شود و دیگر Slice نیست. اگر فراموش کنید متد را Stub کنید، مقدار پیش‌فرض Mockito (`null` یا `0`) وارد Controller می‌شود و خطای ۵۰۰ گمراه‌کننده می‌گیرید.
+`@ActiveProfiles("test")` فایل `application-test.yaml` را وارد همان اولویت فصل ۵ می‌کند. H2 به‌جای PostgreSQL یعنی گویش SQL را کامل اثبات نکرده‌اید. برای مخزن، تست یکپارچه با همان موتور تولید ارزش بیشتری دارد. `@WebMvcTest` فقط پیکربندی MVC را Import می‌کند. `@DataJpaTest` مخزن و پایگاه در حافظه را. سرویس شما در Slice وب نیست مگر `@Import` کنید. این محدودیت فضیلت است. اگر تست وب به EntityManager نیاز پیدا کرد، مرز لایه‌ها نشت کرده است.
 
----
+کامپوننتی که فقط با شرط ویژگی در تست دیده می‌شود را با `@TestPropertySource` روشن کنید. همان کلید در YAML تولید نباید تصادفی عوض شود بی‌آنکه این تست بشکند. `ApplicationContextRunner` برای Auto-Config سفارشی فصل ۲۰ از `@SpringBootTest` سبک‌تر است. Context کوچک، بدون وب، و می‌توان دید Bean حاضر است یا شرط منفی شده. `@SpringBootTest` که همهٔ همکارها را Mock کرده فقط Annotation کلاس را بار کرده، با هزینهٔ Context.
 
-## ۱۷.۳ `@SpringBootTest` و پورت
+## ۱۷.۴ جمع‌بندی
 
-```java
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class OrderFlowTest {
-    @LocalServerPort int port;
-}
-```
+تست خوب همان بخش از چرخه را بالا می‌آورد که ادعایش را دارد. منطق خالص بدون ظرف است. MockMvc مسیر DispatcherServlet است. Slice وقتی مرز لایه مهم است از Context کامل ارزان‌تر و صادق‌تر است. پورت تصادفی برای سفر کم‌تعداد شبکه می‌ماند.
 
-`RANDOM_PORT` یعنی `server.port=0` مؤثر و یک Tomcat واقعی. `local.server.port` بعد از Bind پر می‌شود. این تست کند است و برای یک سفر بحرانی انتها‌به‌انتها مناسب است، نه برای هر قاعدهٔ فیلد.
-
-`webEnvironment = MOCK` (پیش‌فرض) سرور گوش نمی‌دهد؛ MockMvc را خودتان با `@AutoConfigureMockMvc` می‌آورید و کل Context از جمله DataSource را هم دارید. برای CI معمولاً گران است.
-
-`@ActiveProfiles("test")` فایل `application-test.yaml` را وارد همان اولویت فصل ۵ می‌کند. H2 در تست به‌جای PostgreSQL یعنی گویش SQL را کامل اثبات نکرده‌اید. برای مخزن، تست یکپارچهٔ جدا با همان موتور تولید ارزش بیشتری دارد ([java-persistence](../java-persistence/00-README.md)).
-
----
-
-## ۱۷.۴ Slice یعنی Auto-Config محدود
-
-`@WebMvcTest` فقط پیکربندی MVC را Import می‌کند. `@DataJpaTest` مخزن و یک پایگاه در حافظه را. Bean خدمت شما در Slice وب نیست مگر `@Import` کنید. این محدودیت فضیلت است: اگر تست وب به EntityManager نیاز پیدا کرد، مرز لایه‌ها نشت کرده است.
-
-کامپوننتی که فقط با شرط Property در تست دیده می‌شود را با `@TestPropertySource` روشن کنید. همان کلید در YAML تولید نباید تصادفی تغییر کند بدون اینکه این تست شکست بخورد.
-
-`ApplicationContextRunner` برای Auto-Config سفارشی (فصل ۲۰) از `@SpringBootTest` سبک‌تر است: Context کوچک، بدون وب، با امکان دیدن اینکه Bean حاضر است یا شرط منفی شده.
-
----
-
-## ۱۷.۵ چه چیزی سبزِ دروغین است
-
-- صدا زدن `controller.create(body)` داخل تست MVC. Converter و ۴۰۰ را دور زده‌اید.
-- `@SpringBootTest` که همهٔ همکارها را Mock کرده. فقط Annotationهای کلاس را بار کرده‌اید؛ یک تست واحد با هزینهٔ Context.
-- خاموش کردن امنیت در تست و روشن گذاشتن در تولید. حداقل یک تست با زنجیرهٔ واقعی لازم است ([spring-security](../spring-security/00-README.md)).
--断言 روی پیام انگلیسی استثنا به‌عنوان قرارداد API. قرارداد باید Status و ProblemDetail باشد (فصل ۱۰).
-
----
-
-## ۱۷.۶ چک‌لیست
-
-- [ ] منطق خالص را بدون Context تست می‌کنم.
-- [ ] MockMvc را مسیر DispatcherServlet می‌دانم.
-- [ ] Slice را وقتی مرز لایه مهم است به Context کامل ترجیح می‌دهم.
-- [ ] RANDOM_PORT را برای سفر کم‌تعداد شبکه نگه می‌دارم.
-- [ ] وضعیت مشترک Context را بین تست‌ها عوض نمی‌کنم.
-
----
-
-## ۱۷.۷ جمع‌بندی
-
-تست خوب همان بخش از چرخه را بالا می‌آورد که ادعایش را دارد. با این فصل سطح میانی تمام می‌شود. از فصل ۱۸ Embedded Server را که در refresh بالا می‌آید باز می‌کنیم.
+با این فصل سطح میانی تمام می‌شود. از فصل ۱۸ سرور توکار را که در refresh بالا می‌آید باز می‌کنیم، همان شنونده‌ای که تست پورت تصادفی واقعاً Bind می‌کند.
 
 ---
 

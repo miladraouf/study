@@ -28,105 +28,39 @@
 
 # ۱۳. `Callable`، `Future`، Timeout و Cancellation
 
-**هدف یادگیری:** نتیجه و خطای Task را از طریق Future بگیرید، Timeout را اجباری کنید، و Cancel را تا Interrupt Worker دنبال کنید.
+**هدف یادگیری:** نتیجه و خطای Task را از طریق Future بگیرید، مهلت را اجباری کنید، و لغو را تا قطع کارگر دنبال کنید.
 
 **پیش‌نیاز:** [فصل ۱۲](12-executors-thread-pools-and-rejection-policies.md) و Interrupt در [فصل ۶](06-sleep-join-interrupt-and-yield.md)
 
-**خروجی پایان فصل:** `invokeAll` با Deadline می‌نویسید؛ `get(timeout)` را درست Handle می‌کنید؛ و می‌دانید `cancel(true)` چه زمانی واقعاً کار را متوقف می‌کند.
+**خروجی پایان فصل:** برای چند پرس‌وجوی موجودی `invokeAll` با ضرب‌الاجل می‌نویسید، `get` با مهلت را درست می‌گیرید، و می‌دانید `cancel(true)` کی واقعاً کار را متوقف می‌کند.
 
 ---
 
-## ۱۳.۱ `Runnable` در برابر `Callable`
+## ۱۳.۱ خطا داخل `call` همان لحظه به صداکننده نمی‌رسد
 
-```java
-public interface Callable<V> {
-    V call() throws Exception; // نتیجه + Checked مجاز
-}
-```
+`Callable<V>` متد `call` دارد که نتیجه برمی‌گرداند و استثنای بررسی‌شده مجاز است. `submit` روی `Callable` یک `Future<V>` می‌دهد. `submit` روی `Runnable` هم Future می‌دهد و `get` آن null است، مگر `submit(runnable, result)`. خطای داخل `call` در لحظهٔ پرتاب در صداکننده دیده نمی‌شود. داخل Future ذخیره می‌شود. سفارش ۴۲ که تجزیهٔ بدنه را به استخر می‌سپارد، تا `get` نداند تجزیه شکست خورده.
 
-`ExecutorService.submit(Callable)` یک `Future<V>` می‌دهد. `submit(Runnable)` هم Future می‌دهد با `get()` → `null` مگر `submit(runnable, result)`.
+`get` با مهلت را این‌طور بگیرید. اگر `TimeoutException` آمد، `cancel(true)` و همان استثنا را بالا بفرستید. اگر `InterruptedException` آمد، پرچم را برگردانید، کار را لغو کنید، و با علت بپیچید. اگر `ExecutionException` آمد، `getCause` خطای واقعی Task است نه خود این پوشش. `CancellationException` یعنی لغو شده. `InterruptedException` یعنی نخی که `get` کرده قطع شده، نه لزوماً خود Task. بدون مهلت، `get` می‌تواند برای همیشه بلوکه شود. روی نخ درخواست وب یعنی استخر وب می‌میرد.
 
-خطای داخل `call` در لحظه پرتاب در Caller دیده نمی‌شود؛ داخل Future ذخیره می‌شود.
+## ۱۳.۲ لغو تعاونی است و کار یتیم بعد از مهلت هنوز پردازنده می‌خورد
 
-## ۱۳.۲ `Future.get` و Exceptionها
+`cancel(false)` اگر کار هنوز شروع نشده آن را از صف برمی‌دارد. اگر در حال اجراست فقط Future را لغوشده علامت می‌زند و Task ممکن است ادامه دهد. `cancel(true)` علاوه بر آن به نخ اجراکننده `interrupt` می‌فرستد. موفقیت تضمین نیست. کار شروع‌نشده معمولاً لغو می‌شود. کار در حلقه بدون چک قطع ادامه می‌دهد. کار در ورودی‌خروجی غیرقابل‌قطع باید منبع را ببندد. بعد از مهلت همیشه `cancel(true)` را در نظر بگیرید وگرنه کار یتیم پردازنده و اتصال را می‌خورد. موجودی که بعد از دو ثانیه هنوز از پایگاه برنگشته، اگر لغو نشود اتصال را تا تمام شدن پرس‌وجو نگه می‌دارد.
 
-```java
-Future<Integer> f = pool.submit(() -> parse(input));
-try {
-    Integer n = f.get(2, TimeUnit.SECONDS);
-} catch (TimeoutException e) {
-    f.cancel(true);
-    throw e;
-} catch (InterruptedException e) {
-    Thread.currentThread().interrupt();
-    f.cancel(true);
-    throw new IllegalStateException("interrupted", e);
-} catch (ExecutionException e) {
-    Throwable cause = e.getCause(); // خطای واقعی Task
-    throw new IllegalStateException(cause);
-}
-```
+`invokeAll` فهرست `Callable` را با مهلت می‌گیرد و فهرست Future برمی‌گرداند. اگر یکی `isCancelled` باشد مهلت سراسری خورده. بقیه را `get` کنید. این‌جا دیگر نباید طول بکشد چون کار تمام یا لغو شده. `invokeAny` اول کسی که موفق شود را برمی‌گرداند و بقیه را لغو می‌کند. برای مسابقهٔ چند نسخهٔ خواندن مناسب است، نه برای جمع کردن همهٔ نتایج.
 
-| Exception | معنی |
-|-----------|------|
-| `ExecutionException` | Task با Throwable تمام شده؛ `getCause()` |
-| `TimeoutException` | مهلت `get`؛ Task ممکن است هنوز در حال اجرا باشد |
-| `CancellationException` | Cancel شده |
-| `InterruptedException` | Threadی که `get` کرده Interrupt شده |
+`Future` مدل کشیدن است. کسی باید `get` کند. برای زنجیرهٔ «وقتی الف تمام شد ب را بفرست» بدون بلوکه کردن کارگر، `CompletableFuture` فصل ۱۸ مناسب‌تر است. `FutureTask` را می‌توانید خودتان `run` کنید. Executor همین را داخلی استفاده می‌کند.
 
-بدون Timeout، `get()` می‌تواند برای همیشه بلوکه شود — در Request Thread یعنی Thread Pool وب می‌میرد.
+## ۱۳.۳ انتظار روی همان استخری که باید کار را اجرا کند بن‌بست است
 
-## ۱۳.۳ Cancel
+کارگر ۱ منتظر `f.get` روی کاری می‌ماند که فقط همان کارگر می‌تواند اجرا کند. استخر تک‌نخی، یا همه مشغول و صف پر. این بن‌بست سطح استخر است نه بن‌بست قفل. درمان استخر جدا، یا ناهمگام بدون بلوکه، یا Semaphore و اندازهٔ درست، یا نخ مجازی است. `scheduleAtFixedRate` اگر اجرای قبلی طول بکشد ممکن است اجراها پشت‌سرهم فشرده شوند، بسته به نوع. `scheduleWithFixedDelay` فاصله را بعد از پایان می‌گذارد. استثنا در کار دوره‌ای معمولاً زمان‌بندی بعدی را لغو می‌کند. لاگ و ناظر لازم است. گزارش شبانه اگر یک بار استثنا بدهد، شب بعد خودش برنمی‌گردد.
 
-`cancel(false)`: اگر هنوز اجرا نشده از صف بردار؛ اگر در حال اجرا است، فقط Future را cancelled علامت بزن (Task ممکن است ادامه دهد).
+تمرین این است. Task با `Thread.sleep(5000)` به استخر بدهید، `get` دویست میلی‌ثانیه بگیرید، `cancel(true)` کنید، و در Task بعد از خواب پرچم قطع را چاپ کنید. اگر خواب با `InterruptedException` تمام شد مسیر درست است.
 
-`cancel(true)`: علاوه بر آن، `interrupt` به Thread اجراکننده.
+## ۱۳.۴ جمع‌بندی
 
-موفقیت Cancel تضمین نیست:
+نتیجه و خطا در Future زندگی می‌کنند تا `get`. همیشه ضرب‌الاجل داشته باشید. لغو یعنی قطع تعاونی. `get` روی همان استخری که باید کار را اجرا کند تلهٔ بن‌بست است.
 
-- Task شروع نشده → معمولاً موفق؛
-- Task در حلقه بدون چک Interrupt → ادامه می‌دهد؛
-- Task در I/O غیر Interruptپذیر → باید منبع را ببندید.
-
-بعد از Timeout همیشه `cancel(true)` را در نظر بگیرید وگرنه کار یتیم CPU/اتصال می‌خورد.
-
-## ۱۳.۴ `invokeAll`، `invokeAny`
-
-```java
-List<Callable<Result>> tasks = ids.stream()
-        .map(id -> (Callable<Result>) () -> fetch(id))
-        .toList();
-
-List<Future<Result>> futures = pool.invokeAll(tasks, 3, TimeUnit.SECONDS);
-for (Future<Result> f : futures) {
-    if (f.isCancelled()) { /* timeout سراسری */ }
-    else { results.add(f.get()); } // اینجا دیگر نباید طول بکشد
-}
-```
-
-`invokeAny`: اول کسی که موفق شود؛ بقیه Cancel. مناسب Race چند Replica، نه Aggregating همهٔ نتایج.
-
-## ۱۳.۵ `Future` در برابر تکمیل واکنشی
-
-`Future` مدل Pull است: کسی باید `get` کند. برای زنجیرهٔ «وقتی A تمام شد B را بفرست» بدون بلوکه کردن Worker، `CompletableFuture` (فصل ۱۸) مناسب‌تر است.
-
-`FutureTask` را می‌توانید خودتان `run` کنید؛ Executor همین را داخلی استفاده می‌کند.
-
-## ۱۳.۶ دام: `get` داخل Task دیگر روی همان Pool کوچک
-
-Worker-1 منتظر `f.get()` روی Taskای که فقط Worker-1 می‌تواند اجرا کند (Pool تک‌نخی یا همه مشغول و صف پر). Deadlock سطح Pool. درمان: Pool جدا، یا Async بدون بلوکه، یا `Semaphore`/اندازهٔ درست، یا Virtual Thread.
-
-## ۱۳.۷ `ScheduledFuture`
-
-`scheduleAtFixedRate` اگر اجرای قبلی طول بکشد، ممکن است پشت‌سرهم فشرده شود (بسته به نوع). `scheduleWithFixedDelay` فاصله را بعد از پایان می‌گذارد. Exception در periodic معمولاً **زمان‌بندی بعدی را لغو می‌کند** — لاگ و Supervisor لازم است.
-
-## ۱۳.۸ آزمایش عملی
-
-Task با `Thread.sleep(5000)` به Pool بدهید؛ `get(200, MILLISECONDS)` بگیرید؛ `cancel(true)`؛ در Task بعد از sleep پرچم Interrupt را چاپ کنید. اگر sleep با InterruptedException تمام شد، مسیر درست است.
-
-## ۱۳.۹ جمع‌بندی
-
-نتیجه و خطا در Future زندگی می‌کنند تا `get`. همیشه Deadline داشته باشید. Cancel یعنی Interrupt تعاونی. `get` روی همان Pool که باید کار را اجرا کند، تلهٔ Deadlock است.
+فصل بعد وقتی `synchronized` مهلت و چند صف انتظار نمی‌دهد، قفل صریح را با `finally` اجباری می‌آورد.
 
 ---
 

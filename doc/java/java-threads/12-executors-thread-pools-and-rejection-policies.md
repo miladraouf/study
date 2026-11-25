@@ -28,109 +28,39 @@
 
 # ۱۲. Executor، Thread Pool و سیاست رد Task
 
-**هدف یادگیری:** کار را به‌صورت Task به Pool بسپارید، نوع Pool را با نوع کار جور کنید، و Shutdown و Rejection را عمداً طراحی کنید — نه با `Executors.newCachedThreadPool` بی‌فکر.
+**هدف یادگیری:** کار را به‌صورت Task به استخر بسپارید، نوع استخر را با نوع کار جور کنید، و خاموشی و رد را عمداً طراحی کنید، نه با `Executors.newCachedThreadPool` بی‌فکر.
 
 **پیش‌نیاز:** [فصل ۱۱](11-everyday-pitfalls-and-first-deadlocks.md)؛ Task در برابر Thread از [فصل ۲](02-mental-model-why-threads-and-shared-memory.md)
 
-**خروجی پایان فصل:** یک `ThreadPoolExecutor` با کران، صف، `ThreadFactory` و `RejectedExecutionHandler` می‌سازید؛ می‌دانید چرا `newFixedThreadPool` با صف نامحدود می‌تواند حافظه را پر کند.
+**خروجی پایان فصل:** یک `ThreadPoolExecutor` با کران، صف، نام نخ و سیاست رد برای تغییر اندازهٔ تصویر سفارش می‌سازید، و می‌دانید چرا استخر ثابت با صف نامحدود حافظه را پر می‌کند.
 
 ---
 
-## ۱۲.۱ چرا Pool؟
+## ۱۲.۱ ساخت نخ سکو گران است و تعدادش باید سقف داشته باشد
 
-ساخت Platform Thread گران است؛ تعداد باید سقف داشته باشد. Executor جدا می‌کند:
+Executor کار را از اجراکننده جدا می‌کند. `submit` کار را به صف می‌دهد، نخ‌های کارگر از صف برمی‌دارند و اجرا می‌کنند. شما چند کار می‌فرستید. استخر چند اجراکننده را مدیریت می‌کند. از جاوا ۱۹ `ExecutorService` را می‌شود در try-with-resources گذاشت. `Executors.newFixedThreadPool` با کارخانهٔ `Thread.ofPlatform().name("img-", 0).factory()` و `submit` برای تغییر اندازه، با بستن بلوک `shutdown` و انتظار را انجام می‌دهد. در JDK قدیمی‌تر خودتان `shutdown` و بعد `awaitTermination` را صدا می‌زنید. بدون خاموشی، کارگرهای غیر Daemon ماشین مجازی را زنده نگه می‌دارند و فرآیند فروشگاه بعد از اتمام `main` نمی‌میرد.
 
-```text
-submit(Task) → صف → Worker Threadها → اجرا
-```
+`newFixedThreadPool(n)` تعداد ثابت نخ و صف نامحدود دارد. صف تا تمام شدن حافظه رشد می‌کند. `newCachedThreadPool` اگر همه مشغول باشند برای هر کار نخ می‌سازد و بیکارها را می‌کشد. در موج سفارش نخ منفجر می‌شود. `newSingleThreadExecutor` یک نخ و صف نامحدود است. سریال‌سازی خوب است و صف بی‌کران. `newScheduledThreadPool` تأخیر و تناوب دارد، همان ریسک صف، و کار دوره‌ای ممکن است روی اجرای قبلی بیفتد. `newWorkStealingPool` روی استخری شبیه ForkJoin است و برای ورودی‌خروجی مسدود مناسب نیست. `newVirtualThreadPerTaskExecutor` هر کار را یک نخ مجازی می‌کند و سقف را باید روی منبع پایین‌دستی بگذارید نه روی تعداد نخ. برای تولید معمولاً خودتان `ThreadPoolExecutor` می‌سازید تا کران‌ها صریح باشند.
 
-شما «چند کار» می‌فرستید؛ Pool «چند اجراکننده» را مدیریت می‌کند.
+## ۱۲.۲ صف پر نشده یعنی نخ بالاتر از هسته ساخته نمی‌شود
 
-```java
-try (ExecutorService pool = Executors.newFixedThreadPool(8,
-        Thread.ofPlatform().name("img-", 0).factory())) {
-    pool.submit(() -> resize(path));
-} // از Java 19: AutoCloseable → shutdown + await
-```
+پارامترهای اصلی اندازهٔ هسته و حداکثر، زمان زنده ماندن نخ‌های اضافه، صف کار، کارخانهٔ نخ، و Handler وقتی کار پذیرفته نشود. قانون کمتر شناخته‌شده این است. اگر صف کران‌دار هنوز پر نشده، نخ بالاتر از هسته ساخته نمی‌شود. ترتیب این است. اگر کارگر کمتر از هسته است نخ جدید بساز. وگرنه سعی کن در صف بگذاری. اگر صف پر شد تا حداکثر نخ بساز. اگر حداکثر هم رسید رد کن. پس `max=32` با `LinkedBlockingQueue` نامحدود عملاً هرگز از هسته بالاتر نمی‌رود. برای صف کوچک و انفجار کنترل‌شدهٔ نخ از `ArrayBlockingQueue` با ظرفیت محدود استفاده کنید. استخر تصویر با حداکثر ۳۲ و صف نامحدود در موج سفارش همان ۸ نخ هسته را نگه می‌دارد و بقیهٔ کارها در صف حافظه را می‌خورند. Reject نمی‌بینید تا وقتی فرآیند کشته شود.
 
-در JDKهای قدیمی‌تر: `shutdown()` سپس `awaitTermination`. بدون Shutdown، Workerهای غیر-Daemon JVM را زنده نگه می‌دارند.
+کار پردازنده‌محور اندازه‌ای نزدیک تعداد هسته یا هسته به‌علاوهٔ یک می‌خواهد، صف کوتاه، و سرریز را رد یا روی نخ صداکننده اجرا کنید. کار ورودی‌خروجی با نخ سکو بزرگ‌تر از تعداد هسته است، ولی سقف را با محدودیت پایگاه و HTTP بسنجید نه با حس. با نخ مجازی استخر سکویی برای ورودی‌خروجی لزوماً لازم نیست. باز هم دیواره روی استخر اتصال بگذارید. فرمول `nThreads = nCpu * (1 + wait/compute)` تقریبی است. اندازه‌گیری با متریک صف و تأخیر معتبرتر است.
 
-## ۱۲.۲ نقشه‌ای از کارخانه‌های `Executors`
+## ۱۲.۳ رد کردن و خاموشی بخشی از قرارداد استخرند
 
-| کارخانه | رفتار | خطر |
-|---------|--------|------|
-| `newFixedThreadPool(n)` | n Thread، صف **نامحدود** | صف رشد می‌کند تا RAM تمام شود |
-| `newCachedThreadPool()` | Thread به‌ازای کار اگر همه مشغول؛ idle را می‌کشد | انفجار Thread در Burst |
-| `newSingleThreadExecutor()` | یک Thread، صف نامحدود | سریال‌سازی خوب؛ صف بی‌کران |
-| `newScheduledThreadPool(n)` | زمان‌بندی delay/periodic | همان ریسک صف؛ periodic overlapping |
-| `newWorkStealingPool()` | روی ForkJoinPool مشترک‌مانند | برای Blocking I/O مناسب نیست |
-| `newVirtualThreadPerTaskExecutor()` | هر Task یک Virtual Thread | سقف را روی منبع پایین‌دستی بگذارید |
+`AbortPolicy` پیش‌فرض است و `RejectedExecutionException` می‌دهد. `CallerRunsPolicy` کار را روی نخ ارسال‌کننده اجرا می‌کند و فشار برگشتی طبیعی است. `DiscardPolicy` ساکت است و کار می‌میرد. تقریباً همیشه غلط است. `DiscardOldestPolicy` قدیمی‌ترین صف را دور می‌ریزد و فقط با دلیل کسب‌وکار. `CallerRuns` وقتی تولیدکننده همان نخ درخواست HTTP است، تأخیر همان درخواست را فدا می‌کند تا سیستم نریزد. اغلب درست‌تر از صف بی‌نهایت است. سفارش تصویر اگر صف پر شود، بهتر است همان درخواست کند شود تا هزار کار بی‌صدا حذف شوند.
 
-برای Production معمولاً **خودتان** `ThreadPoolExecutor` بسازید تا کران‌ها صریح باشند.
+`shutdown` کار تازه را رد می‌کند و صف موجود را اجرا می‌کند. اگر `awaitTermination` در سی ثانیه true نشد، `shutdownNow` به کارگرها قطع می‌فرستد و یک انتظار کوتاه دیگر می‌گذارید. `shutdownNow` فقط Interrupt می‌فرستد. اگر کار قطع را ببلعد، صبر می‌ماند. فصل ۶. برای سرور قلاب `Runtime.addShutdownHook` بگذارید. `close` در JDK ۱۹ به بعد معادل همین الگوست. بدون نام، دامپ پر از `pool-2-thread-3` است. `Thread.ofPlatform().name("pay-worker-", 0).factory()` یا سازندهٔ Guava نام می‌دهد. Handler استثنای گرفته‌نشده را روی کارخانه بگذارید.
 
-## ۱۲.۳ آناتومی `ThreadPoolExecutor`
+چند استخر بهتر از یک استخر غول‌آساست. کار پردازندهٔ سنگین، ورودی‌خروجی پرداخت، و زمان‌بند را جدا کنید تا کار پردازنده صف پرداخت را خفه نکند. این دیواره است. یک استخر مشترک برای همهٔ نوع کار، خرابی را پخش می‌کند.
 
-پارامترهای اصلی:
+## ۱۲.۴ جمع‌بندی
 
-- `corePoolSize` / `maximumPoolSize`
-- `keepAliveTime` برای Threadهای اضافه
-- `workQueue`
-- `threadFactory`
-- `handler` وقتی Task پذیرفته نشود
+کار بفرستید نه نخ خام. صف نامحدود را با «هرگز رد نمی‌شویم» اشتباه نگیرید. `ThreadPoolExecutor` را با کران و نام و سیاست رد صریح بسازید. خاموشی بخشی از قرارداد است.
 
-قانون کمتر شناخته‌شده: اگر صف **کران‌دار** پر نشده، Thread بالاتر از core ساخته **نمی‌شود**. ترتیب:
-
-1. اگر Worker کمتر از core → Thread جدید.
-2. وگرنه سعی کن در صف بگذار.
-3. اگر صف پر → تا max Thread بساز.
-4. اگر max هم رسید → Reject.
-
-پس `max=32` با `LinkedBlockingQueue` نامحدود practically هرگز از core بالاتر نمی‌رود. برای «صف کوچک + انفجار کنترل‌شدهٔ Thread» از `ArrayBlockingQueue` با ظرفیت محدود استفاده کنید.
-
-## ۱۲.۴ انتخاب صف و اندازه
-
-- **CPU-bound:** اندازه نزدیک تعداد Core (یا Core+1). صف کوتاه؛ Overflow را Reject یا Caller-Runs.
-- **I/O-bound با Platform Thread:** بزرگ‌تر از تعداد Core، اما سقف را با محدودیت DB/HTTP بسنجید نه با حس.
-- **Virtual Thread:** Pool پلتفرمی برای I/O لزوماً لازم نیست؛ باز هم Bulkhead روی Connection Pool.
-
-فرمول جادویی `nThreads = nCpu * (1 + wait/compute)` تقریبی است؛ اندازه‌گیری با متریک صف و Latency معتبرتر است.
-
-## ۱۲.۵ سیاست رد (`RejectedExecutionHandler`)
-
-| سیاست | رفتار |
-|--------|--------|
-| `AbortPolicy` (پیش‌فرض) | `RejectedExecutionException` |
-| `CallerRunsPolicy` | Task روی Thread ارسال‌کننده اجرا می‌شود (Backpressure طبیعی) |
-| `DiscardPolicy` | سکوت؛ Task می‌میرد — تقریباً همیشه غلط |
-| `DiscardOldestPolicy` | قدیمی‌ترین صف دور ریخته می‌شود — فقط با دلیل کسب‌وکاری |
-
-`CallerRuns` وقتی Producer همان Thread درخواست HTTP است، Latency همان Request را فدا می‌کند تا سیستم نریزد — اغلب درست‌تر از صف بی‌نهایت.
-
-## ۱۲.۶ Shutdown درست
-
-```java
-pool.shutdown(); // Taskهای جدید رد؛ صف موجود اجرا می‌شود
-if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {
-    pool.shutdownNow(); // interrupt به Workerها
-    pool.awaitTermination(10, TimeUnit.SECONDS);
-}
-```
-
-`shutdownNow` فقط Interrupt می‌فرستد؛ اگر Task Interrupt را ببلعد، صبر می‌ماند (فصل ۶). هوک `Runtime.addShutdownHook` برای سرور.
-
-`close()` در JDK 19+ معادل الگوی بالا است.
-
-## ۱۲.۷ `ThreadFactory` و نام
-
-بدون نام، Dump پر از `pool-2-thread-3` است. `Thread.ofPlatform().name("pay-worker-", 0).factory()` یا Guava `ThreadFactoryBuilder`. UncaughtExceptionHandler را روی Factory بگذارید.
-
-## ۱۲.۸ چند Pool بهتر از یک Pool غول‌آسا
-
-جدا کنید: CPU سنگین، I/O پرداخت، Scheduler. تا کار CPU صف پرداخت را خفه نکند (Bulkhead). یک Pool مشترک برای همهٔ نوع کار، Failure را پخش می‌کند.
-
-## ۱۲.۹ جمع‌بندی
-
-Task بفرستید نه Thread خام. صف نامحدود را با «هرگز Reject نمی‌شویم» اشتباه نگیرید. `ThreadPoolExecutor` را با کران، نام، و سیاست رد صریح بسازید. Shutdown بخشی از قرارداد است.
+فصل بعد نتیجهٔ همان `submit` را برمی‌گرداند. `Callable` و `Future`، و این‌که مهلت و لغو اگر پرچم قطع را قورت بدهید روی کاغذ می‌مانند.
 
 ---
 

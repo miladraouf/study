@@ -32,87 +32,33 @@
 
 **پیش‌نیاز:** [فصل ۳](03-creating-threads-thread-runnable-start-vs-run.md)
 
-**خروجی پایان فصل:** برای یک Thread در Dump یا Debugger می‌گویید در کدام State است و چرا JVM با وجود Thread پس‌زمینه خارج شد یا نشد.
+**خروجی پایان فصل:** برای نخ موجودی در دامپ می‌گویید منتظر چیست، و چرا JVM با وجود نخ پس‌زمینه خارج شد یا نشد.
 
 ---
 
-## ۴.۱ حالت‌های `java.lang.Thread.State`
+## ۴.۱ حالت یعنی الان منتظر چیست و از پایان برنمی‌گردد
 
-این enum همان چیزی است که Debugger و گاهی کد با `t.getState()` می‌بینند. با حالت‌های داخلی OS دقیقاً یکی نیست.
+`java.lang.Thread.State` همان چیزی است که دیباگر و گاهی `getState` نشان می‌دهد. با حالت داخلی سیستم‌عامل دقیقاً یکی نیست. `NEW` ساخته شده و `start` نشده. `RUNNABLE` در حال اجرا یا آمادهٔ زمان‌بندی است و ممکن است هنوز منتظر پردازنده باشد. `BLOCKED` منتظر گرفتن قفل ذاتی `synchronized` است. `WAITING` انتظار بی‌مهلت است، `Object.wait` یا `join` یا `LockSupport.park`. `TIMED_WAITING` انتظار با مهلت است، `sleep` یا `wait` با زمان یا `join` با زمان. `TERMINATED` یعنی `run` برگشته یا با استثنا تمام شده. مسیر این است. از `NEW` با `start` به `RUNNABLE` می‌روید، بین `BLOCKED` و `WAITING` و `TIMED_WAITING` رفت‌وبرگشت دارید، و به `TERMINATED` می‌رسید. برگشت از پایان به اجرا ممکن نیست. همان شیء نخ را دوباره شروع نمی‌کنید.
 
-| State | معنی عملی |
-|--------|-----------|
-| `NEW` | ساخته شده؛ `start` نشده |
-| `RUNNABLE` | در حال اجرا یا آمادۀ زمان‌بندی (ممکن است منتظر CPU باشد) |
-| `BLOCKED` | منتظر گرفتن Intrinsic Lock (`synchronized`) |
-| `WAITING` | انتظار بی‌پایان: `Object.wait()`، `join()`، `LockSupport.park` |
-| `TIMED_WAITING` | انتظار با مهلت: `sleep`، `wait(timeout)`، `join(timeout)` |
-| `TERMINATED` | `run` برگشته یا با Exception تمام شده |
+در دامپ، نخ روی `ReentrantLock` معمولاً `WAITING` است نه `BLOCKED`. `BLOCKED` مخصوص مانیتور `synchronized` است. جزئیات در [فصل ۲۰](20-deadlock-livelock-starvation-and-dumps.md) و [java-internals — فصل ۱۰](../java-internals/10-threads-from-jvm-view-states-dumps-deadlocks.md) است. اگر دو درخواست موجودی را با `synchronized` بگیرند، دومی `BLOCKED` است. اگر با `ReentrantLock` بگیرند، دومی `WAITING` روی `park` است و جست‌وجوی فقط `BLOCKED` بن‌بست را پنهان می‌کند. `isAlive` یعنی شروع شده و هنوز تمام نشده. `getId` در نسخه‌های جدید منسوخ است و از JDK ۱۹ به بعد `threadId` را ترجیح دهید. نام را با سازنده یا `setName` پیش از `start` بگذارید تا اولین دامپ تمیز باشد.
 
-نکتهٔ Dump: Thread روی `ReentrantLock` معمولاً `WAITING` است نه `BLOCKED`. `BLOCKED` مخصوص Monitorهای `synchronized` است. جزئیات عملی در [فصل ۲۰](20-deadlock-livelock-starvation-and-dumps.md) و [java-internals — فصل ۱۰](../java-internals/10-threads-from-jvm-view-states-dumps-deadlocks.md).
+## ۴.۲ Daemon برای JVM دلیل زنده ماندن نیست
 
-```text
-NEW → start() → RUNNABLE ⇄ BLOCKED / WAITING / TIMED_WAITING → TERMINATED
-```
+JVM وقتی هیچ نخ غیر Daemon زنده نباشد خارج می‌شود. Daemon یعنی پس‌زمینه. اگر کار اصلی تمام شد، مرا با فرآیند بکش. `setDaemon(true)` باید پیش از `start` باشد وگرنه `IllegalThreadStateException` می‌گیرید. نخ‌های GC و Finalizer و بعضی نخ‌های داخلی JVM از همین جنس‌اند. کار با اثر جانبی مهم را Daemon نکنید. نوشتن فایل یا commit ممکن است وسط کار کشته شود و در خاموشی سخت به `finally` قابل‌اتکا تکیه نکنید. استخر پیش‌فرض `Executors` معمولاً نخ غیر Daemon می‌سازد. اگر `shutdown` نکنید برنامه تمام نمی‌شود. فصل ۱۲ همان خاموشی را باز می‌کند.
 
-بازگشت از `TERMINATED` به `RUNNABLE` ممکن نیست.
+اولویت از `MIN_PRIORITY` یعنی ۱ تا `MAX_PRIORITY` یعنی ۱۰ است و پیش‌فرض ۵. این فقط راهنمایی به زمان‌بند است و بین سیستم‌عامل‌ها ضعیف و غیرقابل‌اتکا. برای درستی برنامه روی اولویت حساب نکنید. اگر یک کار باید بر دیگری پیشی بگیرد، صف اولویت‌دار یا استخر جدا یا Semaphore بگذارید، نه `setPriority(10)`. نخ تخلیهٔ پرداخت با اولویت ۱۰ جلوی نخ موجودی را تضمین نمی‌کند.
 
-## ۴.۲ `isAlive` و شناسه
+## ۴.۳ استثنای گرفته‌نشده نخ را تمام می‌کند و بقیه را نمی‌کشد
 
-- `isAlive()`: start شده و هنوز terminate نشده.
-- `getId()` در نسخه‌های جدید deprecated است؛ `threadId()` را ترجیح دهید (JDK 19+).
-- نام با `getName()` / `setName()`؛ نام را قبل از start یا با سازنده بگذارید تا Dump اول تمیز باشد.
+وقتی `run` با استثنای گرفته‌نشده تمام شود، نخ `TERMINATED` می‌شود. اگر Handler نباشد JVM معمولاً رد را روی `System.err` چاپ می‌کند. بقیهٔ نخ‌ها ادامه می‌دهند و برنامه لزوماً کرش نمی‌کند. باگ در کارگر ساکت می‌ماند. Handler در [فصل ۱۰](10-uncaught-exceptions-and-threadlocal-basics.md) است. در دامپ علاوه بر نخ‌های شما نخ GC و JIT و `Signal Dispatcher` و `Finalizer` یا `Cleaner` را می‌بینید. آن‌ها را با نخ اپ قاطی نکنید. صدها `http-nio-...` یا `pool-1-thread-...` مال کانتینر یا Executor شماست.
 
-## ۴.۳ User Thread در برابر Daemon Thread
+`main` یک Daemon برای ضربان قلب هر ثانیه می‌سازد، `start` می‌کند، و بلافاصله برمی‌گردد. برنامه سریع تمام می‌شود و هیچ ضربانی نمی‌بینید، چون بعد از پایان `main` هیچ نخ کاربر نمانده و JVM همان Daemon را می‌کشد. راه این است که کار دیدنی غیر Daemon باشد و با قلاب خاموشی یا `CountDownLatch` یا `join` به کار اصلی وصل شود. امید به Daemon برای کاری که باید دیده شود کافی نیست.
 
-JVM وقتی **هیچ Thread غیر-Daemon زنده نباشد** خارج می‌شود. Daemon یعنی «پس‌زمینه؛ اگر کار اصلی تمام شد، من را با فرایند بکش».
+## ۴.۴ جمع‌بندی
 
-```java
-Thread cleaner = new Thread(() -> {
-    while (true) {
-        purgeExpiredSessions();
-        Thread.sleep(60_000);
-    }
-}, "session-cleaner");
-cleaner.setDaemon(true); // باید قبل از start باشد
-cleaner.start();
-```
+State می‌گوید نخ الان منتظر چیست. Daemon می‌گوید JVM برای من زنده نمی‌ماند. اولویت تزئین است نه قرارداد. نام، و دانستن این‌که استثنا نخ را تمام می‌کند بدون این‌که بقیه را بکشد، نیمی از اشکال‌زدایی روزمره است.
 
-قواعد:
-
-- `setDaemon` بعد از `start` → `IllegalThreadStateException`.
-- GC، Finalizer، و بعضی Threadهای داخلی JVM Daemonاند.
-- کار با **اثر جانبی مهم** (نوشتن فایل، Commit) را Daemon نکنید؛ ممکن است وسط کار کشته شود بدون `finally` قابل‌اتکا در Shutdown سخت.
-
-Thread Pool پیش‌فرض `Executors` معمولاً غیر-Daemon می‌سازد → برنامه «تمام نمی‌شود» اگر Shutdown نکنید (فصل ۱۲).
-
-## ۴.۴ اولویت (`setPriority`)
-
-اعداد `MIN_PRIORITY` (۱) تا `MAX_PRIORITY` (۱۰)، پیش‌فرض ۵. این فقط **راهنمایی** به Scheduler است و بین OSها ضعیف و غیرقابل‌اتکا است.
-
-قانون عملی: برای درستی برنامه روی Priority حساب نکنید. اگر یک کار باید بر دیگری پیشی بگیرد، از صف اولویت‌دار، جدا کردن Pool، یا Semaphore استفاده کنید — نه `setPriority(10)`.
-
-## ۴.۵ پایان عادی و پایان با Exception
-
-وقتی `run` با Exception گرفته‌نشده تمام شود:
-
-1. Thread `TERMINATED` می‌شود.
-2. اگر Handler نباشد، JVM معمولاً Trace را روی `System.err` چاپ می‌کند.
-3. بقیهٔ Threadها ادامه می‌دهند — **برنامه لزوماً Crash نمی‌کند**.
-
-این همان دلیلی است که Bug در Worker «ساکت» می‌ماند. Handler در [فصل ۱۰](10-uncaught-exceptions-and-threadlocal-basics.md).
-
-## ۴.۶ چند Thread سیستمی که بعداً در Dump می‌بینید
-
-علاوه بر Threadهای شما: Threadهای GC، JIT، `Signal Dispatcher`، `Finalizer`/`Cleaner`. آن‌ها را با Thread اپلیکیشن قاطی نکنید. اگر صدها `http-nio-...` یا `pool-1-thread-...` دیدید، آن‌ها مال Container/Executor شما هستند.
-
-## ۴.۷ آزمایش فکری
-
-`main` یک Daemon برای «Heartbeat هر ثانیه» می‌سازد، `start` می‌کند، و بلافاصله برمی‌گردد. چرا برنامه سریع تمام می‌شود و هیچ Heartbeat نمی‌بینید؟ چون بعد از پایان `main` هیچ User Thread نمانده و JVM Daemon را می‌کشد. راه حل: غیر-Daemon + Shutdown هوک، یا `CountDownLatch`/`join` روی کار اصلی — نه امید به Daemon برای کار دیدنی.
-
-## ۴.۸ جمع‌بندی
-
-State یعنی «الان منتظر چیست». Daemon یعنی «JVM برای من زنده نمی‌ماند». اولویت تزئین است نه قرارداد. نام و دانستن TERMINATED با Exception، نیمی از Debug روزمره است.
+فصل بعد همان حالت `RUNNABLE` را روی یک فیلد مشترک می‌گذارد و نشان می‌دهد چرا `++` موجودی هم به‌روزرسانی را گم می‌کند و هم ممکن است آخرین مقدار را اصلاً نبیند.
 
 ---
 

@@ -32,98 +32,35 @@
 
 **پیش‌نیاز:** فصل ۹ و ۱۲. خلاصهٔ Serialization در [java-backend](../java-backend/00-README.md) (فصل ۱۵).
 
-**خروجی پایان فصل:** یک API که JSON می‌گیرد و JSON می‌دهد را با `consumes`/`produces` محدود می‌کنید و می‌گویید کدام Converter برده است.
+**خروجی پایان فصل:** برای `POST /orders` که JSON یک چای و دو فنجان می‌گیرد و JSON برمی‌گرداند، می‌گویید کدام Converter برده، و ۴۱۵ را از ۴۰۶ جدا می‌کنید.
 
 ---
 
-## ۱۴.۱ دو جهت جدا
+## ۱۴.۱ ورودی و خروجی دو انتخاب مستقل‌اند
 
-**ورودی:** هدر `Content-Type` می‌گوید بدنه چیست. Converterی که آن نوع را بخواند انتخاب می‌شود. اگر هیچ‌کدام نتواند، `HttpMediaTypeNotSupportedException` و وضعیت ۴۱۵.
+هدر `Content-Type` می‌گوید بدنه چیست. Converterی که آن نوع را بخواند انتخاب می‌شود. اگر هیچ‌کدام نتواند، `HttpMediaTypeNotSupportedException` و وضعیت ۴۱۵ است. متد سفارش اجرا نمی‌شود. هدر `Accept` می‌گوید کلاینت چه می‌خواهد. Converterی که آن نوع را بنویسد انتخاب می‌شود. اگر هیچ‌کدام جور نباشد، `HttpMediaTypeNotAcceptableException` و وضعیت ۴۰۶ است. این دو مستقل‌اند. می‌شود JSON گرفت و در سناریوی خاص پاسخ دیگری داد. در API معمولی هر دو `application/json` هستند.
 
-**خروجی:** هدر `Accept` می‌گوید کلاینت چه می‌خواهد. Converterی که آن نوع را بنویسد انتخاب می‌شود. اگر هیچ‌کدام جور نباشد، `HttpMediaTypeNotAcceptableException` و وضعیت ۴۰۶.
+`consumes` و `produces` روی `@PostMapping` هم در انتخاب Handler فصل ۹ اثر دارند و هم در Converter. اگر Handler به‌خاطر produces حذف شود، ۴۰۶ ممکن است از خود Mapping بیاید، پیش از اجرای متد. موجودی هنوز ۱۰ است. مشتری XML خواسته و شما فقط JSON تولید کرده‌اید. این با JSON شکسته فرق دارد. JSON شکسته ۴۱۵ نیست. `HttpMessageNotReadableException` است و Advice می‌تواند آن را به چهارصد پایدار تبدیل کند. پیام خام Jackson را بی‌کم‌وکاست به کلاینت بیرونی ندهید. گاهی نام فیلد داخلی را لو می‌دهد.
 
-این دو مستقل‌اند. می‌توان JSON گرفت و در سناریوهای خاص پاسخ دیگری داد. در API معمولی هر دو `application/json` هستند.
+## ۱۴.۲ اولین Converter که بتواند، بدنه را یک‌بار می‌خواند
 
-```java
-@PostMapping(value = "/orders", consumes = "application/json", produces = "application/json")
-ResponseEntity<OrderResponse> create(@RequestBody CreateOrderRequest body) {
-    return ResponseEntity.ok(orders.create(body));
-}
-```
+Boot با Jackson روی Classpath، `MappingJackson2HttpMessageConverter` را ثبت می‌کند. فهرست را `RequestMappingHandlerAdapter` نگه می‌دارد. انتخاب، اولین Converterی است که نوع رسانه را قبول کند و نوع جاوا را هندل کند. ترتیب مهم است. اگر یک Converter خیلی کلی با `*/*` جلوتر از Jackson باشد، JSON شما را می‌دزدد و شیء سفارش یا خالی است یا از جنس دیگری. برای اضافه کردن، `extendMessageConverters` فهرست پیش‌فرض Boot را نگه می‌دارد. `configureMessageConverters` اگر فهرست را از نو بسازید، پیش‌فرض‌ها از جمله Jackson حذف می‌شوند مگر خودتان برگردانید. برای کار روزمره گسترش امن‌تر است. بعد از حذف تصادفی Jackson، `POST` ۴۲ حتی با JSON درست به متد نمی‌رسد.
 
-`consumes` و `produces` هم در انتخاب Handler (فصل ۹) اثر دارند و هم در Converter. اگر Handler به‌خاطر produces حذف شود، ممکن است ۴۰۶ از خود Mapping بیاید قبل از اینکه متد اجرا شود.
+مسیر خواندن این است. Content-Type به MediaType تبدیل می‌شود. اولین `canRead` برنده است. `ObjectReader` جکسون روی InputStream شیء جاوا می‌سازد. بعد `@Valid` و بعد متد. Stream یک‌بار مصرف است. Converter دوم شانسی برای خواندن مجدد ندارد. این همان دامی است که فصل ۱۳ دربارهٔ لاگ بدنه در Filter گفت. نوشتن خروجی آینه است. `canWrite` و سپس `write` روی OutputStream. بعد از نوشتن، پاسخ Commit شده و فصل ۱۲ گفت Status دیر است.
 
----
+اگر `Accept: */*` باشد، Boot معمولاً JSON را برای `@RestController` برمی‌گزیند، چون Converter پیش‌فرض و تولید متد این را ممکن می‌کند. اگر هم JSON و هم XML روی Classpath باشند، مثلاً با `jackson-dataformat-xml`، مذاکره واقعی می‌شود و ترتیب Converter تعیین‌کننده است. وابستگی XML را «برای یک تست» به Scope اصلی اضافه نکنید. رفتار تولید عوض می‌شود. فصل ۲ همان بیدار شدن Auto-Config از Classpath را گفت. پارامتر `?format=json` فقط وقتی اثر دارد که استراتژی مذاکره آن را فعال کرده باشید. پیش‌فرض را دست نزنید مگر کلاینت قدیمی واقعاً هدر نمی‌فرستد. `ResponseEntity` با Content-Type صریح نتیجهٔ مذاکره را محدود می‌کند. اگر هیچ Converterی آن نوع را ننویسد، باز خطا می‌گیرید.
 
-## ۱۴.۲ فهرست Converter
+## ۱۴.۳ یک ObjectMapper برای وب، و Entity را به آن نسپارید
 
-Boot با Jackson روی Classpath، `MappingJackson2HttpMessageConverter` را ثبت می‌کند. فهرست را `RequestMappingHandlerAdapter` نگه می‌دارد. انتخاب، اولین Converterی است که Media Type را قبول کند و بتواند نوع جاوا را هندل کند.
+نام فیلد، نادیده گرفتن null، و ماژول تاریخ در `Jackson2ObjectMapperBuilder` یا یک `@Bean` از نوع `ObjectMapper` اثر می‌گذارد. Boot اگر ObjectMapper شما را ببیند، همان را به Converter می‌دهد. شرط `@ConditionalOnMissingBean` در فصل ۱۶ است. دو ObjectMapper نسازید که یکی در Converter باشد و یکی را دستی در سرویس صدا بزنید. API و پیام داخلی دو قرارداد پیدا می‌کنند. تعداد فنجان در HTTP یک نام دارد و در صف نام دیگر.
 
-ترتیب مهم است. اگر یک Converter خیلی کلی (`*/*`) را جلوتر از Jackson بگذارید، JSON شما را می‌دزدد. اضافه کردن Converter:
+Entity را مستقیم به Converter وب نسپارید. چرخهٔ Lazy و پروکسی Hibernate در سریال‌سازی منفجر می‌شود. [java-persistence](../java-persistence/00-README.md) همان انفجار را دارد. پاسخ ۴۲ به‌جای DTO سفارش، خطای نشست یا حلقهٔ بی‌پایان فیلد می‌شود، بعد از آنکه موجودی واقعاً کم شده است. تبدیل خروجی دیرتر از اعتبار ورودی است. شکست سریال‌سازی دیگر چهارصد ورودی نیست.
 
-```java
-@Configuration
-public class WebConfig implements WebMvcConfigurer {
-    @Override
-    public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
-        // اضافه کنید؛ فهرست پیش‌فرض Boot را دور نریزید
-    }
-}
-```
+## ۱۴.۴ جمع‌بندی
 
-`configureMessageConverters` اگر فهرست را از نو بسازید، پیش‌فرض‌های Boot از جمله Jackson حذف می‌شوند مگر خودتان برگردانید. برای کار روزمره `extendMessageConverters` امن‌تر است.
+Converter مرز بایت و شیء است. ۴۱۵ مال ورودی است و ۴۰۶ مال خروجی. انتخاب از Content-Type و Accept می‌آید و ترتیب فهرست نتیجه را عوض می‌کند. بدنه یک‌بار از Stream خوانده می‌شود. ObjectMapper وب را با سریال‌سازی Entity یکی نکنید.
 
----
-
-## ۱۴.۳ مسیر خواندن `@RequestBody`
-
-```text
-Content-Type درخواست
-  → ContentNegotiation / MediaType
-  → اولین Converter با canRead(type, mediaType)
-  → ObjectReader جکسون روی InputStream
-  → شیء جاوا
-  → @Valid
-  → متد Controller
-```
-
-Stream بدنه یک‌بار مصرف است. Converter دوم شانسی برای خواندن مجدد ندارد. شکست پارس (ویرگول اضافی، نوع اشتباه) `HttpMessageNotReadableException` است و Advice می‌تواند آن را به ۴۰۰ پایدار تبدیل کند. پیام خام Jackson را بی کم و کاست به کلاینت بیرونی ندهید؛ گاهی نام فیلد داخلی را لو می‌دهد.
-
-نوشتن خروجی آینهٔ همین مسیر است: `canWrite`، سپس `write` روی OutputStream پاسخ. بعد از نوشتن، پاسخ Commit شده است.
-
----
-
-## ۱۴.۴ مذاکره وقتی Accept مبهم است
-
-اگر `Accept: */*` باشد، Boot معمولاً JSON را برای `@RestController` برمی‌گزیند چون Converter پیش‌فرض و تولید متد این را ممکن می‌کند. اگر هم JSON و هم XML روی Classpath باشند (`jackson-dataformat-xml`)، مذاکره واقعی می‌شود و ترتیب Converter تعیین‌کننده است. وابستگی XML را «برای یک تست» به Scope اصلی اضافه نکنید؛ رفتار تولید عوض می‌شود (فصل ۲).
-
-پارامتر `?format=json` فقط وقتی اثر دارد که استراتژی مذاکره آن را فعال کرده باشید. پیش‌فرض را دستکاری نکنید مگر کلاینت قدیمی واقعاً Header نمی‌فرستد.
-
-`ResponseEntity` با `Content-Type` صریح، نتیجهٔ مذاکره را محدود می‌کند. اگر آن نوع را هیچ Converterی ننویسد، باز هم خطا می‌گیرید.
-
----
-
-## ۱۴.۵ Jackson روی همان Converter
-
-نام فیلد، نادیده گرفتن null، و ماژول تاریخ در `Jackson2ObjectMapperBuilder` یا یک `@Bean` از نوع `ObjectMapper` / بیلدر سفارشی اثر می‌گذارد. Boot اگر ObjectMapper شما را ببیند، همان را به Converter می‌دهد (`@ConditionalOnMissingBean`، فصل ۱۶).
-
-دو ObjectMapper نسازید که یکی در Converter باشد و یکی را دستی در Service صدا بزنید؛ وگرنه API و پیام داخلی دو قرارداد دارند. برای Persistence، Entity را مستقیم به Converter وب نسپارید. چرخهٔ Lazy و پروکسی Hibernate در سریال‌سازی منفجر می‌شود ([java-persistence](../java-persistence/00-README.md)).
-
----
-
-## ۱۴.۶ چک‌لیست
-
-- [ ] ۴۱۵ را ورودی و ۴۰۶ را خروجی می‌دانم.
-- [ ] `extendMessageConverters` را به بازنویسی کامل فهرست ترجیح می‌دهم.
-- [ ] می‌دانم بدنه یک‌بار از Stream خوانده می‌شود.
-- [ ] ObjectMapper وب و سریال‌سازی Entity را قاطی نمی‌کنم.
-- [ ] وابستگی XML/CSV را بدون قصد مذاکره به Classpath اصلی اضافه نمی‌کنم.
-
----
-
-## ۱۴.۷ جمع‌بندی
-
-Converter مرز بایت و شیء است. انتخابش از Content-Type و Accept می‌آید و ترتیب Beanها نتیجه را عوض می‌کند. فصل بعد Scope را باز می‌کند: چرا Controller تک‌نمونه است و Bean درخواست‌محور چطور داخل آن تزریق می‌شود.
+فصل بعد Scope را باز می‌کند. چرا کنترلر تک‌نمونه است و Bean درخواست‌محور چطور داخل آن تزریق می‌شود، بی‌آنکه سفارش ۴۲ در فیلد مشترک بماند.
 
 ---
 

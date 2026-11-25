@@ -28,117 +28,53 @@
 
 # ۴. APIی Thread: ساخت، start، join، sleep و Daemon
 
-**هدف یادگیری:** چرخهٔ زندگی `java.lang.Thread` را درست به‌کار ببرید و دام‌های `run` در برابر `start` و `stop` را بشناسید.
+**هدف یادگیری:** نخ دوم را واقعاً شروع کنید، پایانش را درست منتظر بمانید، و قفل را با خواب اشتباه نگیرید.
 
 **پیش‌نیاز:** [فصل ۳](03-shared-mutable-state-races-and-critical-section.md)
 
-**خروجی پایان فصل:** یک Thread می‌سازید، با `join` منتظرش می‌مانید، تفاوت Daemon را می‌گویید، و دیگر `Thread.stop` را پیشنهاد نمی‌کنید.
+**خروجی پایان فصل:** برای کم کردن موجودی چای می‌گویید `start` با `run` چه فرقی دارد، `join` چه چیزی را قابل‌دیدن می‌کند، و چرا `sleep` داخل قفل خریدار دوم را بیدار نمی‌کند.
 
 ---
 
-## ۱. ساخت: Runnable بهتر از subclass است
+## ۱. کار را در Runnable بگذارید و با start زنده کنید
+
+موجودی هنوز ۱۰ است و فقط نخ درخواست مشتری ۴۲ زنده است. خریدار دوم تا وقتی نخ خودش `start` نشده، در مسابقه نیست. کار را در `Runnable` یا `Callable` بگذارید، نه با ارث‌بری از `Thread`، مگر خود شیء نخ را گسترش می‌دهید. بعداً همین کار بدون تغییر به Executor وصل می‌شود. آن پل در [فصل ۱۳](13-executorservice-submitting-tasks.md) است.
 
 ```java
-Runnable work = () -> doWork();
-Thread t = new Thread(work, "worker-1"); // نام در Dump طلاست
+Runnable work = () -> decrementTea();
+Thread t = new Thread(work, "buyer-2");
 t.start();
 ```
 
-ارث‌بری از `Thread` را فقط وقتی لازم است که خود Thread را گسترش دهید. کار را در `Runnable` / `Callable` بگذارید تا بعداً به Executor وصل شود — [فصل ۱۳](13-executorservice-submitting-tasks.md).
+نام `buyer-2` در Dump پیدا می‌شود. `Thread-0` زیر بار به هیچ درخواستی وصل نیست. `start` نخ جدید می‌سازد و `run` را روی همان نخ اجرا می‌کند. صدای مستقیم `t.run()` همان نخ جاری را داخل کار می‌برد و نخ دوم هرگز ساخته نمی‌شود. برنامه درست به نظر می‌رسد چون موجودی سریالی کم شده و مسابقه غیب است. این باگ آموزشی کلاسیک است. دو بار `start` روی همان نمونه `IllegalThreadStateException` می‌دهد. یک نخ را دوباره زنده نمی‌کنید. کار تازه، نخ تازه یا وظیفهٔ تازه در استخر می‌خواهد.
 
-## ۲. `start` در برابر `run`
+حالت‌ها را با همین زندگی بخوانید. `NEW` یعنی ساخته شده و هنوز شروع نشده و موجودی را لمس نکرده. `RUNNABLE` یعنی در حال اجرا یا آمادهٔ CPU، حتی اگر سیستم‌عامل هنوز برش نداده باشد. `BLOCKED` یعنی منتظر قفل درونی `synchronized` است. `WAITING` یعنی `wait`، `join`، یا `park` بدون مهلت. `TIMED_WAITING` یعنی `sleep` یا انتظار مهلت‌دار. `TERMINATED` یعنی `run` برگشته است. `ReentrantLock` معمولاً نخ را `WAITING` روی `park` نشان می‌دهد، نه `BLOCKED`. خواندن این فرق در Dump مال [فصل ۲۷](27-diagnostics-thread-dump-jfr-hot-locks.md) است.
 
-- `start()`: Thread جدید می‌سازد، سپس `run` روی **آن** Thread اجرا می‌شود.
-- `run()` مستقیم: همان Thread جاری `run` را صدا می‌زند؛ Thread دوم ساخته نمی‌شود.
+## ۲. join پایان را قابل‌دیدن می‌کند و sleep قفل را ول نمی‌کند
 
-باگ کلاسیک آموزشی: `t.run()` به‌جای `t.start()`. برنامه «درست» به نظر می‌رسد چون سریال اجرا شده.
+نخ ۴۲ نخ خریدار را شروع می‌کند و `join` می‌زند تا آن نخ به `TERMINATED` برسد. تا قبل از بازگشت `join`، نباید فرض کنید نوشتن موجودی را می‌بینید. `join` یک Happens-Before می‌سازد. نوشته‌های نخ تمام‌شده برای نخی که `join` را با موفقیت تمام کرده قابل‌مشاهده‌اند. قاعده در [فصل ۱۴](14-java-memory-model-and-happens-before.md) است. `join` با مهلت ممکن است برگردد در حالی که نخ هنوز زنده است. برگشت از `join(ms)` را با «کار تمام شد» یکی نگیرید. `isAlive` را وقتی مهلت دارید چک کنید.
 
-دو بار `start` روی همان نمونه: `IllegalThreadStateException`.
+`sleep` داخل `synchronized` یک ثانیه صبر می‌کند و قفل هنوز دست همان نخ می‌ماند. خریدار دوم در این مدت `BLOCKED` است و موجودی را نه می‌خواند و نه کم می‌کند. خواب، هماهنگی روی شرط نیست. فقط زمان می‌خرد و با `InterruptedException` قابل‌قطع است. برای «صبر کن تا چای موجود شود» از `wait`، `Condition`، یا `park` استفاده کنید، نه از خواب داخل قفل. آن قرارداد در فصل ۷ است.
 
-## ۳. حالت‌های `Thread.State`
+## ۳. Daemon را وسط کم کردن موجودی نکشید
 
-| State | معنی عملی |
-|-------|-----------|
-| `NEW` | ساخته شده، هنوز `start` نشده |
-| `RUNNABLE` | در حال اجرا یا آمادهٔ CPU (ممکن است منتظر OS باشد) |
-| `BLOCKED` | منتظر Intrinsic Lock (`synchronized`) |
-| `WAITING` | `Object.wait`، `join`، `LockSupport.park` بدون مهلت |
-| `TIMED_WAITING` | `sleep`، `wait(timeout)`، `join(timeout)`، park با مهلت |
-| `TERMINATED` | `run` برگشته یا از آن خارج شده |
+`setDaemon(true)` فقط قبل از `start` مجاز است. وقتی تنها نخ‌های Daemon مانده باشند، JVM خارج می‌شود. نخ کمکی مثل پاک‌کردن کش گاهی Daemon است. نخی که موجودی را به پایگاه می‌نویسد یا فایل رسید را می‌بندد نباید Daemon باشد. ممکن است وسط نوشتن، با خروج JVM، نیمه‌کاره قطع شود و عدد حافظه با دیسک یکی نماند.
 
-`ReentrantLock` معمولاً `WAITING` روی `park` نشان می‌دهد، نه `BLOCKED`. تفسیر Dump: [فصل ۲۷](27-diagnostics-thread-dump-jfr-hot-locks.md).
+نام نخ در تولید عملاً اجباری است. اولویت روی خیلی از سیستم‌ها اثر ضعیف و غیرقابل‌اتکا دارد. منطق «سفارش ۴۲ مهم‌تر است» را به `setPriority` نبندید. اگر استثنا از `run` بیرون بپرد، نخ می‌میرد و پیش‌فرض اغلب چاپ روی stderr است. در استخر باید هم Handler و هم `Future` را ببینید. مسیر استثنا در [exceptions — فصل ۱۵](../exceptions/15-exceptions-in-threads-async-completablefuture.md) است.
 
-## ۴. `join`
+`Thread.stop` و `suspend` و `resume` منسوخ و خطرناک‌اند. می‌توانند ناوردایی را وسط کار بشکنند و قفل را در حال ناسازگار رها کنند. لغو درست پرچم `volatile` یا interrupt است و در [فصل ۱۹](19-interruption-cancellation-and-timeouts.md) می‌آید. اگر خریدار دوم را با `stop` وسط `n = n - 1` بکشید، نه موجودی قابل‌اعتماد است و نه قفل.
 
-```java
-t.start();
-t.join(); // تا TERMINATED صبر کن
-```
+## ۴. آزمایش فکری
 
-`join` یک Happens-Before می‌سازد: نوشته‌های Thread تمام‌شده برای Threadی که `join` موفق کرده قابل مشاهده‌اند — [فصل ۱۴](14-java-memory-model-and-happens-before.md).
+دو نخ `t-a` و `t-b` هر کدام یک حرف چاپ می‌کنند، هر دو `start` می‌شوند، و `main` هر دو را `join` می‌کند و بعد `done` را چاپ می‌کند. ترتیب A و B تعریف نشده است. `done` فقط بعد از پایان هر دو می‌آید، چون `join` تمام شده است. اگر برنامه به این وابسته باشد که اول A موجودی را کم کند و بعد B، هنوز مدل همزمانی را نپذیرفته‌اید. ترتیب را قفل یا صف باید بسازد، نه شانس زمان‌بند.
 
-`join(ms)` ممکن است Timeout شود؛ Thread هنوز زنده باشد. برگشت از `join` را با `isAlive()` اشتباه نگیرید مگر timeout صفر/بی‌نهایت را فهمیده باشید.
+اگر به‌جای `start` هر دو را `run` کنید، هر دو کار روی `main` سریال اجرا می‌شوند، `join` روی نخی که هرگز شروع نشده معنی معمولش را ندارد، و مسابقهٔ فصل ۳ اصلاً به وجود نمی‌آید. سبز بودن این آزمایش، ایمنی موجودی در تولید را نشان نمی‌دهد.
 
-## ۵. `sleep` قفل را رها نمی‌کند
+## ۵. جمع‌بندی
 
-```java
-synchronized (lock) {
-    Thread.sleep(1000); // قفل هنوز دست شماست — دیگران BLOCKED می‌مانند
-}
-```
+کار کم کردن چای را در `Runnable` بگذارید و با `start` روی نخ نام‌دار اجرا کنید. `join` برای دیدن پایان است و نوشته‌ها را به نخ منتظر نشان می‌دهد. `sleep` قفل را نگه می‌دارد و خریدار دوم را معطل می‌کند. نخ خام برای دیدن این زندگی خوب است. برای سرویس، همان کار را به Executor بسپارید تا برای هر سفارش نخ نسازید.
 
-برای «صبر کن تا شرط برقرار شود» از `wait`/`Condition`/`park` استفاده کنید، نه `sleep` داخل قفل. `sleep` فقط زمان می‌خرد و Interruptپذیر است (`InterruptedException`).
-
-## ۶. Daemon
-
-```java
-t.setDaemon(true);
-t.start();
-```
-
-وقتی فقط Daemonها مانده باشند، JVM خارج می‌شود. Thread پس‌زمینهٔ کمکی (مثل Cache پاک‌کن) گاهی Daemon است. Thread کار اصلی، I/O مهم، یا نوشتن فایل را Daemon نکنید — ممکن است وسط نوشتن کشتهٔ منطقی شود.
-
-`setDaemon` فقط قبل از `start` مجاز است.
-
-## ۷. نام، اولویت، و UncaughtExceptionHandler
-
-- **نام:** در Production اجباریِ عملی است (`http-worker-3` نه `Thread-0`).
-- **Priority:** روی خیلی از سیستم‌ها اثر ضعیف/غیرقابل‌اتکا دارد؛ منطق برنامه را به آن وابسته نکنید.
-- **UncaughtExceptionHandler:** اگر Exception از `run` دربرود، Thread می‌میرد و به‌طور پیش‌فرض روی stderr چاپ می‌شود. در Pool باید Handler و `Future` را ببینید — [exceptions — فصل ۱۵](../exceptions/15-exceptions-in-threads-async-completablefuture.md).
-
-```java
-Thread.setDefaultUncaughtExceptionHandler((th, ex) ->
-    log.error("uncaught in {}", th.getName(), ex));
-```
-
-## ۸. APIهای ممنوع یا منسوخ برای لغو
-
-- `Thread.stop()` / `suspend()` / `resume()`: منسوخ و خطرناک؛ می‌توانند Invariant و قفل را وسط کار رها کنند.
-- لغو درست: پرچم `volatile` یا `interrupt` — [فصل ۱۹](19-interruption-cancellation-and-timeouts.md).
-
-## ۹. اولین برنامهٔ دو نخی
-
-```java
-public class TwoThreads {
-    public static void main(String[] args) throws InterruptedException {
-        Thread a = new Thread(() -> System.out.println("A"), "t-a");
-        Thread b = new Thread(() -> System.out.println("B"), "t-b");
-        a.start();
-        b.start();
-        a.join();
-        b.join();
-        System.out.println("done"); // ترتیب A/B تضمین نیست
-    }
-}
-```
-
-ترتیب چاپ A و B تعریف نشده است. اگر برنامه‌تان به ترتیب چاپ وابسته است، هنوز مدل همزمانی را نپذیرفته‌اید.
-
-## ۱۰. جمع‌بندی
-
-- کار را در `Runnable` بگذارید؛ با `start` اجرا کنید.
-- `join` برای همگام شدن با پایان است، `sleep` برای تأخیر — و sleep قفل را نگه می‌دارد.
-- Thread خام برای یادگیری خوب است؛ برای سرویس واقعی به Executor بروید.
+فصل بعد سه جور شکستن این عدد را جدا می‌کند: عمل مرکب اتمی نیست، نوشتن را نخ دیگر دیر می‌بیند، و ترتیب خط‌های سورس ترتیب دیده‌شدن نیست.
 
 ---
 

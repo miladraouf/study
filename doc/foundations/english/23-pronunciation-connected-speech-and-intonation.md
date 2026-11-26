@@ -26,247 +26,66 @@
  }
 </style>
 
-# ۲۳. تلفظ پیشرفته: Connected Speech (گفتار پیوسته)، Intonation (آهنگ جمله) و Stress (تکیه)
+# ۲۳. تلفظ: Connected Speech و Intonation
 
-Listening واقعی با تلفظ کلمه‌به‌کلمه فرق دارد. Native speakerها **Linking (اتصال)**، **Reduction (کاهش)**، **Weak Forms (شکل‌های ضعیف)** و **Thought Groups (گروه‌های فکری)** دارند. این فصل Connected Speech و Intonation را با اسکریپت تمرین پوشش می‌دهد.
+شنیدن واقعی با خواندن کلمه‌به‌کلمه از روی منو فرق دارد. وقتی گردشگر سریع می‌پرسد و همکار در Meeting لهجه و سرعت طبیعی دارد، صداها به هم می‌چسبند، ضعیف می‌شوند و آهنگ جمله معنی را عوض می‌کند. رضا باید هم بشنود چرا گفتار Native تار به نظر می‌رسد، هم پشت پیشخوان با Stress و Intonation درست سؤال بپرسد.
 
-**هدف یادگیری:** Linking و Assimilation را بشنوید و تقلید کنید؛ Weak Formهای `to`, `and`, `of` را تشخیص دهید؛ Thought Group و Pause درست بگذارید؛ Rising/Falling Intonation و Contrastive Stress را برای معنا به‌کار ببرید.
+**هدف یادگیری:** Linking و Weak Form را در گفتار پیوسته تشخیص دهید، Stress-timing را حس کنید، و Rising/Falling را برای سؤال‌های پیشخوان آگاهانه به کار ببرید.
 
-**پیش‌نیاز:** [فصل ۲ — Alphabet و تلفظ پایه](02-alphabet-sounds-and-pronunciation-basics.md)، [فصل ۱۹ — Speaking](19-speaking-fluency-and-conversation-skills.md).
+**پیش‌نیاز:** [فصل ۲ — Alphabet و تلفظ پایه](02-alphabet-sounds-and-pronunciation-basics.md)، [فصل ۱۹ — Speaking](19-speaking-fluency-and-conversation-skills.md)
 
-**خروجی پایان فصل:** ضبط ۲ دقیقه‌ای Shadowing؛ خواندن یک اسکریپت با Thought Group مشخص؛ ۵ جمله با Contrastive Stress درست.
-
-**قبلی:** [Idiom و Register](22-idioms-register-pragmatics-and-culture.md) | **بعدی:** [انگلیسی شغلی و آکادمیک](24-professional-academic-and-exam-english.md)
+**خروجی پایان فصل:** یک دیالوگ کوتاه پیشخوان را با Thought Group مشخص بلند می‌خوانید و ضبط می‌کنید؛ حداقل دو سؤال با Rising و Falling متفاوت اجرا می‌کنید.
 
 ---
 
-## فهرست
+تلفظ پیشرفته اینجا نمایش لهجه نیست؛ شنیدن و تولید مسیر واقعی گفتار است. از لحظه‌ای شروع می‌کنیم که منوی چاپی با صدای مشتری یکی به نظر نمی‌رسد، و به سؤال‌هایی می‌رسیم که آهنگ‌شان معنی را عوض می‌کند.
 
-1. [Linking (اتصال صداها)](#۲۳۱-linking-اتصال-صداها)
-2. [Assimilation (تطبیق صدا)](#۲۳۲-assimilation-تطبیق-صدا)
-3. [Reduction و Weak Forms](#۲۳۳-reduction-و-weak-forms)
-4. [Thought Groups و Pause](#۲۳۴-thought-groups-و-pause)
-5. [Intonation: Rising و Falling](#۲۳۵-intonation-rising-و-falling)
-6. [Contrastive Stress (تکیهٔ مقابله‌ای)](#۲۳۶-contrastive-stress-تکیهٔ-مقابله‌ای)
-7. [اسکریپت‌های تمرین](#۲۳۷-اسکریپت‌های-تمرین)
-8. [اشتباهات رایج](#۲۳۸-اشتباهات-رایج)
-9. [تمرین‌ها و جمع‌بندی](#۲۳۹-تمرین‌ها-و-جمع‌بندی)
+## چرا گفتار Native تار شنیده می‌شود
 
----
+`Connected Speech (گفتار پیوسته)` توضیح می‌دهد چرا جملهٔ روی کاغذ با آنچه می‌شنوید یکی نیست. `Linking (اتصال)` وقتی رخ می‌دهد که صدای پایانی یک کلمه به ابتدای بعدی می‌چسبد: `an iced tea` اغلب مثل یک جریان شنیده می‌شود نه سه جزیرهٔ جدا. گوش آموزش‌ندیده مرز واژه‌ها را گم می‌کند و فکر می‌کند «کلمهٔ جدید» شنیده است.
 
-## اهداف یادگیری
+`Reduction (کاهش)` و `Weak Forms (شکل ضعیف)` روی کلمه‌های دستوری فشار می‌آورند: `to`، `and`، `of`، `can` در گفتار سریع کوتاه و مرکزی می‌شوند، در حالی که کلمه‌های محتوایی مثل `mint`، `order`، `ready` قوی می‌مانند. رضا وقتی مشتری می‌گوید چیزی شبیه «Wanna try the one with honey?» نباید منتظر تلفظ کتابی `Do you want to` بماند؛ گوش را برای شکل ضعیف آموزش می‌دهد. ایدهٔ کلیدی این است: جریان طبیعی اولویت دارد بر تلفظ ایزولهٔ هر واژه.
 
-پس از این فصل می‌توانید:
+برای Listening، دانستن Connected Speech مثل دانستن اینکه منو گاهی دست‌نویس است می‌ماند: ظاهر با نسخهٔ چاپی یکی نیست، ولی معنی همان است. رضا وقتی Meeting را دوباره پخش می‌کند، دیگر وحشت نمی‌کند که «نصف کلمات را نشنیدم»؛ می‌گردد دنبال کلمه‌های قوی و Weak Formها را حدس می‌زند.
 
-- Consonant-to-vowel و vowel-to-vowel Linking را در تلفظ خود اعمال کنید؛
-- Assimilation در `don't you → donchu` را بشنوید؛
-- Weak Forms را در جملهٔ سریع تشخیص دهید؛
-- جمله را به Thought Group تقسیم و با Intonation مناسب بخوانید؛
-- با Stress روی کلمهٔ کلیدی، Contrast را نشان دهید.
+## Stress-timing و ریتم جمله
 
----
+انگلیسی از نظر ریتم به `Stress-timing (زمان‌بندی تکیه)` نزدیک‌تر است تا به شمارش یکنواخت هجاها. یعنی فاصلهٔ زمانی بین هجاهای قوی نسبتاً منظم حس می‌شود و هجاهای ضعیف فشرده می‌شوند. اگر رضا هر کلمه را با شدت برابر بگوید، گفتارش کند و غیرطبیعی به گوش Native می‌رسد — حتی اگر تک‌تک صداها درست باشند.
 
-## ۲۳.۱ Linking (اتصال صداها)
+تمرین مفید این است که جملهٔ منو را اول با تکیه روی محتوا علامت بزنید: `Would you LIKE some MORE hot WATER?` سپس Weak Formها را نرم‌تر بگویید. در Meeting، همین ریتم کمک می‌کند ایده‌های کلیدی — عدد فروش، زمان restock — از میان جزئیات بیرون بزنند. بدون Stress درست، همکار باید دوباره بپرسد «کدام عدد؟» و زمان جلسه می‌سوزد.
 
-وقتی کلمات پشت سر هم می‌آیند، آخر کلمهٔ اول به اول کلمهٔ بعد **می‌چسبد** — گوش شما یک «کلمه» می‌شنود.
+## Thought Group؛ نفس و معنی
 
-### Consonant → Vowel
+`Thought Group (گروه فکری)` واحد نفس و معنی است. رضا پشت پیشخوان نمی‌گوید همه چیز در یک نفس بدون وقفه؛ می‌گوید: `For takeaway // would you like sugar // or honey?` مکث کوتاه بین گروه‌ها به شنونده زمان پردازش می‌دهد و به گوینده زمان فکر.
 
-```text
-pick‿it‿up     /pɪk‿ɪt‿ʌp/
-an‿apple       /ən‿æpl/
-turn‿off       /tɜːrn‿ɒf/
-```
+مکث غلط وسط عبارت معنادار — مثلاً جدا کردن `hot` از `water` بدون دلیل — شنونده را گیج می‌کند. در ارائه یا گزارش کوتاه جلسه، Thought Group درست همان کاری را می‌کند که نقطه و ویرگول در Writing می‌کنند. قبل از ضبط تمرین، روی متن دو خط اریب بگذارید تا نفس را از قبل طراحی کرده باشید.
 
-### Vowel → Vowel (insertion /w/ or /j/)
+در تماس تصویری تیم، Thought Group نامنظم باعث می‌شود دیگران وسط حرف بپرند چون فکر می‌کنند نوبت تمام شده. مکث کوتاهِ معنادار نوبت را نگه می‌دارد؛ مکث بلندِ بی‌برنامه آن را واگذار می‌کند. این همان جایی است که تلفظ به Turn-taking فصل ۱۹ وصل می‌شود.
 
-```text
-go‿on          /ɡoʊ‿wɒn/
-see‿it         /siː‿jɪt/
-```
+## Rising و Falling پشت پیشخوان
 
-### Same consonant cluster
+`Intonation (آهنگ جمله)` لایهٔ دیگری از معنی است، مخصوصاً در سؤال. سؤال Yes/No پشت پیشخوان اغلب با Rising تمام می‌شود: `Would you like it for here?↗` یعنی هنوز انتخاب باز است. سؤال با کلمهٔ پرسشی معمولاً Falling دارد: `What kind of tea would you like?↘` چون چارچوب مشخص است و فقط جزئیات می‌خواهید.
 
-```text
-big‿game       → often one long /ɡ/
-```
+اگر رضا همهٔ سؤال‌ها را Rising بگوید، ممکن است نامطمئن یا ناتمام به نظر برسد. اگر همه را Falling بگوید، ممکن است خشک یا بازجویی‌وار شنیده شود. `Contrastive Stress` هم معنی را جابه‌جا می‌کند: `I asked for GREEN tea, not black` تأکید را روی تضاد می‌گذارد — مفید وقتی سفارش اشتباه آمده و باید مؤدب اما روشن اصلاح کنید.
 
-**تمرین:** جمله را آهسته بدون Link بنویسید؛ سپس با `/` بین گروه‌ها بخوانید: `I picked / it up / yesterday.`
+## تمرین گوش و دهان در یک حلقه
+
+مسیر تمرین ترکیبی از گوش و دهان است. یک کلیپ کوتاه سفارش کافه یا Small Talk را چند بار بدون متن گوش دهید و Weak Formها را علامت بزنید. بعد با Shadowing همزمان تکرار کنید. بعد همان دیالوگ پیشخوان را خودتان با Rising/Falling مشخص ضبط کنید و با نسخهٔ اول مقایسه کنید.
+
+دام رایج این است که فقط فونتیک تک‌واژه تمرین کنید و Connected Speech را نشنویسید. دام دیگر تقلید اغراق‌آمیز لهجه بدون کنترل Stress است. وقتی Linking را بشنوید، Stress را حس کنید و Intonation را برای سؤال پشت پیشخوان انتخاب کنید، گفتار دیگر تار یا کتابی نیست — برای مشتری و برای تیم، قابل‌اتکا و طبیعی می‌شود.
+
+## مینی‌اسکریپت پیشخوان
+
+این سه خط را با Thought Group و آهنگ علامت‌دار تمرین کنید، بعد بدون علامت دوباره بگویید:
+
+`Hi // what can I get for you today?↘`
+
+`Would you like that for here or to go?↗`
+
+`I asked for the MINT blend // not the ginger one.↘`
+
+تفاوت Rising و Falling و Contrastive Stress را در گوش خودتان بشنوید. اگر هر سه خط یکسان صدا بدهند، هنوز Intonation را انتخاب نکرده‌اید — فقط کلمات را خوانده‌اید. هدف این فصل همین انتخاب آگاهانه در لحظهٔ واقعی پیشخوان است.
 
 ---
 
-## ۲۳.۲ Assimilation (تطبیق صدا)
-
-**Assimilation** = یک صدا تحت تأثیر همسایه تغییر می‌کند.
-
-| نوشته | گفتار سریع (تقریبی) |
-|-------|---------------------|
-| don't you | donchu /ˈdoʊntʃu/ |
-| did you | didju |
-| would you | wouldja |
-| want to | wanna |
-| going to | gonna |
-| got to | gotta |
-
-> `wanna`, `gonna` در **Formal Speech/Writing** استفاده نکنید — فقط برای **Listening comprehension** و Casual production.
-
-**Elision (حذف صدا):** `next day` → `/neks deɪ/` (t حذف)
-
----
-
-## ۲۳.۳ Reduction و Weak Forms
-
-**Function Words** (to, and, for, of, can, …) در جملهٔ سریع **ضعیف** تلفظ می‌شوند.
-
-| Strong | Weak (تقریبی) | نمونه |
-|--------|---------------|-------|
-| to /tuː/ | /tə/ | `I want to go` → `wanna go` |
-| and /ænd/ | /ən/ | `bread and butter` |
-| of /ɒv/ | /əv/ | `cup of tea` |
-| for /fɔːr/ | /fər/ | `for a minute` |
-| can /kæn/ | /kən/ | `I can do it` |
-| at /æt/ | /ət/ | `at the office` |
-
-**Schwa /ə/** قلب Weak Form است — در [فصل ۲](02-alphabet-sounds-and-pronunciation-basics.md) مرور کنید.
-
-**Contrast:** برای تأکید، Strong Form برمی‌گردد:
-
-```text
-I can DO it. (not someone else)
-I CAN do it. (emphasis on ability — strong can)
-```
-
----
-
-## ۲۳.۴ Thought Groups و Pause
-
-**Thought Group (گروه فکری)** = بخشی از جمله که یک «تکه معنا» دارد؛ بین گروه‌ها **Pause کوتاه** یا **Pitch change**.
-
-```text
-According to the report / the sales team / exceeded their target / in Q3.
-```
-
-**قواعد عملی:**
-
-- Pause بعد از Phrase طولانی Intro: `In my opinion, / …`
-- Comma = Pause احتمالی در Reading Aloud
-- Pause اشتباه معنا را عوض می‌کند:
-
-```text
-They decided / to cancel the project.   ✓
-They decided to / cancel the project.   ✗ (عجیب)
-```
-
----
-
-## ۲۳.۵ Intonation: Rising و Falling
-
-**Intonation (آهنگ)** = بالا و پایین رفتن Pitch. General American الگوی رایج:
-
-| نوع جمله | Intonation | نمونه |
-|----------|------------|-------|
-| Statement | Falling ↘ | `I'll send it today.` |
-| Yes/No question | Rising ↗ | `Will you be there?` |
-| Wh-question | Falling ↘ | `Where is the file?` |
-| List (تا آخر) | Rise-Rise-Fall | `We need pens, paper, / and folders.` |
-| Uncertainty / continuing | Rising | `If you agree, / we could…` |
-
-**Tag Question:**
-
-```text
-You're coming, ↗ aren't you?   (real question)
-You're coming, ↘ aren't you?   (expect yes)
-```
-
----
-
-## ۲۳.۶ Contrastive Stress (تکیهٔ مقابله‌ای)
-
-**Contrastive Stress** روی کلمه‌ای است که با انتظار شنونده **فرق** دارد.
-
-```text
-A: Did YOU finish the report?
-B: No, SARAH finished it.        (stress on SARAH)
-
-A: Did she finish the REPORT?
-B: No, she finished the PRESENTATION.
-```
-
-**قاعده:** Content Word (اسم، فعل اصلی، صفت، قید) معمولاً Stress می‌گیرد؛ Function Word ضعیف — **مگر** Contrast.
-
----
-
-## ۲۳.۷ اسکریپت‌های تمرین
-
-### Script A — Daily stand-up (Neutral)
-
-```text
-Good morning everyone. / I'll keep this brief.
-Yesterday / I finished the client proposal / and sent it for review.
-Today / I'm working on the budget slides.
-If anyone has questions / let me know after the call.
-```
-
-**تمرین:** ۳ بار — ۱) آهسته با Pause؛ ۲) طبیعی با Linking؛ ۳) Shadowing از ضبط خودتان.
-
-### Script B — Polite request (Formal-Neutral)
-
-```text
-Hi Maria, / I hope you're well.
-Would it be possible / to move our meeting / to three p.m.?
-I have a conflict / at two / and I'd really appreciate / the extra hour.
-Thanks in advance.
-```
-
-### Script C — Contrast drill
-
-```text
-I ordered tea, not coffee.
-She said Monday, not Tuesday.
-We need two copies, not twenty.
-```
-
-هر جمله را با Stress روی کلمهٔ Contrast ضبط کنید.
-
----
-
-## ۲۳.۸ اشتباهات رایج
-
-| اشتباه | اثر | اصلاح |
-|--------|-----|-------|
-| هر syllable یکسان قوی | رباتیک | Weak Form + Thought Group |
-| Flat Intonation | سؤال/تأکید گم می‌شود | ↘ statement، ↗ yes/no |
-| Pause تصادفی | معنا می‌شکند | Pause روی مرز گروه |
-| فقط Slow speech تمرین | Listening سریع سخت می‌ماند | Shadowing + gradual speed |
-| `gonna` در Presentation | Register پایین | `going to` در Formal |
-
----
-
-## ۲۳.۹ تمرین‌ها و جمع‌بندی
-
-### تمرین ۱ — Listening
-
-این جمله را با Weak Form بنویسید (IPA لازم نیست): `I want to go to the office and meet him.`
-
-### تمرین ۲ — Thought Groups
-
-Script A را با `/` علامت‌گذاری کنید؛ یک‌بار ضبط کنید.
-
-### تمرین ۳ — Contrast
-
-برای `I didn't say he stole the money.` — با Stress روی کلمات مختلف، ۵ معنای مختلف بسازید (کلاسیک Intonation drill).
-
-### چک‌لیست هفتگی تلفظ
-
-- [ ] ۱۵ دقیقه Shadowing (فصل ۲۵)
-- [ ] ۵ جمله Linking
-- [ ] ۱ اسکریپت با Thought Group
-- [ ] ۱ ضبط و Compare با Native (podcast)
-
----
-
-## جمع‌بندی
-
-Connected Speech دلیل اصلی «فهمیدم در کلاس، نفهمیدم در فیلم» است. Linking، Reduction و Weak Form را عمداً تمرین کنید؛ Thought Group و Intonation معنا را منتقل می‌کنند؛ Contrastive Stress برای Correction و Emphasis حیاتی است. تلفظ مهارت **حسی-حرکتی** است — کوتاه، مکرر، با ضبط.
-
-**مسیر بعدی:** [فصل ۲۴](24-professional-academic-and-exam-english.md) — English شغلی، آکادمیک و چارچوب Exam.
+**قبلی:** [۲۲ — Idiom، Register و Culture](22-idioms-register-pragmatics-and-culture.md) | **بعدی:** [۲۴ — انگلیسی شغلی، آکادمیک و آزمون](24-professional-academic-and-exam-english.md)

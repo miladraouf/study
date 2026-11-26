@@ -28,224 +28,64 @@
 
 # ۱۲. Present Perfect و تجربه
 
-`Present Perfect (حال کامل)` پلی است بین گذشته و حال: عملی در گذشته رخ داده، اما اثر، تجربه یا ارتباط با «الان» هنوز مهم است. این فصل `Present Perfect Simple` و `Present Perfect Continuous`، نشانگرهای زمانی (`for`، `since`، `already`، `yet`، `just`، `ever`، `never`) و تضاد با `Past Simple (گذشتهٔ ساده)` را پوشش می‌دهد.
+**هدف یادگیری:** تجربه تا «الان» را با Present Perfect بگویید و آن را از Past Simple با زمان تمام‌شده جدا کنید؛ از `for`/`since` و `ever`/`never` درست استفاده کنید.
 
-**پیش‌نیاز:** [فصل ۱۱ — موقعیت‌های روزمره و Functional English](11-everyday-situations-and-functional-english.md)، [فصل ۷ — زمان‌های گذشته](07-past-tenses-and-storytelling.md)، [فصل ۵ — زمان‌های حال](05-verb-be-have-and-present-tenses.md)
+**پیش‌نیاز:** [فصل ۱۱ — موقعیت‌های روزمره و انگلیسی کاربردی](11-everyday-situations-and-functional-english.md)
 
-**خروجی پایان فصل:** دربارهٔ تجربهٔ زندگی، نتایج اخیر و مدت زمان تا «الان» صحبت می‌کنید؛ می‌دانید چه‌وقت `Past Simple` و چه‌وقت `Present Perfect` بگویید؛ و در دیالوگ‌های واقعی از `for/since` و `ever/never` درست استفاده می‌کنید.
-
----
-
-**قبلی:** [۱۱ — موقعیت‌های روزمره](11-everyday-situations-and-functional-english.md) | **بعدی:** [۱۳ — Conditional و فرض](13-conditionals-and-hypotheticals.md)
-
-## فهرست
-
-1. مدل ذهنی: Finished Time در برابر Experience/Result
-2. Present Perfect Simple — ساخت و کاربرد
-3. Present Perfect Continuous — تاکید بر مدت و فعالیت
-4. for / since / already / yet / just / ever / never
-5. تضاد Past Simple و Present Perfect
-6. دیالوگ‌های تجربهٔ زندگی
-7. اشتباهات رایج
-8. تمرین‌ها
-9. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- ساخت `have/has + past participle` را برای فعل‌های منظم و نامنظم بسازید؛
-- تفاوت «زمان تمام‌شده» و «ارتباط با حال» را تشخیص دهید؛
-- با `for` (مدت) و `since` (نقطهٔ شروع) جمله بسازید؛
-- سؤال‌های تجربه با `Have you ever…?` بپرسید و جواب دهید؛
-- بین `I've lived here for 5 years` (Simple) و `I've been living here for 5 years` (Continuous) تمایز بگذارید.
+**خروجی پایان فصل:** در کانتر و در جلسهٔ آنلاین بین `Have you ever…?` و `What did you do yesterday?` انتخاب آگاهانه می‌کنید و چند جملهٔ درست دربارهٔ تجربه و نتیجهٔ اخیر می‌سازید.
 
 ---
 
-## ۱. مدل ذهنی: Finished Time در برابر Experience/Result
+جلسهٔ آنلاین شروع شده و هم‌تیمی لندنی می‌پرسد: `Have you ever served tourists from Brazil?` رضا می‌خواهد بگوید بله — تجربه در زندگی کاری‌اش هست — اما جزئیات دیروز را هم دارد. اگر فقط Past Simple بگوید (`I served Brazilians yesterday`)، شنونده فقط یک روز را می‌شنود؛ اگر Present Perfect بگوید (`I've served Brazilian tourists`) بدون زمان بسته، شنونده «تا الان در تجربه‌ات بوده» را می‌فهمد.
 
-سه سؤال کلیدی قبل از انتخاب زمان:
+**Present Perfect** (حال کامل) پل گذشته و حال است: کار در گذشته رخ داده، اما پنجرهٔ معنا هنوز به «الان» باز است — تجربه، نتیجه، یا مدت تا اکنون. بسیاری فارسی‌زبانان هر دو را با یک گذشتهٔ فارسی می‌پوشانند و در انگلیسی یکی را حذف می‌کنند؛ این فصل همان نقطهٔ لغزش را هدف می‌گیرد.
 
-| سؤال | اگر جواب «بله» | زمان مناسب |
-|------|----------------|------------|
-| زمان مشخص و تمام‌شده داریم؟ (`yesterday`، `in 2019`، `last week`) | بله | `Past Simple` |
-| تجربه تا الان مهم است، بدون زمان دقیق؟ | بله | `Present Perfect` |
-| نتیجهٔ اخیر در حال دیده شدن است؟ | بله | `Present Perfect` |
+## ساخت و مدل ذهنی: پنجره باز در برابر تقویم بسته
 
-**Finished Time (زمان تمام‌شده):** دیروز، سال گذشته، ساعت ۳ — تقویم بسته شده.
+ساخت پایه: `have/has + Past Participle` (اسم مفعول). منظم‌ها اغلب با `-ed` (`served`، `asked`، `worked`)؛ نامنظم‌ها جدا حفظ می‌شوند: `see → seen`، `go → gone`، `be → been`، `have → had`، `write → written`، `break → broken`، `eat → eaten`.
 
-**Open Time / Connection to Now (ارتباط با حال):** تا الان، اخیراً، در زندگی‌ام — پنجره هنوز باز است.
+قبل از انتخاب زمان از خود بپرسید: آیا زمان در ذهن گوینده تمام و مشخص است؟
 
----
+`yesterday`، `last night`، `in 2019`، `at three o'clock`، `when I was a student` معمولاً Past Simple می‌خواهند. آیا مهم است که تا الان رخ داده یا اثرش مانده، بدون قفل کردن روز؟ آن‌وقت Present Perfect.
 
-## ۲. Present Perfect Simple — ساخت و کاربرد
+شنونده انگلیسی‌زبان — به‌ویژه در گونه‌های نزدیک به British — به این تفاوت حساس است. سؤال تجربه با `Have you ever…?` در را به زندگی باز می‌کند؛ `Did you… yesterday?` در را روی یک روز می‌بندد. پاسخ کوتاه هم الگوی خود را دارد: `Yes, I have.` / `No, I haven't.` بعد اگر خواستید جزئیات زمانی بدهید، به Past Simple سوییچ کنید.
 
-**ساخت:** `Subject + have/has + past participle (V3)`
+این سوییچ دو مرحله‌ای دقیقاً همان مسیر طبیعی مکالمه است و جایی است که زبان‌آموز عجله می‌کند و همه را Perfect یا همه را Simple می‌کند. در کانتر هم همین منطق کار می‌کند: تجربهٔ «آمده‌اید؟» با Perfect؛ «هفتهٔ پیش چه نوشیدید؟» با Simple.
 
-| فاعل | مثبت | منفی | سؤال |
-|------|------|------|------|
-| I / You / We / They | have worked | haven't worked | Have you worked? |
-| He / She / It | has worked | hasn't worked | Has she worked? |
-
-**کاربردهای اصلی:**
-
-1. **Experience (تجربه):** `I have visited Japan twice.`
-2. **Recent result (نتیجهٔ اخیر):** `She has lost her keys.` (الان کلید ندارد)
-3. **Unfinished time (بازهٔ ناتمام):** `We have had three meetings this week.`
-4. **News (خبر تازه):** `The president has resigned.`
-
-**نکته:** با `Past Simple` می‌گوییم *چه زمانی*؛ با `Present Perfect` می‌گوییم *تا الان چه اتفاقی افتاده*.
-
----
-
-## ۳. Present Perfect Continuous — تاکید بر مدت و فعالیت
-
-**ساخت:** `have/has + been + V-ing`
-
-- `I have been studying English for two years.`
-- `It has been raining all morning.`
-
-**تفاوت Simple و Continuous در Perfect:**
-
-| Simple | Continuous |
-|--------|------------|
-| تعداد/نتیجه: `I've read three books.` | مدت/فعالیت: `I've been reading all day.` |
-| `How many…?` | `How long…?` |
-
-گاهی هر دو قابل قبول‌اند؛ Continuous بر **مدت** و **تداوم** تاکید دارد.
-
----
-
-## ۴. for / since / already / yet / just / ever / never
-
-| نشانگر | معنی | مثال |
-|--------|------|------|
-| **for** | مدت (۲ ساعت، ۵ سال) | `for ten minutes` |
-| **since** | نقطهٔ شروع | `since 2020`، `since Monday` |
-| **already** | زودتر از انتظار (مثبت) | `I've already finished.` |
-| **yet** | تا الان نه (منفی/سؤال) | `I haven't finished yet.` |
-| **just** | همین الان | `She has just arrived.` |
-| **ever** | تا به حال (سؤال) | `Have you ever tried sushi?` |
-| **never** | هرگز | `I've never been to Paris.` |
-
-**ترتیب کلمه:** `already` و `just` معمولاً بعد از `have/has` می‌آیند؛ `yet` در انتهای جمله.
-
-```
-Have you ever been to London?
-— Yes, I have. / No, I haven't.
-— Yes, once, in 2019.  ← Past Simple برای جزئیات زمان
+```text
+Have you ever tried our cardamom tea?
+Yes, I have. I tried it yesterday for the first time.
 ```
 
----
+همین دو خط، کل مدل ذهنی فصل را فشرده می‌کند: اول تجربه تا الان، بعد مختصات زمانی تمام‌شده. اگر ترتیب را برعکس کنید و با `yesterday` شروع کنید، دیگر جایی برای Perfect تجربه باقی نمی‌ماند مگر خبر جداگانه‌ای بسازید.
 
-## ۵. تضاد Past Simple و Present Perfect
+## نشانگرها: ever، never، just، already، yet، for، since
 
-| موقعیت | Past Simple | Present Perfect |
-|--------|-------------|-----------------|
-| زمان مشخص | `I saw him yesterday.` | ✗ `I have seen him yesterday.` |
-| تجربه کلی | — | `I have seen that movie.` |
-| خبر + جزئیات | `A famous singer died. She was 90.` | `A famous singer has died.` |
-| سوال تجربه | — | `Have you ever ridden a horse?` |
+سؤال تجربه کلاسیک با `ever` است: `Have you ever broken a teapot?` پاسخ منفی رایج: `No, I haven't.` / `I've never broken one.` `just` تازگی را می‌رساند (`I've just cleaned the counter`)، `already` انجام‌شده زودتر از انتظار (`I've already sent the weekend numbers`)، `yet` بیشتر در منفی و سؤال (`Have you prepared the slides yet?` / `Not yet.` / `We haven't fixed the card machine yet.`). جایگاه‌ها را در اجرا حس کنید: `already` معمولاً میان فعل کمکی و participle یا در پایان می‌نشیند؛ `yet` غالباً آخر جملهٔ منفی/سؤالی است.
 
-**قانون طلایی:** اگر `yesterday`، `last…`، `… ago`، `in 2015` دارید → `Past Simple`.
+برای مدت تا الان، `for` بازه می‌دهد (`for three years`، `for ten minutes`) و `since` نقطهٔ شروع (`since 2021`، `since Monday`، `since I started this job`). رضا می‌تواند بگوید `I've worked here for two years` — هنوز اینجاست. اگر بگوید `I worked here for two years` شنونده اغلب می‌فهمد آن دوره تمام شده و شاید جای دیگری کار می‌کند.
 
-**استثناء رایج:** در آمریکن انگلیسی گاهی `Did you ever…?` هم شنیده می‌شود؛ در آزمون و British استاندارد `Have you ever…?` ترجیح دارد.
+**Present Perfect Continuous** (`have/has been + -ing`) روی جریان و مدت تأکید می‌کند: `I've been waiting for the supplier all morning` — اثر خستگی/انتظار هنوز حس می‌شود؛ `I've been living near the café since March` بر ادامهٔ وضعیت تأکید دارد. قاطی `for` و `since` یکی از خطاهای پایدار است: `since two years` نادرست است؛ یا `for two years` یا `since 2024`.
 
----
-
-## ۶. دیالوگ‌های تجربهٔ زندگی
-
-### دیالوگ ۱ — آشنایی در سفر
-
-```
-A: Have you ever been to Istanbul?
-B: Yes, I have. I went there last summer.
-A: How long did you stay?
-B: For a week. I've always wanted to see the Bosphorus.
-A: Me too. I haven't been there yet, but I'm planning to go next year.
+```text
+I've already sent the weekend numbers.
+We haven't fixed the card machine yet.
+I've been living near the café since March.
 ```
 
-### دیالوگ ۲ — شغل و مهارت
+## تضاد زنده در کانتر و جلسه — و جایی که می‌لغزید
 
-```
-A: How long have you worked in IT?
-B: I've worked here for six years — since 2020.
-A: Have you ever managed a team?
-B: Not yet, but I've been training new staff for two years.
-```
+مسیر طبیعی مکالمه اغلب این است: اول Perfect برای تجربه یا خبر مرتبط با حال، بعد Simple برای جزئیات زمانی. `Have you met the new intern?` — `Yes. I met her on Monday.` در کانتر: `Have you been here before?` — `Yes. We came last week and ordered the mint tea.` در جلسه: `Have you finished the inventory?` — `Yes. I finished it before the call.`
 
-### دیالوگ ۳ — نتیجهٔ اخیر
+شنونده از جملهٔ اول وضعیت/تجربه را می‌گیرد؛ از جملهٔ دوم مختصات تقویم را. اگر رضا فقط بگوید `I finished it` بدون Perfect قبلی، خبر «آماده بودن مرتبط با الان» ضعیف‌تر منتقل می‌شود؛ اگر بگوید `I've finished it yesterday` قرارداد زمانی می‌شکند.
 
-```
-A: You look tired.
-B: I know. I've been working on a report all night, and I still haven't finished it.
-A: Have you had lunch?
-B: No, not yet. I'll eat after I send the file.
+دام‌ها آشنایند و باید آگاهانه شکار شوند: چسباندن `yesterday` به Perfect (`I've seen him yesterday` ✗ → `I saw him yesterday` یا `I've seen him` بدون دیروز)، فراموش کردن participle درست (`Have you ate?` ✗ → `eaten`)، و استفاده از Continuous وقتی نتیجهٔ کامل مد نظر است (`I've been finishing the report` وقتی فایل آماده و بسته است → معمولاً `I've finished the report`). دام دیگر ترجمهٔ تحت‌اللفظی «تا حالا» در هر جمله‌ای است؛ هر «تا حالا» فارسی الزاماً Present Perfect انگلیسی نیست اگر زمان دقیق هم بدهید.
+
+```text
+A: Have you ever joined a supplier call in English?
+B: Yes, I have. I joined one last Thursday and took notes.
 ```
 
-**الگوی مکالمه:** Perfect برای کلی → Past Simple برای جزئیات زمان و داستان.
+با این فصل، رضا می‌تواند هم خاطرهٔ دیروز را بگوید هم کارنامهٔ تجربه تا امروز را — در کانتر برای گردشگر و در جلسه برای تیم بین‌المللی. خروجی شما چند جفت جمله است: یک `Have you ever…?` با جواب، و یک سوییچ به Past Simple با زمان مشخص. فصل بعد وارد Conditional می‌شود: اگر گردشگر برگردد، اگر ترمینال از کار بیفتد، چه می‌گویید.
 
----
-
-## ۷. اشتباهات رایج
-
-| اشتباه | درست | دلیل |
-|--------|------|------|
-| `I have seen him yesterday.` | `I saw him yesterday.` | yesterday = finished time |
-| `I live here since 2019.` | `I have lived here since 2019.` | since → Perfect |
-| `I am here for two hours.` | `I have been here for two hours.` | مدت تا الان |
-| `Did you ever go to Rome?` (British exam) | `Have you ever been to Rome?` | تجربه تا الان |
-| `I have been to Paris in 2018.` | `I went to Paris in 2018.` | سال مشخص |
-
----
-
-## ۸. تمرین‌ها
-
-### لایه ۱ — Recognition (تشخیص)
-
-کدام زمان مناسب‌تر است؟
-
-1. I \_\_\_\_ (finish) my homework. (just — همین الان)
-2. She \_\_\_\_ (visit) Rome in 2022.
-3. How long \_\_\_\_ you \_\_\_\_ (know) him?
-4. \_\_\_\_ you ever \_\_\_\_ (eat) Ethiopian food?
-
-<details>
-<summary>پاسخ</summary>
-
-1. have (just) finished  
-2. visited  
-3. have … known  
-4. Have … eaten  
-
-</details>
-
-### لایه ۲ — Controlled Practice
-
-جمله‌ها را با `for` یا `since` کامل کنید:
-
-1. I've studied English \_\_\_\_ 2021.
-2. She has waited \_\_\_\_ twenty minutes.
-3. We haven't seen them \_\_\_\_ last month.
-
-### لایه ۳ — Free Production
-
-یک پاراگراف کوتاه بنویسید: «Experiences I have had» — حداقل ۳ جملهٔ Perfect و ۲ جملهٔ Past Simple برای جزئیات. سپس با صدای بلند بخوانید و ضبط کنید.
-
-**چک‌لیست خودارزیابی:**
-
-- [ ] حداقل یک `Have you ever…?` پرسیدم یا نوشتم
-- [ ] `for` و `since` را اشتباه نکردم
-- [ ] با زمان مشخص Past Simple استفاده کردم
-
----
-
-## ۹. جمع‌بندی
-
-`Present Perfect` برای **تجربه**، **نتیجهٔ اخیر** و **بازهٔ ناتمام تا الان** است؛ `Past Simple` برای **داستان با زمان مشخص**. `for` مدت می‌دهد؛ `since` نقطهٔ شروع. `already/just/yet/ever/never` معنای Perfect را دقیق‌تر می‌کنند. Continuous روی **چقدر درگیر بوده‌اید** تاکید دارد.
-
-**جملهٔ کلیدی:** اگر تقویم بسته است → Past؛ اگر پل به «الان» دارید → Perfect.
-
----
-
-**قبلی:** [۱۱ — موقعیت‌های روزمره](11-everyday-situations-and-functional-english.md) | **بعدی:** [۱۳ — Conditional و فرض](13-conditionals-and-hypotheticals.md)
+**قبلی:** [فصل ۱۱ — موقعیت‌های روزمره و انگلیسی کاربردی](11-everyday-situations-and-functional-english.md) | **بعدی:** [فصل ۱۳ — شرطی‌ها و فرض‌ها](13-conditionals-and-hypotheticals.md)

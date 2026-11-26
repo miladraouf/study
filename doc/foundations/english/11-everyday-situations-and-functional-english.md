@@ -26,353 +26,65 @@
  }
 </style>
 
-# ۱۱. موقعیت‌های روزمره و Functional English (انگلیسی کاربردی)
+# ۱۱. موقعیت‌های روزمره و انگلیسی کاربردی
 
-Grammar بدون **Functional Chunks (عبارت‌های آماده)** در موقعیت واقعی کند می‌شود. این فصل عبارت‌های پرکاربرد برای سلام، خرید، رستوران، سفر، پزشک، جلسهٔ کاری، تلفن، ایمیل و **Repair Strategies (راه‌حل وقتی نفهمیدید)** را جمع می‌کند.
+**هدف یادگیری:** یک صحنهٔ پیوسته از سلام تا سفارش، پرداخت، مسیر و شکایت را با Chunkهای کاربردی پیش ببرید و وقتی نفهمیدید مکالمه را زنده نگه دارید.
 
 **پیش‌نیاز:** [فصل ۱۰ — صفت، قید و مقایسه](10-adjectives-adverbs-comparison.md)
 
-**خروجی پایان فصل:** در ۸ موقعیت رایج دیالوگ کوتاه بسازید؛ وقتی نفهمید مؤدبانه توضیح بخواهید؛ ایمیل/تماس اولیهٔ ساده بنویسید.
+**خروجی پایان فصل:** دیالوگ یک‌پارچهٔ چای‌خانه (ورود تا خروج) می‌نویسید و همان ادب را به یک تماس یا جمله در جلسهٔ آنلاین منتقل می‌کنید.
 
 ---
 
-**قبلی:** [۱۰ — صفت، قید و مقایسه](10-adjectives-adverbs-comparison.md) | **بعدی:** [۱۲ — Present Perfect](12-present-perfect-and-experience.md)
+درِ چای‌خانه باز می‌شود و همان گردشگر با دوستش برمی‌گردد. این فصل فهرست جداگانهٔ «فروشگاه / هتل / پزشک» نیست؛ یک **Functional Path** (مسیر کاربردی) است از Greeting تا Complaint، چون در واقعیت مکالمه قطعه‌قطعه حفظ نمی‌شود — جریان دارد.
 
-## فهرست مطالب
+رضا باید بداند در هر ایستگاه چه نیتی دارد، چه عبارتی بگوید، شنونده چه برداشتی می‌کند، و اگر لهجه یا سرعت گیر کرد چطور Repair کند.
 
-1. [Greetings و Small Talk (احوال‌پرسی)](#۱-greetings-و-small-talk-احوال‌پرسی)
-2. [Shopping (خرید)](#۲-shopping-خرید)
-3. [Restaurant (رستوران)](#۳-restaurant-رستوران)
-4. [Travel و Hotel (سفر و هتل)](#۴-travel-و-hotel-سفر-و-هتل)
-5. [Doctor (پزشک)](#۵-doctor-پزشک)
-6. [Work Meetings (جلسهٔ کاری)](#۶-work-meetings-جلسهٔ-کاری)
-7. [Phone Calls (تماس تلفنی)](#۷-phone-calls-تماس-تلفنی)
-8. [Email Openers (شروع ایمیل)](#۸-email-openers-شروع-ایمیل)
-9. [Repair Strategies (وقتی نفهمیدید)](#۹-repair-strategies-وقتی-نفهمیدید)
-10. [تمرین‌ها](#۱۰-تمرین‌ها)
-11. [جمع‌بندی](#۱۱-جمع‌بندی)
+**Functional Chunk** (عبارت آماده) سرعت می‌دهد؛ Grammar فصل‌های قبل اسکلت را نگه می‌دارد. اگر فقط لیست حفظ کنید بدون صحنه، در لحظهٔ واقعی باز هم سکوت می‌کنید.
 
-## اهداف یادگیری
+## سلام، نشستن، سفارش
 
-پس از این فصل می‌توانید:
+مسیر با احوال‌پرسی شروع می‌شود. غیررسمی: `Hi! How's it going?` رسمی‌تر برای مشتری ناآشنا: `Good afternoon.
 
-- Small Talk کوتاه شروع و تمام کنید؛
-- در فروشگاه سؤال قیمت/سایز بپرسید و خرید کنید؛
-- در رستوران سفارش دهید و درخواست Bill (صورتحساب) کنید؛
-- در هتل Check-in (پذیرش) و مشکل ساده را بیان کنید؛
-- علائم بدنی را برای پزشک توضیح دهید؛
-- در جلسه نظر بدهید و زمان بخواهید؛
-- تماس بگیرید/پاسخ دهید و ایمیل کوتاه رسمی بنویسید؛
-- با Repair Strategy مکالمه را ادامه دهید.
+Welcome.` شنونده از لحن و فرم می‌فهمد فاصلهٔ اجتماعی چقدر است؛ `What's up?` برای گردشگر مسن ممکن است بیش از حد خودمانی باشد. بعد نوبت دعوت و منو است: `Would you like a table by the window?` / `Here's the menu.` / `Would you like a minute to decide?` سفارش هستهٔ صحنه است — قصد «می‌خواهم این را» با ادب کانتر جور شود: `I'd like a pot of black tea, please.` / `Could we have two cups and some sugar?` / `The same for me, please.`
 
----
+اگر گردشگر بپرسد `What do you recommend?` رضا از فصل قبل وام می‌گیرد: `The cardamom blend is milder than the breakfast tea.` دام این مرحله دستور خشک است (`Give me tea`) که در سرویس مهمان‌نواز تند به گوش می‌رسد، یا سکوت طولانی بدون `please`/`thank you` که رابطه را سرد می‌کند. Small Talk کوتاه هم پلی است نه سخنرانی: `Is this your first time here?` کافی است؛ لازم نیست زندگی‌نامه بپرسید.
 
-## ۱. Greetings و Small Talk (احوال‌پرسی)
-
-### ۱.۱. سلام — Formal / Informal
-
-| Informal | Formal |
-|----------|--------|
-| `Hi!` / `Hey!` | `Good morning/afternoon/evening.` |
-| `How's it going?` | `How do you do?` (معارفهٔ رسمی) |
-| `What's up?` | `Nice to meet you.` |
-
-### ۱.۲. پاسخ‌های رایج
+شنونده از Greeting درست حس ورود امن می‌گیرد؛ بدون آن، سفارش مثل تراکنش خشک می‌ماند حتی اگر Grammar بی‌نقص باشد.
 
 ```text
-I'm fine, thanks. And you?
-Not bad. How about you?
-Pretty good!
+Good afternoon. A table for two?
+I'd like the strong black tea, please. No milk.
+Could I have the bill later?
 ```
 
-### ۱.۳. Small Talk Topics (موضوعات سبک)
+اگر منو شلوغ است، یک سؤال روشن بهتر از سکوت طولانی است: `Would you like black tea or green tea?` شنونده انتخاب را ساده می‌بیند و مکالمه جلو می‌رود. Chunk بدون تصمیم‌گیری، صف را کند می‌کند.
 
-آب‌وهوا، آخر هفته، سفر، کار (با احتیاط در رسمی)
+## پرداخت، مسیر، و وقتی چیزی غلط پیش می‌رود
+
+بعد از نوشیدن، مسیر پرداخت است: `Could we have the bill, please?` / `Do you take cards?` / `Can I pay by cash?` / `Keep the change.` اگر دستگاه کارت قطع باشد، رضا از Modal فصل قبل استفاده می‌کند: `I'm afraid you need to pay cash today.` اگر مشتری بپرسد چطور به مترو برسد، رضا به **Directions** (مسیر دادن) نیاز دارد: `Go straight, turn left at the bakery, and the station is on your right.` نشانه‌های مکانی (`next to`، `opposite`، `between`، `on your left`) ابهام را کم می‌کنند؛ بدون Landmark شنونده در تقاطع گم می‌شود.
+
+حالا فرض کنید چای سرد آمده یا سفارش عوض شده؛ مسیر شکایت مؤدبانه یک قوس دارد: توجه بگیر، مشکل را مشخص بگو، راه‌حل بخواه — نه حمله به شخصیت. `Excuse me — this tea is cold. Could you bring a fresh pot, please?`
+
+شنونده انگلیسی‌زبان از `Excuse me` + مشکل مشخص + درخواست، همکاری می‌شنود؛ از `You are bad` یا `This is terrible` بدون جزئیات، تعارض.
+
+پاسخ حرفه‌ای رضا هم بخشی از مسیر است: `I'm sorry about that. I'll bring another cup right away.` اگر فقط عذرخواهی کند بدون عمل، گردشگر هنوز منتظر فنجان تازه است؛ نیت باید به تعهد واضح (`I'll…`) برسد.
 
 ```text
-Nice weather today, isn't it?
-Did you have a good weekend?
-How was your trip?
+Excuse me, I asked for no sugar. Could you change it?
+I'm sorry about that. I'll bring another cup right away.
 ```
 
-### ۱.۴. خداحافظی
+## Repair و پل به جلسهٔ آنلاین
 
-```text
-See you later! / See you tomorrow!
-Take care!
-Have a good one!
-```
+وقتی رضا یا گردشگر بخشی را نمی‌فهمد، مکالمه نباید بمیرد. **Repair Strategy** (راهبرد ترمیم) فاصله را پر می‌کند: `Sorry, could you repeat that more slowly?` / `Do you mean the green tea?` / `Let me check.` / `One moment, please.` تأیید فهم هم Repair است: `So you'd like no sugar and extra mint — is that right?` همان ادب عصر در جلسهٔ بین‌المللی تیم هم کار می‌کند: شروع تماس `Hi everyone, thanks for joining`، درخواست نوبت `Could I add one point about weekend sales?`، و اگر صدا قطع شد `Sorry, you broke up — could you say that again?`
 
----
+ایمیل کوتاه همان منطق را دارد: سلام، دلیل یک خط، درخواست واضح، ختم مؤدبانه. دام رایج حفظ طوطی‌وار بدون انعطاف است؛ Chunk باید با وضعیت واقعی ترکیب شود، نه اینکه همهٔ موقعیت‌ها یک جملهٔ ثابت بگیرند.
 
-## ۲. Shopping (خرید)
+دام دیگر پریدن از سلام مستقیم به شکایت است — بدون Greeting و بدون مشخص کردن مشکل، شنونده دفاعی می‌شود.
 
-### ۲.۱. عبارت‌های کلیدی
+خروجی فصل یک دیالوگ پیوسته است: ورود، سفارش، پرداخت یا مسیر، یک مشکل کوچک با حل، و یک جملهٔ Repair. با بستن این صحنه، رضا دیگر فقط Grammar جدا ندارد — یک مسیر خدمت واقعی دارد.
 
-| موقعیت | عبارت |
-|--------|--------|
-| کمک خواستن | `Excuse me, can you help me?` |
-| قیمت | `How much is this?` / `How much are these?` |
-| سایز/رنگ | `Do you have this in a medium/large?` |
-| امتحان | `Can I try it on?` |
-| پرداخت | `I'll pay by card.` / `Cash, please.` |
-| رسید | `Can I have a receipt, please?` |
+فصل بعد تجربهٔ «تا به‌حال…؟» را از داستان «دیروز در ساعت سه» جدا می‌کند.
 
-### ۲.۲. نمونهٔ دیالوگ
-
-```text
-Customer: Excuse me, how much is this shirt?
-Staff: It's twenty-nine dollars.
-Customer: Do you have it in blue?
-Staff: Yes, what size are you?
-Customer: Medium, please. Can I try it on?
-Staff: Sure. The fitting room is over there.
-```
-
----
-
-## ۳. Restaurant (رستوران)
-
-### ۳.۱. رزرو / ورود
-
-```text
-I'd like a table for two, please.
-Do you have a reservation?
-A table near the window, if possible.
-```
-
-### ۳.۲. سفارش
-
-```text
-Can I see the menu, please?
-I'd like the grilled chicken.
-What do you recommend?
-Could we have some water, please?
-```
-
-### ۳.۳. Diet / Allergy (رژیم/حساسیت)
-
-```text
-I'm allergic to nuts.
-Is this dish vegetarian?
-No ice, please.
-```
-
-### ۳.۴. Bill (صورتحساب)
-
-```text
-Can we have the bill, please?
-Is service included?
-```
-
----
-
-## ۴. Travel و Hotel (سفر و هتل)
-
-### ۴.۱. فرودگاه / ایستگاه
-
-```text
-Where is gate 12?
-What time does boarding start?
-Is this seat taken?
-```
-
-### ۴.۲. Check-in هتل
-
-```text
-I have a reservation under the name Rahmani.
-I'd like to check in, please.
-What time is checkout?
-Is breakfast included?
-```
-
-### ۴.۳. مشکل در اتاق
-
-```text
-The air conditioning doesn't work.
-Could I change rooms, please?
-There's no hot water.
-```
-
----
-
-## ۵. Doctor (پزشک)
-
-### ۵.۱. شرح علائم
-
-```text
-I don't feel well.
-I have a headache / sore throat / fever.
-It hurts when I swallow.
-I've had this cough for three days.
-I feel dizzy.
-```
-
-### ۵.۲. سؤالات پزشک / پاسخ
-
-```text
-Doctor: Where does it hurt?
-Patient: Here, in my chest.
-Doctor: How long have you had these symptoms?
-Patient: Since Monday.
-```
-
-### ۵.۳. نسخه
-
-```text
-Take this twice a day after meals.
-Get plenty of rest and drink water.
-```
-
----
-
-## ۶. Work Meetings (جلسهٔ کاری)
-
-| کاربرد | عبارت |
-|--------|--------|
-| شروع | `Let's get started.` / `Shall we begin?` |
-| نظر | `In my opinion...` / `I think we should...` |
-| موافقت | `I agree.` / `That makes sense.` |
-| مخالفت ملایم | `I see your point, but...` |
-| وقت خواستن | `Could I add something?` |
-| جمع‌بندی | `So, to sum up...` / `Let's wrap up.` |
-
-```text
-Thanks everyone. Let's move on to the next item.
-Can we schedule a follow-up meeting?
-I'll send you the notes by email.
-```
-
----
-
-## ۷. Phone Calls (تماس تلفنی)
-
-### ۷.۱. پاسخ دادن
-
-```text
-Hello, this is Sara speaking.
-Good morning, ABC Company. How can I help you?
-```
-
-### ۷.۲. تماس گرفتن
-
-```text
-Hi, it's Ali. Is John available?
-I'm calling about the invoice.
-Could you hold for a moment?
-```
-
-### ۷.۳. پیام
-
-```text
-Can I leave a message?
-Could you ask him to call me back?
-My number is...
-```
-
----
-
-## ۸. Email Openers (شروع ایمیل)
-
-### ۸.۱. Formal
-
-```text
-Dear Mr. Smith,
-I am writing to inquire about...
-Thank you for your email.
-Please find attached...
-I look forward to hearing from you.
-Best regards,
-Ali Rahmani
-```
-
-### ۸.۲. Semi-formal / همکار
-
-```text
-Hi Sarah,
-Hope you're well.
-Just a quick note to...
-Thanks,
-Ali
-```
-
-> در ایمیل رسمی: موضوع روشن، جملهٔ اول هدف، بدنهٔ کوتاه، Closing (پایان) مناسب.
-
----
-
-## ۹. Repair Strategies (وقتی نفهمیدید)
-
-**Communication Strategy (استراتژی ارتباط)** مهم‌تر از Grammar کامل است.
-
-| Strategy | عبارت |
-|----------|--------|
-| تکرار خواستن | `Sorry, could you repeat that?` |
-| آهسته‌تر | `Could you speak more slowly, please?` |
-| توضیح | `What does ___ mean?` |
-| تأیید فهم | `So, you mean...?` / `Let me check I understood.` |
-| مکث | `Just a moment, please.` |
-| صادقانه | `I'm sorry, I don't understand.` |
-
-```text
-A: We need this by EOD.
-B: Sorry, what does EOD mean?
-A: End of day — by five p.m.
-B: Got it, thanks!
-```
-
-### ۹.۱. Backchanneling (نشان دادن گوش دادن)
-
-`I see.`، `Right.`، `Uh-huh.`، `Okay.` — مکالمه را زنده نگه می‌دارند.
-
----
-
-## ۱۰. تمرین‌ها
-
-### لایه ۱ — Recognition
-
-کدام عبارت برای کدام موقعیت؟
-
-1. `Can I try it on?` → ?
-2. `I have a reservation.` → ?
-3. `Could you speak more slowly?` → ?
-
-<details>
-<summary>پاسخ</summary>
-
-1. Shopping
-2. Hotel
-3. Repair Strategy
-
-</details>
-
-### لایه ۲ — Controlled Practice
-
-دیالوگ ناقص را کامل کنید (رستوران):
-
-```text
-Waiter: Are you ready to order?
-You: _______________________________
-Waiter: Anything to drink?
-You: _______________________________
-```
-
-### لایه ۳ — Free Production
-
-یکی از این سناریوها را ۱۲ خط بنویسید:
-
-- خرید کفش با مشکل سایز
-- تماس با پشتیبانی هتل برای اتاق سرد
-- ایمیل کوتاه به همکار برای تأخیر در تحویل فایل
-
-حداقل ۲ Repair Strategy در صورت نیاز.
-
----
-
-## ۱۱. جمع‌بندی
-
-- Functional English = **Chunks آماده** + Tone (لحن) مناسب موقعیت.
-- هر حوزه (خرید، سفر، کار) الگوی تکرارشونده دارد؛ حفظ ۵–۱۰ عبارت هسته کافی است.
-- Repair Strategies (`Could you repeat?`, `What does... mean?`) اجازه می‌دهند مکالمه ادامه یابد.
-- Formal vs Informal: `Dear...` / `Hi...`؛ `Could you...` / `Can you...`
-
-فصل بعد **Present Perfect (حال کامل)** را برای تجربهٔ زندگی و اخبار اخیر (`I've been to...`, `Have you ever...?`) یاد می‌گیرید.
+**قبلی:** [فصل ۱۰ — صفت، قید و مقایسه](10-adjectives-adverbs-comparison.md) | **بعدی:** [فصل ۱۲ — Present Perfect و تجربه](12-present-perfect-and-experience.md)

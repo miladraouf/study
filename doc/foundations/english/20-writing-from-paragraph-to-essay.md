@@ -26,300 +26,63 @@
  }
 </style>
 
-# ۲۰. Writing (نوشتن) از پاراگراف تا Essay
+# ۲۰. Writing از پاراگراف تا Essay
 
-نوشتن در سطح Advanced یعنی فقط جملهٔ درست نیست؛ **Unity (یکپارچگی)**، **Coherence (انسجام)** و **Purpose (هدف)** را همزمان مدیریت می‌کنید. این فصل از یک پاراگراف منسجم تا Essay ساخت‌یافته، ایمیل حرفه‌ای و چک‌لیست ویرایش را پوشش می‌دهد.
+نوشتن در سطح میانی یعنی فقط جملهٔ درست کنار هم چیدن نیست؛ خواننده باید بداند هر پاراگراف دربارهٔ چیست و چرا جملهٔ بعدی می‌آید. رضا بعد از یک هفته شلوغ تصمیم می‌گیرد اول یک ایمیل کوتاه به تیم بفرستد، بعد یادداشت بلندتری دربارهٔ بهبود کافه بنویسد — همان مسیر از پاراگراف تا متن طولانی‌تر.
 
-**هدف یادگیری:** Topic Sentence (جملهٔ موضوع) بسازید؛ با PEEL/TEEL پاراگراف بنویسید؛ Outline (طرح کلی) برای Opinion و Advantage/Disadvantage Essay بکشید؛ ایمیل استاندارد بنویسید؛ با چک‌لیست ویرایش، متن را اصلاح کنید.
+**هدف یادگیری:** Topic Sentence بسازید، با Cohesion پاراگراف را یکدست کنید، و از ایمیل کوتاه به یادداشت/Essay کوتاه دربارهٔ بهبود کافه برسید.
 
-**پیش‌نیاز:** [فصل ۱۷ — Connector و Cohesion](17-connectors-relative-clauses-and-cohesion.md)، [فصل ۱۸ — Reading](18-listening-reading-strategies.md)، [فصل ۱۹ — Speaking](19-speaking-fluency-and-conversation-skills.md).
+**پیش‌نیاز:** [فصل ۱۷ — Connector و Cohesion](17-connectors-relative-clauses-and-cohesion.md)، [فصل ۱۹ — Speaking](19-speaking-fluency-and-conversation-skills.md)
 
-**خروجی پایان فصل:** یک پاراگراف PEEL، یک Outline کامل Essay، یک ایمیل حرفه‌ای، و یک متن ویرایش‌شده با چک‌لیست.
-
-**قبلی:** [روان‌گویی Speaking](19-speaking-fluency-and-conversation-skills.md) | **بعدی:** [Grammar پیشرفته و Style](21-advanced-grammar-and-style.md)
+**خروجی پایان فصل:** یک ایمیل حرفه‌ای کوتاه و یک یادداشت چندپاراگرافی دربارهٔ بهبود کافه، هر دو با Topic Sentence و Connector مشخص.
 
 ---
 
-## فهرست
+Writing اینجا ادامهٔ همان نخ رضا است: مسئلهٔ واقعی کافه، مخاطب واقعی تیم، و متنی که باید تصمیم بسازد نه فقط نمره بگیرد. از یک پاراگراف منسجم شروع می‌کنید و به مقیاس ایمیل و یادداشت بلندتر می‌رسید.
 
-1. [Topic Sentence و Unity](#۲۰۱-topic-sentence-و-unity)
-2. [Coherence و Connectorها](#۲۰۲-coherence-و-connectorها)
-3. [PEEL / TEEL برای پاراگراف](#۲۰۳-peel--teel-برای-پاراگراف)
-4. [ساختار ایمیل حرفه‌ای](#۲۰۴-ساختار-ایمیل-حرفه‌ای)
-5. [انواع Essay: Opinion و Advantage/Disadvantage](#۲۰۵-انواع-essay-opinion-و-advantagedisadvantage)
-6. [Outline (طرح کلی)](#۲۰۶-outline-طرح-کلی)
-7. [چک‌لیست Editing (ویرایش)](#۲۰۷-چک‌لیست-editing-ویرایش)
-8. [اشتباهات رایج](#۲۰۸-اشتباهات-رایج)
-9. [تمرین‌ها](#۲۰۹-تمرین‌ها)
-10. [جمع‌بندی](#۲۰۱۰-جمع‌بندی)
+## Topic Sentence؛ قول پاراگراف به خواننده
 
----
+هر پاراگراف خوب با `Topic Sentence (جملهٔ موضوع)` شروع می‌شود: یک ادعا یا محور که بقیهٔ جمله‌ها آن را باز می‌کنند، نه فهرست پراکنده. رضا برای یادداشت بهبود می‌نویسد: «Afternoon service slows down because we restock during peak hours.» این جمله قول می‌دهد دلیل و اثر را بشنوید.
 
-## اهداف یادگیری
+جملهٔ بعدی نباید موضوع جدیدی مثل دکوراسیون باز کند؛ باید همان کندی سرویس را با مثال، توضیح یا نتیجه پیش ببرد. اگر Topic Sentence نباشد، خواننده — مدیر منطقه‌ای یا همکار دورکار — مجبور است خودش حدس بزند پاراگراف دربارهٔ چیست. Writing ضعیف اغلب از همین‌جا شروع می‌شود: جمله‌های درست، بدون محور مشترک.
 
-پس از این فصل می‌توانید:
+یک تست ساده برای Topic Sentence این است که بقیهٔ پاراگراف را بپوشانید و فقط جملهٔ اول را بخوانید. اگر خواننده هنوز بداند قرار است دربارهٔ چه چیزی قانع شود، محور درست است. اگر فقط فضای مبهم بشنود — مثل «Things were difficult yesterday» — هنوز ادعا نساخته‌اید؛ فقط هوا ساخته‌اید.
 
-- تشخیص دهید هر جمله در پاراگراف به Topic Sentence مربوط است یا نه؛
-- پاراگراف ۸۰–۱۲۰ کلمه‌ای با PEEL/TEEL بنویسید؛
-- ایمیل با Subject، Greeting، Body و Closing مناسب بسازید؛
-- Essay ۲۵۰–۳۰۰ کلمه‌ای Opinion یا Advantage/Disadvantage با Outline بنویسید؛
-- متن خود را با چک‌لیست چهارمرحله‌ای ویرایش کنید.
+## Support، توضیح و پیوند
 
----
+بعد از محور، بدن پاراگراف با `Support (پشتیبانی)` زنده می‌شود: مثال، عدد کوچک، یا مشاهده. رضا می‌تواند بنویسد که بین ساعت چهار تا شش، دو بار قفسهٔ چای خالی می‌شود و صف پشت پیشخوان می‌ایستد. سپس با `Explanation (توضیح)` نشان می‌دهد چرا این مهم است: مشتری توریست وقت محدود دارد و صف طولانی یعنی سفارش از دست می‌رود.
 
-## ۲۰.۱ Topic Sentence و Unity
+در مدل‌هایی مثل PEEL یا TEEL همین منطق دیده می‌شود — Point، Evidence، Explain، Link — ولی لازم نیست نام مدل را روی کاغذ بنویسید؛ لازم است خواننده حس کند هر جمله کار مشخصی دارد. جملهٔ پایانی پاراگراف اغلب به محور برمی‌گردد یا به پاراگراف بعد پل می‌زند: «Moving restock to mid-morning would protect that window.» بدون آن پل، متن مثل اسلایدهای جدا حس می‌شود.
 
-**Topic Sentence (جملهٔ موضوع)** معمولاً اولین جملهٔ پاراگراف است و **Main Idea (ایدهٔ اصلی)** را اعلام می‌کند. بقیهٔ جملات باید فقط همان ایده را توضیح، مثال یا نتیجه بدهند — این همان **Unity (یکپارچگی)** است.
+## Cohesion؛ چسب بین جمله‌ها
 
-| خوب | ضعیف |
-|-----|------|
-| یک ایدهٔ روشن در Topic Sentence | چند موضوع ناگهانی در یک پاراگراف |
-| هر جمله به ایدهٔ اصلی وصل است | جملهٔ «جالب اما نامرتبط» |
-| طول معمول ۸۰–۱۵۰ کلمه (Essay body) | پاراگراف ۳۰۰+ کلمه بدون تقسیم |
+`Cohesion (انسجام)` همان چسب بین جمله‌هاست. Connectorهایی مثل `because`، `however`، `for example`، `as a result` مسیر فکر را نشان می‌دهند. Reference words مثل `this`، `these delays`، `the same problem` از تکرار خسته‌کننده جلوگیری می‌کنند بدون اینکه مرجع گم شود.
 
-**نمونه Topic Sentence:**
+رضا وقتی می‌نویسد «This creates longer queues»، خواننده باید بداند `This` به restock در اوج شلوغی اشاره دارد — نه به کل کافه. اگر مرجع مبهم باشد، انسجام می‌شکند حتی اگر Grammar بی‌نقص باشد. فصل ۱۷ ابزارها را ساخت؛ این فصل آن‌ها را در مسیر نوشتن واقعی به کار می‌گیرد: اول فکر را مرتب کن، بعد Connector را انتخاب کن، نه برعکس.
 
-```text
-Working from home saves employees both time and money.
-Remote work reduces daily commuting costs significantly.
-```
+وقتی Connector و Reference با هم کار کنند، پاراگراف مثل مسیر یک سفارش حس می‌شود: سفارش گرفته می‌شود، آماده می‌شود، تحویل داده می‌شود. وقتی کار نکنند، خواننده مدام به عقب برمی‌گردد تا بفهمد `this` چیست — درست مثل مشتری که باید دوباره بپرسد سفارشش چه شد.
 
-جملهٔ اول Topic Sentence است؛ جملهٔ دوم همان ایده را توسعه می‌دهد.
+## از ایمیل کوتاه تا یادداشت بهبود
 
-**تست Unity:** از خود بپرسید: «اگر این جمله را حذف کنم، آیا ایدهٔ پاراگراف عوض می‌شود؟» اگر نه ولی جمله جالب است، احتمالاً جای دیگری (پاراگراف بعد) بهتر است.
+مسیر عملی رضا دو مرحله دارد. مرحلهٔ اول ایمیل کوتاه است: موضوع مشخص، یک پاراگراف هدف، یک درخواست روشن، بستن مودبانه. چیزی شبیه هماهنگی restock با انبار — نه Essay. ایمیل باید یک کار را جلو ببرد: زمان جلسه، تأیید موجودی، یا درخواست یک تصمیم کوچک.
+
+مرحلهٔ دوم یادداشت بلندتر یا Essay کوتاه دربارهٔ بهبود کافه است: مقدمه با مسئله، دو یا سه پاراگراف بدن (صف بعدازظهر، منوی انگلیسی برای گردشگر، هماهنگی تیم بین‌المللی)، و نتیجه با پیشنهاد اولویت‌دار. قبل از نوشتن، `Outline (طرح کلی)` روی کاغذ کوچک کافی است: سه تیتر و زیر هر کدام یک مثال. بدون Outline، متن اغلب وسط راه موضوع عوض می‌کند و خواننده تیم گیج می‌شود.
+
+## ویرایش؛ چرخهٔ پایانی نه لوکس
+
+ویرایش بخش پایانی چرخه است. رضا پیش‌نویس را یک‌بار برای Unity می‌خواند: آیا هر پاراگراف فقط یک محور دارد؟ یک‌بار برای Coherence: آیا ترتیب منطقی است؟ یک‌بار برای Formality مناسب مخاطب: ایمیل به مدیر رسمی‌تر از چت با باریستای همکار است. سپس غلط‌های کوچک Article و زمان فعل را می‌گیرد.
+
+دام رایج این است که اول Essay بلند بنویسید و بعد نتوانید ایمیل کوتاه شفاف بسازید؛ یا برعکس، فقط جملهٔ جدا بنویسید و هرگز پاراگراف منسجم نسازید. مسیر درست از یک Topic Sentence قوی شروع می‌شود، با Support و Connector پیش می‌رود، در ایمیل کوتاه تمرین می‌شود، و در یادداشت بهبود کافه به متن چندلایه تبدیل می‌شود — همان متنی که تیم می‌تواند فردا درباره‌اش تصمیم بگیرد.
+
+## نمونهٔ ذهنی مسیر رضا
+
+فرض کنید موضوع بهبود، صف بعدازظهر است. ایمیل کوتاه فقط می‌پرسد آیا انبار می‌تواند restock را به ساعت یازده منتقل کند. یادداشت بلندتر همان مسئله را در سه پاراگراف باز می‌کند: مشاهدهٔ صف، اثر روی گردشگر، پیشنهاد زمان‌بندی و معیار موفقیت. مقدمه مسئله را نام می‌برد؛ نتیجه اولویت را قفل می‌کند.
+
+اگر فقط یکی از این دو را بنویسید، مهارت نصفه می‌ماند. ایمیل بدون عمق استراتژیک می‌ماند؛ Essay بدون تمرین فشرده‌سازی شغلی سنگین و کند می‌شود. Writing بالغ یعنی بتوانید هر دو مقیاس را روی یک نخ داستان — کافهٔ رضا — جابه‌جا کنید.
+
+در پایان هر ایستگاه، یک لحظه از خود بپرسید: اگر مخاطب فقط همین بخش را بشنود یا بخواند، آیا می‌داند بعداً چه باید بکند؟ اگر جواب منفی است، هنوز مسیر اجرا کامل نیست.
+
 
 ---
 
-## ۲۰.۲ Coherence و Connectorها
-
-**Coherence (انسجام)** یعنی خواننده بدون حدس زدن، مسیر فکر نویسنده را دنبال کند. ابزارها:
-
-- **Connector (رابط)** منطقی: `However`، `Therefore`، `For example`، `In addition`
-- **Reference (ارجاع)**: `this approach`، `these benefits` — به چیز قبلی اشاره کند
-- **Parallel Structure (ساخت موازی)**: `saves time, reduces stress, and improves focus`
-
-**مثال بدون Coherence:**
-
-```text
-Remote work is popular. Many people like coffee. Companies save on rent.
-```
-
-**مثال با Coherence:**
-
-```text
-Remote work is popular because it benefits both employees and employers.
-For employees, it saves commuting time.
-For employers, it reduces office costs.
-```
-
----
-
-## ۲۰.۳ PEEL / TEEL برای پاراگراف
-
-دو مدل رایج برای Body Paragraph در Essay:
-
-| حرف | PEEL | TEEL |
-|-----|------|------|
-| P/T | **Point** — نقطه/Topic Sentence | **Topic** — جملهٔ موضوع |
-| E | **Explain** — توضیح | **Explain** — توضیح |
-| E | **Example** — مثال | **Example** — مثال |
-| L | **Link** — بازگشت به Thesis | **Link** — بازگشت به Thesis |
-
-**Thesis Statement (بیان ادعا)** در Introduction کل Essay را خلاصه می‌کند.
-
-**نمونه پاراگراف PEEL (Remote work):**
-
-```text
-Point: Working from home can significantly improve work-life balance.
-Explain: When employees do not spend hours commuting, they have more time
-         for family, rest, and personal goals.
-Example: A 2022 survey found that remote workers reported 25% higher
-         satisfaction with their daily schedule than office workers.
-Link:   Therefore, flexible location is not just a perk but a practical
-         way to support healthier routines.
-```
-
-> **نکته:** در ایمیل یا گزارش کوتاه، PEEL را فشرده کنید؛ در Essay آکادمیک، Example را با عدد، منبع یا سناریوی واقعی تقویت کنید.
-
----
-
-## ۲۰.۴ ساختار ایمیل حرفه‌ای
-
-**Business Email (ایمیل کاری)** معمولاً این بخش‌ها را دارد:
-
-| بخش | نقش | نمونه |
-|-----|-----|-------|
-| Subject Line (موضوع) | خلاصهٔ دقیق | `Request: Meeting reschedule — 14 March` |
-| Greeting (سلام) | Formal/Neutral | `Dear Ms. Rahmani,` / `Hi Sara,` |
-| Opening (شروع) | هدف در ۱–۲ جمله | `I am writing to confirm…` |
-| Body (بدنه) | جزئیات + درخواست/اقدام | bullet یا پاراگراف کوتاه |
-| Closing (پایان) | تشکر + Call to Action | `Please let me know by Friday.` |
-| Sign-off (امضا) | Formal/Neutral | `Best regards,` / `Thanks,` |
-
-**نمونه ایمیل درخواست:**
-
-```text
-Subject: Request for project deadline extension
-
-Dear Mr. Chen,
-
-I am writing to request a one-week extension for the Q2 report.
-
-We completed the data collection, but the analysis requires additional
-review from the finance team. A new deadline of 28 April would allow
-us to deliver accurate figures.
-
-Please let me know if this works for your schedule.
-
-Best regards,
-Maryam Kazemi
-```
-
-**اشتباه رایج:** Subject خالی یا مبهم (`Hello`، `Question`)؛ Body بدون Call to Action؛ لحن خیلی Informal برای مدیر (`Hey!!!`).
-
----
-
-## ۲۰.۵ انواع Essay: Opinion و Advantage/Disadvantage
-
-### Opinion Essay (Essay نظری)
-
-ساختار رایج ۴ پاراگراف:
-
-1. **Introduction** — Background + Thesis (موضع شما)
-2. **Body 1** — دلیل اول + مثال
-3. **Body 2** — دلیل دوم + مثال
-4. **Conclusion** — خلاصه + نظر نهایی (بدون ایدهٔ کاملاً جدید)
-
-**Thesis نمونه:**
-
-```text
-I believe that universities should require at least one internship
-because it builds practical skills and improves employability.
-```
-
-### Advantage/Disadvantage Essay
-
-دو رویکرد:
-
-- **Balanced:** هر دو طرف + نظر شما
-- **One-sided:** تأکید بر یک طرف (با Acknowledge طرف مقابل در یک جمله)
-
-**ساختار Balanced:**
-
-```text
-Intro: topic + outline (advantages and disadvantages)
-Body 1: advantages (+ examples)
-Body 2: disadvantages (+ examples)
-Conclusion: weigh both + your view
-```
-
----
-
-## ۲۰.۶ Outline (طرح کلی)
-
-قبل از نوشتن کامل، **Outline** بکشید — ۱۰ دقیقه Outline، ۳۰ دقیقه Writing، ۱۰ دقیقه Editing.
-
-**نمونه Outline — Opinion (Social media for teens):**
-
-```text
-Thesis: Social media helps teens build communities but needs clear limits.
-
-Body 1 — benefit: connection
-  - example: school clubs online
-Body 2 — risk: distraction
-  - example: sleep and homework
-Conclusion: supervised use + digital literacy
-```
-
-**نمونه Outline — Advantage/Disadvantage (City living):**
-
-```text
-Intro: growing urban population
-
-Adv: jobs, culture, transport
-Disadv: cost, noise, pollution
-
-Conclusion: cities suit career-focused people who accept trade-offs
-```
-
----
-
-## ۲۰.۷ چک‌لیست Editing (ویرایش)
-
-ویرایش را در چهار مرحله انجام دهید؛ هر مرحله یک «عینک» جدا:
-
-### ۱. Content (محتوا)
-
-- [ ] Thesis واضح است؟
-- [ ] هر Body Paragraph یک ایده دارد؟
-- [ ] مثال‌ها به ادعا وصل‌اند؟
-
-### ۲. Organization (ساختار)
-
-- [ ] Introduction → Body → Conclusion منطقی است؟
-- [ ] Connectorها مسیر را نشان می‌دهند؟
-- [ ] Conclusion ایدهٔ تازهٔ نامرتبط ندارد؟
-
-### ۳. Language (زبان)
-
-- [ ] زمان‌ها یکدست‌اند؟
-- [ ] Collocation طبیعی است؟ (`make a decision` نه `do a decision`)
-- [ ] تکرار بی‌دلیل کلمه کم شده؟
-
-### ۴. Mechanics (فنی)
-
-- [ ] املا و نقطه‌گذاری
-- [ ] Capitalization در Subject ایمیل
-- [ ] فرمت (indent، spacing) مطابق انتظار گیرنده
-
----
-
-## ۲۰.۸ اشتباهات رایج
-
-| اشتباه | چرا بد است | اصلاح |
-|--------|-----------|-------|
-| ترجمهٔ مستقیم Topic Sentence از فارسی | ترتیب و لحن غیرطبیعی | Outline انگلیسی اول |
-| پاراگراف بدون Example | ادعا ضعیف می‌ماند | حداقل یک Example مشخص |
-| Conclusion فقط تکرار کلمات Introduction | امتیاز Coherence پایین | خلاصه + implication |
-| ایمیل خیلی طولانی بدون bullet | گیرنده نمی‌خواند | ۳–۵ جمله + bullet |
-| `In my opinion` در هر جمله | تکرار و ضعف Style | یک‌بار در Thesis کافی است |
-
----
-
-## ۲۰.۹ تمرین‌ها
-
-### تمرین ۱ — Recognition (تشخیص)
-
-این پاراگراف کدام جمله Topic Sentence است؟ کدام جمله Unity را می‌شکند؟
-
-```text
-Learning a second language opens many career doors. Bilingual employees
-often earn higher salaries in international companies. Cooking Italian
-food requires fresh ingredients. Language skills also help when traveling
-for work.
-```
-
-<details>
-<summary>پاسخ</summary>
-Topic Sentence: جملهٔ اول. جملهٔ سوم (Italian food) Unity را می‌شکند.
-</details>
-
-### تمرین ۲ — Controlled Practice
-
-Outline برای این موضوع بنویسید: *Should schools ban smartphones in class?* (Opinion، ۴ پاراگراف)
-
-### تمرین ۳ — Free Production
-
-یک پاراگراف PEEL (۸۰–۱۰۰ کلمه) دربارهٔ یک مزیت کار Remote بنویسید؛ سپس با چک‌لیست بخش ۲۰.۷ ویرایش کنید.
-
-### تمرین ۴ — ایمیل
-
-ایمیل Formal بنویسید: درخواست جلسهٔ ۳۰ دقیقه‌ای برای بحث Progress پروژه؛ تاریخ پیشنهادی بدهید.
-
----
-
-## ۲۰.۱۰ جمع‌بندی
-
-Writing پیشرفته ترکیب **Unity + Coherence + Structure** است. Topic Sentence محور پاراگراف؛ PEEL/TEEL اسکلت Body؛ Outline قبل از Essay زمان ویرایش را کم می‌کند. ایمیل حرفه‌ای نیز نوشتن است — با Subject روشن و Call to Action. همیشه Editing را جدا از Drafting اول انجام دهید.
-
-**مسیر بعدی:** در [فصل ۲۱](21-advanced-grammar-and-style.md) Grammar را برای Style، Concision (اختصار) و Tone رسمی/آکادمیک عمیق‌تر می‌کنید.
+**قبلی:** [۱۹ — Speaking و مکالمه](19-speaking-fluency-and-conversation-skills.md) | **بعدی:** [۲۱ — Grammar پیشرفته و Style](21-advanced-grammar-and-style.md)

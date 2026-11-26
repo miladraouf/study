@@ -26,285 +26,63 @@
  }
 </style>
 
-# ۲۱. Grammar (دستور زبان) پیشرفته و Style (سبک)
+# ۲۱. Grammar پیشرفته و Style
 
-در سطح Advanced، Grammar فقط «درست/غلط» نیست؛ **انتخاب ساختار** برای تأکید، فاصلهٔ Formal، و **Concision (اختصار)** است. این فصل Inversion، Cleft Sentence، Subjunctive، Participle Clause، Modal پیشرفته، Hedging و Nominalization را با اشتباهات رایج پوشش می‌دهد.
+در سطح پیشرفته، Grammar فقط درست یا غلط نیست؛ انتخاب ساختار برای تأکید، وضوح و لحن مناسب است. رضا بعد از جلسهٔ تیم باید Meeting Notes بنویسد: بعضی جمله‌ها باید برجسته باشند، بعضی باید کوتاه و شفاف بمانند، و هیچ‌کدام نباید نمایش Grammar به‌جای ارتباط شوند.
 
-**هدف یادگیری:** ساختارهای تأکیدی را بشناسید و به‌کار ببرید؛ Hedging برای Writing آکادمیک؛ Nominalization و Concision برای متن رسمی؛ اشتباهات Advanced را اجتناب کنید.
+**هدف یادگیری:** Inversion، ساختارهای تأکیدی و کاهش Clause را بشناسید و برای یادداشت جلسه، سبک واضح‌تر را آگاهانه انتخاب کنید.
 
-**پیش‌نیاز:** [فصل ۱۳ — Conditional](13-conditionals-and-hypotheticals.md)، [فصل ۱۵ — Noun Clause](15-reported-speech-and-noun-clauses.md)، [فصل ۱۷ — Connector](17-connectors-relative-clauses-and-cohesion.md)، [فصل ۲۰ — Writing](20-writing-from-paragraph-to-essay.md).
+**پیش‌نیاز:** [فصل ۱۳ — Conditional](13-conditionals-and-hypotheticals.md)، [فصل ۱۷ — Connector](17-connectors-relative-clauses-and-cohesion.md)، [فصل ۲۰ — Writing](20-writing-from-paragraph-to-essay.md)
 
-**خروجی پایان فصل:** ۵ جمله با Inversion/Cleft؛ یک پاراگراف با Hedging؛ بازنویسی Concise یک متن Wordy؛ تشخیص ۵ خطای Advanced.
-
-**قبلی:** [Writing از پاراگراف تا Essay](20-writing-from-paragraph-to-essay.md) | **بعدی:** [Idiom و Register](22-idioms-register-pragmatics-and-culture.md)
+**خروجی پایان فصل:** یک صفحه Meeting Notes بازنویسی‌شده: حداقل یک تأکید مؤثر، یک Clause کوتاه‌شده، و حذف یک جملهٔ Wordy بدون از دست دادن معنی.
 
 ---
 
-## فهرست
+بعد از Writing فصل ۲۰، حالا سؤال این است کدام ساختار همان معنی را روشن‌تر یا قوی‌تر می‌گوید. Notes جلسهٔ تیم کافه آزمایشگاه کوچک این انتخاب‌هاست: تأکید جایی که لازم است، سادگی جایی که کافی است.
 
-1. [Inversion (وارونگی)](#۲۱۱-inversion-وارونگی)
-2. [Cleft Sentences (جملات شکافت‌دار)](#۲۱۲-cleft-sentences-جملات-شکافت‌دار)
-3. [Subjunctive (وجه التزامی) — خلاصه](#۲۱۳-subjunctive-وجه-التزامی--خلاصه)
-4. [Participle Clauses (بند participial)](#۲۱۴-participle-clauses-بند-participial)
-5. [Advanced Modals: should have و …](#۲۱۵-advanced-modals-should-have-و-)
-6. [Hedging (نرم‌سازی ادعا)](#۲۱۶-hedging-نرم‌سازی-ادعا)
-7. [Nominalization (اسم‌سازی)](#۲۱۷-nominalization-اسم‌سازی)
-8. [Concision (اختصار)](#۲۱۸-concision-اختصار)
-9. [اشتباهات Advanced رایج](#۲۱۹-اشتباهات-advanced-رایج)
-10. [تمرین‌ها و جمع‌بندی](#۲۱۱۰-تمرین‌ها-و-جمع‌بندی)
+## Inversion؛ وقتی محدودیت باید جلو بیاید
 
----
+`Inversion (وارونگی)` وقتی مفید است که بخواهید محدودیت یا تازگی را جلو بیاورید. جملهٔ عادی «We have never run out of mint tea during a weekday» خبر را می‌دهد؛ نسخهٔ تأکیدی «Never have we run out of mint tea during a weekday» وزن بیشتری روی «هرگز» می‌گذارد. رضا این ابزار را sparingly در Notes یا ارائه به کار می‌برد، نه در هر خط ایمیل.
 
-## اهداف یادگیری
+همین منطق در `Only after we restocked did the queue move` دیده می‌شود: ترتیب رویداد و اهمیتش با هم می‌آیند. اگر Inversion را فقط برای «پیشرفته به نظر رسیدن» بیاورید، خواننده خسته می‌شود و وضوح از بین می‌رود. در یادداشت جلسهٔ کافه، یک Inversion روی تصمیم کلیدی کافی است؛ بقیه را ساده نگه دارید.
 
-پس از این فصل می‌توانید:
+در عمل، رضا اول تصمیم می‌گیرد کدام خبر باید در سی ثانیه اول Notes دیده شود. اگر آن خبر محدودیت زمانی یا استثنای مهم است، Inversion شانس بیشتری دارد. اگر خبر هویت فاعل اشتباه‌فهمیده‌شده است، معمولاً Cleft بهتر جواب می‌دهد. ابزار را از نیاز انتخاب کنید، نه از فهرست پیشرفته.
 
-- Inversion بعد از `Never`, `Rarely`, `Not only` بسازید؛
-- Cleft با `It is/was … that/who` برای تأکید به‌کار ببرید؛
-- Subjunctive بعد از `suggest`, `insist`, `It is essential that` تشخیص دهید؛
-- Participle Clause برای فشرده‌سازی جمله بنویسید؛
-- `should have`, `might have`, `needn't have` را برای گذشته فرضی به‌کار ببرید؛
-- Hedging و Nominalization را در متن Formal تشخیص و تولید کنید.
+## Cleft و تأکید گزینشی
 
----
+ساختارهای تأکیدی دیگر همان کار را با شکل متفاوت می‌کنند. `Cleft Sentence` مثل `It was the afternoon shift that caused the delay` فاعل واقعی را زیر نور می‌برد — نه کل کافه، بلکه شیفت بعدازظهر. `What we need is a clearer menu board` ایده را از میان جزئیات جدا می‌کند.
 
-## ۲۱.۱ Inversion (وارونگی)
+در یادداشت جلسه، این جمله‌ها کمک می‌کنند تصمیم‌ها گم نشوند: خواننده سریع می‌فهمد اختلاف سر چیست. اما اگر هر پاراگراف با Cleft شروع شود، تأکید بی‌ارزش می‌شود. تأکید فقط وقتی معنی دارد که چیز دیگری بی‌تأکید کنارش باشد — مثل نور روی یک فنجان در پیشخوان شلوغ.
 
-**Inversion** یعنی جای فعل و Subject عوض شود — معمولاً برای تأکید یا Style رسمی/ادبی.
+## کاهش بندها بدون ابهام
 
-### بعد از Adverb منفی در ابتدای جمله
+`Reducing Clauses (کاهش بندها)` مسیر را کوتاه‌تر و حرفه‌ای‌تر می‌کند وقتی فاعل یکی است و رابطه روشن است. به‌جای `Guests who arrive after eight often ask for takeaway cups` می‌توان نوشت `Guests arriving after eight often ask for takeaway cups`. به‌جای `When we were reviewing the stock list, we noticed a gap` می‌توان گفت `Reviewing the stock list, we noticed a gap`.
 
-```text
-Normal:   I have never seen such a result.
-Inversion: Never have I seen such a result.
+رضا در پیش‌نویس اول معمولاً بند کامل می‌نویسد چون فکر را امن نگه می‌دارد؛ در ویرایش دوم، بندهای تکراری را سبک می‌کند تا Notes در یک صفحه بماند. هشدار مهم: اگر فاعل عوض شود، کاهش بند می‌تواند Ambiguity بسازد. جملهٔ «Walking into the café, the menu looked confusing» غلط است چون منو راه نمی‌رود. وضوح همیشه بر کوتاهی الکی اولویت دارد.
 
-Normal:   She rarely mentions her past.
-Inversion: Rarely does she mention her past.
-```
+کاهش بند در ایمیل Formal هم مفید است، اما با احتیاط بیشتر. مخاطب تأمین‌کننده ممکن است غیرnative باشد؛ اگر جملهٔ کوتاه‌شده مبهم شود، بهتر است بند کامل بماند. Concision وقتی خوب است که معنی را نگه دارد، نه وقتی که فقط کاراکتر کم کند.
 
-### Not only … but also
+## Style برای یادداشت جلسه
 
-```text
-Not only did the team finish early, but they also exceeded the target.
-```
+`Style (سبک)` اینجاست که Grammar به انتخاب ارتباطی تبدیل می‌شود. برای Meeting Notes تیم بین‌المللی، وضوح بر زرق‌وبرق می‌چربد. `Hedging (تعدیل ادعا)` مثل `It seems that…`، `This may reduce queues…`، `We tend to see delays when…` از ادعای مطلق جلوگیری می‌کند وقتی داده کامل نیست — مفید در فضای چندفرهنگی که «حتماً» ممکن است تند به نظر برسد.
 
-### شرط بدون if (Formal)
+`Nominalization (اسم‌سازی)` مثل `the improvement of service` به‌جای `improving service` متن را رسمی‌تر می‌کند، اما زیاده‌روی آن سنگین و مبهم می‌سازد. Concision یعنی همان معنی با کلمات کمتر: «Due to the fact that we were low on cups» می‌شود «Because we were low on cups.» رضا قبل از ارسال Notes، یک دور فقط برای Concision می‌خواند.
 
-```text
-Had I known earlier, I would have called you.
-Were she to accept, we could start immediately.
-Should you need assistance, contact support.
-```
+## مسیر ویرایش یک صفحه Notes
 
-> **هشدار:** Inversion در مکالمه روزمره کم است؛ در Essay، Speech رسمی و گزارش مناسب‌تر است. بیش از حد استفاده، متن را مصنوعی می‌کند.
+مسیر اجرایی این است: اول Notes را ساده بنویسید — چه کسی چه گفت، چه تصمیمی گرفته شد. بعد یک یا دو نقطهٔ کلیدی را با Inversion یا Cleft برجسته کنید، مثلاً اینکه فقط بعد از تغییر زمان restock صف حرکت کرد. سپس بندهای طولانی را کاهش دهید و Hedging را جایی بگذارید که هنوز آزمایش می‌کنید، نه جایی که تصمیم قطعی شده.
+
+دام رایج این است که یادداشت جلسه را پر از ساختار Advanced کنید تا «سطح بالا» به نظر برسد و همکار غیرnative گیج شود. دام دیگر این است که هرگز از ابزار تأکیدی استفاده نکنید و تصمیم‌های مهم در میان جمله‌های یکنواخت گم شوند. Grammar پیشرفته وقتی بالغ است که بدانید کجا پیچیده شوید و کجا ساده بمانید — و برای کافهٔ رضا، یادداشت جلسهٔ فردا باید در سی ثانیه خوانده و فهمیده شود.
+
+## قبل و بعد یک جملهٔ Notes
+
+پیش‌نویس خام ممکن است چنین باشد: «Due to the fact that we restocked late, it was the afternoon that was difficult for guests who were waiting.» بعد از انتخاب Style واضح‌تر می‌شود: «Because we restocked late, it was the afternoon shift that slowed service for waiting guests.» یا حتی ساده‌تر اگر تأکید لازم نیست: «Late restocking slowed afternoon service.»
+
+رضا هر سه نسخه را می‌شناسد و بر اساس مخاطب انتخاب می‌کند. برای کانال عمومی تیم، نسخهٔ میانی اغلب بهترین تعادل تأکید و وضوح است. برای چت فوری با یک همکار، نسخهٔ کوتاه کافی است. ابزار Advanced وقتی با ارزش است که انتخاب باشد، نه عادت اجباری.
+
+در پایان هر ایستگاه، یک لحظه از خود بپرسید: اگر مخاطب فقط همین بخش را بشنود یا بخواند، آیا می‌داند بعداً چه باید بکند؟ اگر جواب منفی است، هنوز مسیر اجرا کامل نیست.
+
 
 ---
 
-## ۲۱.۲ Cleft Sentences (جملات شکافت‌دار)
-
-**Cleft Sentence** یک بخش جمله را **It is/was … that/who** جدا می‌کند تا تأکید شود.
-
-```text
-Plain:  Maria solved the problem yesterday.
-Cleft:  It was Maria who solved the problem yesterday.
-        It was yesterday that Maria solved the problem.
-```
-
-**All-cleft (What …):**
-
-```text
-What we need is more time, not more meetings.
-What surprised me was their calm reaction.
-```
-
-**کاربرد:** Presentation، Abstract، پاسخ Exam وقتی باید یک Element مشخص را Highlight کنید.
-
----
-
-## ۲۱.۳ Subjunctive (وجه التزامی) — خلاصه
-
-در انگلیسی AmE/BrE مدرن، **Subjunctive** عمدتاً در **That-clause** بعد از فعل/صفت‌های «درخواست، ضرورت، پیشنهاد» دیده می‌شود: فعل پایه برای همهٔ اشخاص (بدون `-s` سوم شخص).
-
-| Trigger | نمونه |
-|---------|-------|
-| suggest, recommend, insist, demand | `She suggested that he be on time.` |
-| It is essential/vital/imperative that | `It is vital that every student submit the form.` |
-| wish (حال/آینده غیرواقعی) | `I wish I were taller.` (BrE/formal؛ AmE گاهی `was`) |
-
-**اشتباه رایج:** `She suggested that he is on time.` ❌ → `… he be on time.` ✓
-
-> Subjunctive کامل (کهنه/ادبی) خارج از دامنهٔ این فصل است؛ برای IELTS/Academic همین الگوهای That-clause کافی است.
-
----
-
-## ۲۱.۴ Participle Clauses (بند participial)
-
-**Participle Clause** با `-ing` یا Past Participle جمله را فشرده می‌کند — Subject Participle باید با Subject جملهٔ اصلی یکی باشد (**Dangling Modifier** خطر!).
-
-### Present Participle (-ing)
-
-```text
-Full:     Because she felt tired, she left early.
-Reduced:  Feeling tired, she left early.
-
-Full:     The report was published last week and it confirms the trend.
-Reduced:  Published last week, the report confirms the trend.
-```
-
-### Perfect Participle (Having + past participle)
-
-```text
-Having finished the draft, we sent it for review.
-```
-
-### Past Participle (passive sense)
-
-```text
-Located near the station, the office is easy to reach.
-```
-
-**Dangling Modifier (غلط):**
-
-```text
-❌ Walking to work, the rain started.  (rain doesn't walk)
-✓  Walking to work, I got caught in the rain.
-```
-
----
-
-## ۲۱.۵ Advanced Modals: should have و …
-
-Modal + **have + past participle** برای **گذشته** — regret، criticism، speculation.
-
-| ساختار | معنی | نمونه |
-|--------|------|-------|
-| should have | انتظار/انتقاد — انجام نشد | `You should have told me earlier.` |
-| shouldn't have | کار اشتباه انجام شد | `I shouldn't have sent that email.` |
-| could have | امکان بود، انجام نشد | `We could have avoided the delay.` |
-| might/may have | حدس دربارهٔ گذشته | `She might have missed the bus.` |
-| must have | نتیجه‌گیری قوی | `He must have forgotten.` |
-| needn't have | انجام دادید و لازم نبود | `You needn't have waited so long.` |
-| didn't need to | لازم نبود (شاید انجام دادید شاید نه) | `I didn't need to print it.` |
-
-**تفاوت مهم:**
-
-```text
-needn't have done = you did it, but it wasn't necessary
-didn't need to do = it wasn't necessary (unclear if you did it)
-```
-
----
-
-## ۲۱.۶ Hedging (نرم‌سازی ادعا)
-
-در Academic/Professional Writing، ادعای مطلق (`X causes Y`) ضعیف است مگر با Evidence قوی. **Hedging** با Modal، Adverb و Passive احتمال را نشان می‌دهد.
-
-| نوع | ابزار | نمونه |
-|-----|-------|-------|
-| Modal | may, might, could | `This may indicate a trend.` |
-| Adverb | perhaps, apparently, generally | `The results generally support the theory.` |
-| Verb | seem, appear, tend | `The data appear to suggest…` |
-| Quantifier | some, many, often | `Many participants reported…` |
-| Passive | It is believed that | `It is widely believed that…` |
-
-**قبل/بعد:**
-
-```text
-Strong:  Social media destroys attention spans.
-Hedged:  Heavy social media use may reduce attention spans in some users.
-```
-
----
-
-## ۲۱.۷ Nominalization (اسم‌سازی)
-
-**Nominalization** تبدیل فعل/صفت به **Noun (اسم)** — Style رسمی و Academic.
-
-```text
-Verb-heavy:  We analyzed the data and then we implemented changes.
-Nominalized: The analysis of the data led to the implementation of changes.
-```
-
-**واژه‌های رایج:**
-
-| فعل/صفت | اسم |
-|---------|-----|
-| decide | decision |
-| fail | failure |
-| available | availability |
-| consider | consideration |
-| improve | improvement |
-
-**تعادل:** Nominalization زیاد متن را سنگین و مبهم می‌کند (**Nominalization overload**). در Essay کوتاه، ترکیب جملهٔ فعل‌محور + یک Nominalization بهتر است.
-
----
-
-## ۲۱.۸ Concision (اختصار)
-
-**Concision** = همان معنا با کلمات کمتر — بدون حذف محتوا.
-
-| Wordy | Concise |
-|-------|---------|
-| due to the fact that | because |
-| in order to | to |
-| at this point in time | now |
-| make a decision | decide |
-| a large number of | many |
-| it is important that you | you should |
-
-**نمونه بازنویسی:**
-
-```text
-Wordy:  The reason why the project failed is because of poor planning.
-Concise: The project failed because of poor planning.
-```
-
----
-
-## ۲۱.۹ اشتباهات Advanced رایج
-
-| خطا | توضیح | اصلاح |
-|-----|-------|-------|
-| Dangling participle | Subject Participle ≠ Subject اصلی | جمله را کامل یا Subject را یکسان کنید |
-| Double modal | `He must can…` | فقط یک Modal: `He must be able to…` |
-| Over-hedging | `It might perhaps possibly seem…` | یک یا دو لایه Hedging کافی است |
-| Inversion در هر جمله | Style مصنوعی | فقط برای تأکید واقعی |
-| `would of` | اشتباه شنیداری | `would have` / `would've` |
-| Subjunctive ناقص | `suggest that he goes` | `suggest that he go` |
-
----
-
-## ۲۱.۱۰ تمرین‌ها و جمع‌بندی
-
-### تمرین ۱
-
-این جملات را با Cleft بازنویسی کنید (یک Element را تأکید کنید):
-
-1. `The budget cut affected the training program.`
-2. `We need better communication.`
-
-### تمرین ۲
-
-Wordy → Concise:
-
-`In spite of the fact that the meeting was short, it was still unproductive.`
-
-### تمرین ۳
-
-یک پاراگراف ۶۰–۸۰ کلمه‌ای دربارهٔ «اثر خواب بر یادگیری» با Hedging بنویسید (حداقل ۳ ابزار Hedging).
-
-### چک‌لیست Style
-
-- [ ] Inversion/Cleft فقط برای تأکید، نه تزیین
-- [ ] Participle Subject درست
-- [ ] Hedging در ادعاهای علمی
-- [ ] Nominalization متعادل
-- [ ] Concision بدون حذف معنا
-
----
-
-## جمع‌بندی
-
-Grammar پیشرفته **ابزار Style** است: Inversion و Cleft برای تأکید؛ Participle برای فشردگی؛ Modalهای `have` برای گذشتهٔ فرضی؛ Hedging و Nominalization برای Academic Tone؛ Concision برای وضوح. همیشه سؤال کنید: «این ساختار خواننده را به کجا هدایت می‌کند؟»
-
-**مسیر بعدی:** [فصل ۲۲](22-idioms-register-pragmatics-and-culture.md) — Register، Idiom و Pragmatics در موقعیت واقعی.
+**قبلی:** [۲۰ — Writing از پاراگراف تا Essay](20-writing-from-paragraph-to-essay.md) | **بعدی:** [۲۲ — Idiom، Register و Culture](22-idioms-register-pragmatics-and-culture.md)

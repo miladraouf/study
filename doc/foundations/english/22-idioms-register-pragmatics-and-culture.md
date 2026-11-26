@@ -26,245 +26,63 @@
  }
 </style>
 
-# ۲۲. Idiom (اصطلاح)، Register (سبک)، Pragmatics (کاربرد زبان) و Culture (فرهنگ)
+# ۲۲. Idiom، Register، Pragmatics و Culture
 
-در سطح Expert، «Grammar درست» کافی نیست؛ باید بدانید **با چه کسی**، **در چه موقعیت**، **چه چیزی** بگویید. این فصل Register، Idiom موضوعی، Speech Act (درخواست/امتناع/شکایت)، Politeness و تفاوت‌های US/UK را پوشش می‌دهد — با هشدار دربارهٔ ترجمهٔ تحت‌اللفظی اصطلاحات فارسی.
+Grammar درست کافی نیست اگر ندانید با چه کسی، در چه کانال، و با چه فاصلهٔ اجتماعی حرف می‌زنید. رضا یک پیام رسمی به تأمین‌کننده می‌فرستد، بعد در چت با همکار تیم بین‌المللی شوخی کوتاه می‌کند، و پشت پیشخوان با گردشگر مؤدب ولی گرم حرف می‌زند — سه `Register (سبک زبانی)` در یک روز کاری.
 
-**هدف یادگیری:** Formal/Neutral/Informal را تشخیص و انتخاب کنید؛ Idiom رایج Time/Work/Emotion را در Context درست به‌کار ببرید؛ درخواست و امتناع را مؤدبانه بیان کنید؛ از Literal Translation (ترجمهٔ تحت‌اللفظی) اصطلاح فارسی اجتناب کنید.
+**هدف یادگیری:** Formal و Informal را آگاهانه عوض کنید، Idiom را در Context درست به کار ببرید، و با گردشگر و همکار، درخواست و امتناع را از نظر فرهنگی مؤدبانه شکل دهید.
 
-**پیش‌نیاز:** [فصل ۱۱ — Functional English](11-everyday-situations-and-functional-english.md)، [فصل ۱۶ — Collocation](16-phrasal-verbs-collocations-and-word-families.md)، [فصل ۱۹ — Speaking](19-speaking-fluency-and-conversation-skills.md)، [فصل ۲۱ — Style](21-advanced-grammar-and-style.md).
+**پیش‌نیاز:** [فصل ۱۱ — Functional English](11-everyday-situations-and-functional-english.md)، [فصل ۱۹ — Speaking](19-speaking-fluency-and-conversation-skills.md)، [فصل ۲۱ — Style](21-advanced-grammar-and-style.md)
 
-**خروجی پایان فصل:** سه دیالوگ با Register متفاوت؛ لیست ۱۰ Idiom با مثال؛ بازنویسی ۵ جملهٔ «فارسی‌فکر» به انگلیسی طبیعی.
-
-**قبلی:** [Grammar پیشرفته](21-advanced-grammar-and-style.md) | **بعدی:** [تلفظ Connected Speech](23-pronunciation-connected-speech-and-intonation.md)
+**خروجی پایان فصل:** یک ایمیل Formal کوتاه، یک پیام چت Informal هم‌معنی، و یک دیالوگ پیشخوان با درخواست/امتناع مؤدبانه می‌نویسید یا ضبط می‌کنید.
 
 ---
 
-## فهرست
+این فصل از «درست گفتن» به «درست برای این آدم و این کانال گفتن» می‌رود. همان سفارش فنجان می‌تواند Formal، Neutral یا Informal باشد؛ تفاوت را فاصلهٔ اجتماعی می‌سازد، نه معنی خام.
 
-1. [Register: Formal / Neutral / Informal](#۲۲۱-register-formal--neutral--informal)
-2. [Idiom بر اساس موضوع](#۲۲۲-idiom-بر-اساس-موضوع)
-3. [Speech Acts: Request, Refuse, Complain](#۲۲۳-speech-acts-request-refuse-complain)
-4. [Politeness (مودبانگی) و Face (وجهه)](#۲۲۴-politeness-مودبانگی-و-face-وجهه)
-5. [یادداشت‌های فرهنگی US / UK](#۲۲۵-یادداشت‌های-فرهنگی-us--uk)
-6. [اجتناب از ترجمهٔ تحت‌اللفظی فارسی](#۲۲۶-اجتناب-از-ترجمهٔ-تحت‌اللفظی-فارسی)
-7. [اشتباهات رایج](#۲۲۷-اشتباهات-رایج)
-8. [تمرین‌ها و جمع‌بندی](#۲۲۸-تمرین‌ها-و-جمع‌بندی)
+## Register مثل لباس محیط
 
----
+`Register` را مثل لباس محیط ببینید. ایمیل به تأمین‌کننده با `Dear Mr. …`، `I am writing to inquire about…`، `I would appreciate it if…`، `Kind regards` فاصله و احترام می‌سازد. همان محتوا در چت با سارا از تیم بازاریابی می‌تواند بشود: `Hey Sara — any update on the cup order? We’re getting low.` کوتاه‌تر، گرم‌تر، بدون salutation سنگین.
 
-## اهداف یادگیری
+اگر Register را عوض کنید — چت را مثل قرارداد حقوقی بنویسید یا به مدیر ارشد بگویید `Yo, fix this` — پیام حتی با معنی درست، اثر اجتماعی غلط می‌گذارد. Neutral جایی وسط است: برای همکار جدید یا کانال عمومی تیم، نه خیلی خشک، نه خیلی خودمانی. رضا قبل از Send یک سؤال ساده می‌پرسد: این مخاطب کیست و کانال چیست؟
 
-پس از این فصل می‌توانید:
+یک نشانهٔ عملی اشتباه Register این است که بعد از Send کمی شرمنده می‌شوید بدون اینکه Grammar غلطی ببینید. آن حس معمولاً از فاصلهٔ اجتماعی می‌آید، نه از فعل. رضا یاد گرفته پیش‌نویس Formal را یک‌بار با صدای بلند بخواند؛ اگر شبیه چت شد، دوباره فاصله می‌گذارد.
 
-- لحن Formal/Neutral/Informal را برای ایمیل، چت و جلسه تنظیم کنید؛
-- حداقل ۱۵ Idiom پرکاربرد را در جمله به‌کار ببرید؛
-- درخواست را Indirect و امتناع را Soft بنویسید؛
-- شکایت را Assertive ولی Professional بیان کنید؛
-- تفاوت‌های کوچک US/UK را در واژه و Social cue بشناسید.
+## Idiom در Context، نه از فهرست خشک
 
----
+`Idiom (اصطلاح)` لایهٔ رنگی زبان است، اما فقط وقتی شنونده همان دایره را دارد. در چت، سارا می‌گوید `We’re snowed under this week` یعنی خیلی شلوغ‌اند؛ رضا جواب می‌دهد `No worries — keep me in the loop.` اصطلاحات زمان و کار مثل `behind schedule`، `on the same page`، `touch base` در تیم بین‌المللی رایج‌اند چون نسبتاً شفاف‌اند.
 
-## ۲۲.۱ Register: Formal / Neutral / Informal
+اصطلاحات احساسی خیلی محاوره‌ای یا محلی را رضا پشت پیشخوان با گردشگر غریبه sparingly به کار می‌برد. اگر مشتری معنی را نگیرد، مؤدبانه بودن از بین می‌رود. قانون عملی این است که Idiom را اول بشنوید و در Context یاد بگیرید، نه از فهرست ترجمه‌شده. هرگز اصطلاح فارسی را تحت‌اللفظی انگلیسی نکنید؛ «دل کسی را به دست آوردن» را با جملهٔ طبیعی مثل `I’d like to make it up to you` بگویید، نه با تصویر قلب و دست.
 
-**Register (سبک)** ترکیب واژه، Grammar، Contractions و Idiom برای یک Audience و Situation است.
+## Pragmatics؛ عمل اجتماعی پشت جمله
 
-| لایه | Audience | واژه | Contractions | Idiom |
-|------|----------|------|--------------|-------|
-| Formal | مدیر، استاد، سند رسمی | `commence`, `request`, `inform` | کم | تقریباً نه |
-| Neutral | همکار، ایمیل روزمره | `start`, `ask`, `tell` | گاهی | کم |
-| Informal | دوست، چت | `kick off`, `give sb a heads-up` | زیاد | بله |
+`Pragmatics (کاربرد زبان در موقعیت)` می‌پرسد عمل اجتماعی چیست: درخواست، امتناع، شکایت، عذرخواهی. گردشگر می‌پرسد آیا می‌توانند لپ‌تاپ را چهار ساعت روی میز کوچک کنار پنجره بگذارند در ساعت شلوغ. امتناع مستقیم «No» ممکن است تند باشد.
 
-**یک معنا — سه Register:**
+مسیر مؤدبانه‌تر توضیح محدودیت و پیشنهاد جایگزین است: `I’m afraid that table is for short stays during peak hours. There’s a quieter corner near the back if that helps.` درخواست خود رضا از مشتری برای جابه‌جایی هم با softeners نرم می‌شود: `Could I ask you to…`، `Would you mind…`، `I was wondering if…`. در ایمیل Formal همان Softenerها پررنگ‌ترند؛ در چت، یک `sorry — quick ask` اغلب کافی است.
 
-```text
-Formal:   I would appreciate it if you could submit the report by Friday.
-Neutral:  Please send the report by Friday.
-Informal: Can you get the report to me by Fri?
-```
+شکایت مشتری هم Pragmatics است. اگر چای سرد رسیده، عذرخواهی + اقدام بهتر از توضیح طولانی دفاعی است: `I’m sorry about that — I’ll make a fresh one for you now.` دفاع Grammar-perfect که تقصیر را پخش کند، اغلب رابطه را بدتر می‌کند حتی اگر حق با شما باشد.
 
-**سوئیچ Register:** در یک ایمیل Formal از `gonna`, `wanna`, `kids` استفاده نکنید. در چت Informal، `I hereby inform you` خنده‌دار یا گنگ است.
+## ادب فرهنگی با گردشگر و تیم
 
----
+فرهنگ اینجا فقط «آداب کشورها» نیست؛ انتظار دربارهٔ مستقیم بودن، فاصله، و خنده است. بعضی گردشگرها Small Talk کوتاه دربارهٔ آب‌وهوا یا سفر را دوست دارند؛ بعضی فقط سفارش می‌خواهند. رضا با سؤال باز کم‌فشار شروع می‌کند و اگر پاسخ کوتاه بود، به کار پیشخوان برمی‌گردد تا کسی احساس فشار نکند.
 
-## ۲۲.۲ Idiom بر اساس موضوع
+در تیم بین‌المللی، طنز دربارهٔ افراد غایب یا لهجه خطرناک است؛ طنز دربارهٔ صف طولانی یا دستگاه بخار معمولاً امن‌تر است. وقتی مطمئن نیستید، Register را یک پله رسمی‌تر نگه دارید تا صمیمی‌تر شدن بعدی آسان باشد — برعکسش سخت‌تر است. این احتیاط نشانهٔ ضعف نیست؛ نشانهٔ خواندن اتاق است.
 
-**Idiom (اصطلاح)** عبارتی است که معنای کل آن از مجموع کلمات جداست. فقط در Context مناسب به‌کار ببرید — در Essay Formal معمولاً محدود.
+## یک روز، سه کانال
 
-### Time (زمان)
+مسیر یک روز کامل این سه لایه را به هم وصل می‌کند: صبح ایمیل Formal برای سفارش فنجان، ظهر چت Informal برای هماهنگی شیفت، عصر دیالوگ پیشخوان با گردشگر که هم وضوح دارد هم احترام. هر کانال معنی مشابهی می‌تواند داشته باشد، اما پوست اجتماعی متفاوت.
 
-| Idiom | معنی | نمونه |
-|-------|------|-------|
-| in the nick of time | دقیقاً سر وقت | `We arrived in the nick of time.` |
-| kill time | وقت گذراندن | `We killed time at the café.` |
-| once in a blue moon | به‌ندرت | `I travel once in a blue moon.` |
-| call it a day | تمام کردن کار امروز | `Let's call it a day.` |
-| around the clock | شبانه‌روز | `They worked around the clock.` |
+دام رایج ترجمهٔ ذهنی فارسی به انگلیسی با لحن فارسی است. دام دیگر استفاده از Idiom زیاد برای «native به نظر رسیدن» در موقعیت Formal است. وقتی Register، Idiom و Pragmatics هم‌زمان درست باشند، رضا نه فقط درست حرف می‌زند — مناسب حرف می‌زند، و این همان مهارتی است که کافه و تیم را بدون اصطکاک جلو می‌برد.
 
-### Work (کار)
+## تمرین سریع هم‌معنی، سه لحن
 
-| Idiom | معنی | نمونه |
-|-------|------|-------|
-| get the ball rolling | شروع کردن | `Let's get the ball rolling.` |
-| touch base | هماهنگ کوتاه | `I'll touch base with you tomorrow.` |
-| on the same page | هم‌نظر/هم‌فهم | `Are we on the same page?` |
-| back to the drawing board | شروع دوباره | `The plan failed — back to the drawing board.` |
-| learn the ropes | یاد گرفتن کار | `She's still learning the ropes.` |
+یک درخواست واحد را سه بار بنویسید یا بگویید: «نیاز به تأیید سفارش فنجان تا فردا.» نسخهٔ Formal برای تأمین‌کننده، نسخهٔ Neutral برای ایمیل داخلی تیم، نسخهٔ Informal برای چت با سارا. معنی یکی است؛ فاصلهٔ اجتماعی فرق می‌کند.
 
-### Emotion (احساس)
+اگر هر سه نسخه را بدون فکر یکسان بنویسید، هنوز Register را حس نکرده‌اید. اگر نسخهٔ Informal را به تأمین‌کننده بفرستید، حتی با Grammar بی‌نقص، رابطه آسیب می‌بیند. این فصل دقیقاً همان مرز را تمرین می‌کند تا فردا انتخاب لحن، غریزی‌تر از ترجمهٔ تحت‌اللفظی شود.
 
-| Idiom | معنی | نمونه |
-|-------|------|-------|
-| under the weather | کمی بیمار | `I'm feeling under the weather.` |
-| on cloud nine | خیلی خوشحال | `She was on cloud nine.` |
-| get cold feet | ترسیدن قبل از اقدام | `He got cold feet before the interview.` |
-| blow off steam | تخلیهٔ استرس | `I went for a run to blow off steam.` |
-| keep one's chin up | امیدوار ماندن | `Keep your chin up!` |
+در پایان هر ایستگاه، یک لحظه از خود بپرسید: اگر مخاطب فقط همین بخش را بشنود یا بخواند، آیا می‌داند بعداً چه باید بکند؟ اگر جواب منفی است، هنوز مسیر اجرا کامل نیست.
 
-> Idiom را در **Collocation** یاد بگیرید — با فعل و Situation، نه به‌تنهایی.
 
 ---
 
-## ۲۲.۳ Speech Acts: Request, Refuse, Complain
-
-**Speech Act (کنش گفتاری)** = کاری که با گفتن انجام می‌دهید (درخواست، امتناع، …).
-
-### Request (درخواست)
-
-**Direct:** `Open the window.` — فقط برای Authority یا Informal.
-
-**Indirect (مودبانه‌تر):**
-
-```text
-Could you open the window, please?
-Would you mind opening the window?
-I was wondering if you could open the window.
-```
-
-**Professional:**
-
-```text
-Would it be possible to reschedule our meeting to Thursday?
-I'd appreciate your feedback on the draft when you have a moment.
-```
-
-### Refuse (امتناع)
-
-Soft Refusal = تشکر + امتناع + دلیل/جایگزین
-
-```text
-Thanks for thinking of me, but I won't be able to join this time.
-I'm afraid I'm fully booked on that day. Could we try next week?
-```
-
-**اجتناب:** `No.` تنها در Formal — بدون توضیح کوتاه.
-
-### Complain (شکایت)
-
-**Professional Complaint** = Fact + Impact + Request
-
-```text
-I'm writing because my order (#4521) arrived damaged.
-The package was torn and one item is broken.
-Could you please arrange a replacement or refund?
-```
-
-**Aggressive (اجتناب):** `You always mess up.` → `This is the second delay this month, and it affects our deadline.`
-
----
-
-## ۲۲.۴ Politeness (مودبانگی) و Face (وجهه)
-
-**Politeness** در Pragmatics یعنی حفظ **Face (وجهه)** — احترام خود و طرف مقابل.
-
-| استراتژی | نمونه |
-|----------|-------|
-| Mitigation (نرم‌سازی) | `sort of`, `a bit`, `maybe` |
-| Indirectness | سؤال به‌جای دستور |
-| Positive politeness | `Thanks for your patience.` |
-| Apology + repair | `Sorry for the confusion — here's the correct file.` |
-
-**Small Talk (گپ کوتاه)** قبل از Business در US/UK رایج است: `How's your week going?` — جواب کوتاه مثبت، سپس موضوع اصلی.
-
----
-
-## ۲۲.۵ یادداشت‌های فرهنگی US / UK
-
-| موضوع | US | UK |
-|-------|----|----|
-| واژه | elevator, apartment, vacation | lift, flat, holiday |
-| تاکسی | cab | taxi (هر دو فهمیده می‌شود) |
-| Directness | گاهی مستقیم‌تر | گاهی Indirect بیشتر |
-| Humor | Self-deprecating رایج | Understatement (`not bad` = quite good) |
-| Titles | First name زودتر | Mr/Ms مدت بیشتر در Formal |
-
-**هر دو:** Personal space، Queue (صف)، «please/thank you» در خدمات مهم است. Stereotype را مطلق نگیرید — Individual و Industry (Tech vs Law) تفاوت زیاد دارد.
-
----
-
-## ۲۲.۶ اجتناب از ترجمهٔ تحت‌اللفظی فارسی
-
-اصطلاح فارسی را کلمه‌به‌کلمه به انگلیسی نبرید — معادل **Pragmatic (کاربردی)** پیدا کنید.
-
-| فارسی (تحت‌اللفظی ❌) | انگلیسی طبیعی ✓ |
-|----------------------|-----------------|
-| My hand doesn't reach it | I can't afford it / It's out of my reach |
-| I gave my life (برای کاری) | I put my heart into it / I worked tirelessly |
-| Water goes up (موفق شد) | It worked out / Things picked up |
-| Don't eat my brain | Stop nagging me / Stop bothering me |
-| I am hot for work | I'm eager to work / I'm keen to get started |
-
-**روش:** وقتی Idiom فارسی به ذهنتان رسید، بپرسید: «Native speaker این **Situation** را چطور می‌گوید؟» — نه «این کلمات انگلیسی چیست؟»
-
----
-
-## ۲۲.۷ اشتباهات رایج
-
-| اشتباه | چرا | اصلاح |
-|--------|-----|-------|
-| Idiom در Essay Formal زیاد | Tone نامناسب | Neutral/academic واژه |
-| Register مخلوط | `Dear Sir, gonna send u…` | یک Register انتخاب کنید |
-| Over-apologizing | `Sorry sorry sorry` | یک apology + action |
-| Literal Persian idiom | غیرطبیعی یا خنده‌دار | equivalent pragmatic |
-| Idiom بدون Context | `kill time` در جلسه با CEO | Neutral: `wait for a while` |
-
----
-
-## ۲۲.۸ تمرین‌ها و جمع‌بندی
-
-### تمرین ۱ — Register
-
-این جمله را Formal کنید: `Hey, can u send me the stuff asap?`
-
-### تمرین ۲ — Speech Act
-
-سه روش Indirect برای این درخواست بنویسید: *Borrow your notes for one day.*
-
-### تمرین ۳ — Idiom
-
-با Idiom Work، یک دیالوگ ۴ خطی بین دو همکار بنویسید (`touch base`, `on the same page`).
-
-### تمرین ۴ — Persian trap
-
-ترجمهٔ تحت‌اللفظی را اصلاح کنید: `I want to eat your liver.` (اصطلاح محبت فارسی)
-
-<details>
-<summary>راهنما</summary>
-مثلاً: `I care about you so much.` / `You mean a lot to me.`
-</details>
-
-### چک‌لیست Pragmatics
-
-- [ ] Audience و Relationship مشخص است؟
-- [ ] Register یکدست است؟
-- [ ] Request Indirect و Refusal با Softener؟
-- [ ] Idiom در Context مناسب؟
-- [ ] معادل Pragmatic به‌جای Literal؟
-
----
-
-## جمع‌بندی
-
-Idiom و Register «چسب» Communication واقعی هستند. Formal برای سند و Authority؛ Informal برای رابطهٔ نزدیک؛ بیشتر ایمیل‌ها Neutral. Speech Act را با Indirectness و Face مدیریت کنید. فرهنگ US/UK را به‌عنوان تمایل آماری ببینید، نه قانون. مهم‌تر از همه: اصطلاح فارسی را **معنا** کنید، نه **کلمه**.
-
-**مسیر بعدی:** [فصل ۲۳](23-pronunciation-connected-speech-and-intonation.md) — گفتار طبیعی و Intonation.
+**قبلی:** [۲۱ — Grammar پیشرفته و Style](21-advanced-grammar-and-style.md) | **بعدی:** [۲۳ — تلفظ Connected Speech](23-pronunciation-connected-speech-and-intonation.md)

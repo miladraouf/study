@@ -28,341 +28,59 @@
 
 # ۶. سؤال، نفی و ترتیب کلمات
 
-تا اینجا جملهٔ مثبت ساختید؛ برای مکالمهٔ واقعی به **Question** (سؤال)، **Negative** (نفی) و **Short Answer** (پاسخ کوتاه) نیاز دارید. این فصل Yes/No Question با `be`/`do`/`does`، WH-Question، ترتیب کلمات، Subject Question و اشتباهات رایج فارسی‌زبانان را پوشش می‌دهد.
+**هدف یادگیری:** از مشتری سؤال بپرسی و بگویی چه چیزی را نداری؛ با ترتیب درست Auxiliary و Subject.
 
-**پیش‌نیاز فصل:** [فصل ۵ — فعل‌های be/have و زمان‌های حال](05-verb-be-have-and-present-tenses.md)
+**پیش‌نیاز:** [فصل ۵ — فعل‌های be/have و زمان‌های حال](05-verb-be-have-and-present-tenses.md)
 
-**خروجی پایان فصل:** سؤال Yes/No و WH می‌پرسید؛ جمله را منفی می‌کنید؛ Short Answer درست می‌دهید؛ Subject Question را از Object Question تشخیص می‌دهید.
+**خروجی پایان فصل:** بتوانی Yes/No و WH بپرسی، جمله را منفی کنی، و Short Answer کوتاه بدهی.
 
 ---
 
-**قبلی:** [فصل ۵ — فعل‌های be/have و زمان‌های حال](05-verb-be-have-and-present-tenses.md) | **بعدی:** [فصل ۷ — زمان‌های گذشته و روایت](07-past-tenses-and-storytelling.md)
+## وقتی خبر کافی نیست
 
-## فهرست مطالب
+رضا می‌تواند بگوید `I make tea` یا `I'm making tea`. اما مکالمهٔ کانتر با Statement (جملهٔ خبری) alone تمام نمی‌شود. باید بپرسد مشتری چه می‌خواهد، تأیید کند درست شنیده، و وقتی چیزی موجود نیست واضح بگوید ندارد.
 
-- [۱. اهداف یادگیری](#۱-اهداف-یادگیری)
-- [۲. Statement در برابر Question](#۲-statement-در-برابر-question)
-- [۳. Yes/No Questions با be](#۳-yesno-questions-با-be)
-- [۴. Yes/No Questions با do/does](#۴-yesno-questions-با-dodoes)
-- [۵. WH-Questions](#۵-wh-questions)
-- [۶. Negative Sentences](#۶-negative-sentences)
-- [۷. Short Answers](#۷-short-answers)
-- [۸. Subject Questions](#۸-subject-questions)
-- [۹. Present Continuous: سؤال و نفی](#۹-present-continuous-سؤال-و-نفی)
-- [۱۰. اشتباهات فارسی‌زبانان](#۱۰-اشتباهات-فارسی‌زبانان)
-- [۱۱. Mini Dialogues](#۱۱-mini-dialogues)
-- [۱۲. تمرین‌ها](#۱۲-تمرین‌ها)
-- [۱۳. جمع‌بندی](#۱۳-جمع‌بندی)
+این‌جا خبر به Question (سؤال) و Negative (نفی) تبدیل می‌شود. در انگلیسی فقط علامت سؤال آخر کافی نیست؛ Word Order (ترتیب کلمات) عوض می‌شود و Auxiliary (فعل کمکی) جلو می‌آید. اگر ترتیب را مثل فارسی نگه دارد و فقط لحن را بالا ببرد — `You want tea?` — گاهی فهمیده می‌شود، ولی الگوی استاندارد و قابل‌اعتماد Inversion است: کمکی قبل از فاعل.
 
-## ۱. اهداف یادگیری
+نیت اول رضا اغلب این است: «آیا این را می‌خواهی؟» یا «چای دارم / ندارم». شکست وقتی رخ می‌دهد که Auxiliary جا بیفتد، یا `-s` بعد از `does` بماند، یا نفی مبهم با لبخند جایگزین شود و مشتری فکر کند سفارش تأیید شده است.
 
-پس از این فصل:
+مسیر این فصل همان چرخه است: نیت پرسش یا نفی → چیدن ترتیب درست → خروجی که توریست بدون حدس اضافه بفهمد. اگر فقط لحن را عوض کنی و ترتیب را نه، در کلاس و جلسهٔ رسمی ضعیف‌تر به نظر می‌رسی؛ حتی وقتی در کافه هنوز حدس بزنند.
 
-1. فرمول جابه‌جایی Auxiliary برای Yes/No Question را اعمال می‌کنید.
-2. هشت WH-word رایج را در سؤال به‌کار می‌برید.
-3. `don't/doesn't` و `isn't/aren't` را در نفی درست می‌نویسید.
-4. Short Answer بدون تکرار کامل جمله می‌دهید.
-5. تفاوت `Who called you?` و `Who did you call?` را می‌دانید.
+## Yes/No و WH روی کانتر
 
-## ۲. Statement در برابر Question
+با فعل `be` خودِ `am/is/are` جابه‌جا می‌شود: `You are ready` → `Are you ready?` / `Is the tea hot?` / `Are they students?` برای Present Simple فعل اصلی، `do/does` می‌آید: `Do you want tea?` / `Does he take sugar?`
 
-**Statement** (خبر): Subject قبل از Verb (یا بعد از be در مثبت).
+دقت کن که بعد از `does` فعل به شکل پایه برمی‌گردد: `Does she want...؟` نه `Does she wants`. برای Present Continuous دوباره `be` جلو می‌آید: `Are you ordering now?` / `Is he waiting?` Yes/No Question پاسخش می‌تواند کوتاه باشد؛ لازم نیست کل جمله تکرار شود.
 
-```text
-She is a doctor.
-They work here.
-```
+WH-Question وقتی جزئیات می‌خواهی ساخته می‌شود: `What`، `Where`، `When`، `Who`، `Why`، `How`، و `How much` / `How many`. ترتیب معمول این است: WH + Auxiliary + Subject + Verb. رضا می‌پرسد `What do you want?` / `How much is it?` / `Where is the cup?` / `When do you close?` / `How many cups?`
 
-**Question**: Auxiliary (کمکی) **قبل از** Subject.
+دام فارسی‌زبانان نگه داشتن ترتیب خبری است: `What you want?` Auxiliary را جا انداخته و جمله لنگ می‌ماند. Subject Question کمی فرق دارد: وقتی `Who` خودِ فاعل است، اغلب `do/does` نمی‌خواهد — `Who wants tea?` در برابر سؤالی که مفعول را می‌پرسد. در سطح پایه همین آگاهی کافی است که همهٔ `Who...؟`ها یک شکل نیستند.
 
-```text
-Is she a doctor?
-Do they work here?
-```
+## نفی: گفتنِ «نداریم» بدون ابهام
 
-> در انگلیسی **Inversion** (وارونگی) برای سؤال — نه فقط علامت ؟ در انتها.
+Negative با `not` روی Auxiliary ساخته می‌شود. با `be`: `I'm not busy.` / `The tea isn't ready.` / `They aren't here.` با Present Simple: `I don't have oat milk.` / `He doesn't want sugar.` دوباره بعد از `doesn't` فعل پایه می‌ماند.
 
-## ۳. Yes/No Questions با be
+با Continuous: `I'm not making coffee.` / `She isn't waiting.` برای رضا این خروجی حیاتی است: وقتی مشتری چیزی بخواهد که در کافه نیست، باید سریع و مؤدب بگوید `We don't have oat milk.` / `I'm sorry, we don't have that today.` ابهام این‌جا گران تمام می‌شود؛ لبخند بدون نفی واضح، سفارش غلط می‌سازد و اعتماد مکالمه را می‌شکند.
 
-`be` خودش Auxiliary است → جابه‌جایی با Subject.
+Short Answer (پاسخ کوتاه) مکالمه را طبیعی می‌کند. به‌جای تکرار کامل جمله می‌گویی `Yes, I do.` / `No, I don't.` / `Yes, it is.` / `No, we don't.` / `Yes, I am.` Auxiliary جواب باید با Auxiliary سؤال هم‌خوان باشد. اگر بپرسند `Do you have tea?` جواب `Yes, I am` غلط است؛ باید `Yes, I do` باشد.
 
-| Statement | Question |
-|-----------|----------|
-| You are ready. | **Are** you ready? |
-| He is late. | **Is** he late? |
-| They are students. | **Are** they students? |
+این هماهنگی کوچک همان Feedback لحظه‌ای شنونده است. می‌فهمد بلدی سؤال را شنیده‌ای و داری روی همان محور جواب می‌دهی، نه روی محور تصادفی. در جلسهٔ آنلاین تیم هم همین الگو جلوی سکوت طولانی را می‌گیرد.
 
-### Negative Question (پیشرفتهٔ مختصر)
+## از سؤال مشتری تا پاسخ قابل‌اتکا
 
-```text
-Isn't she coming? (= I thought she was)
-Aren't you tired?
-```
+مسیر کامل یک تبادل کوتاه را دنبال کن. مشتری می‌پرسد `Do you have green tea?` رضا یا دارد: `Yes, we do.` یا ندارد: `No, we don't. We have black tea.` بعد خودش سؤال می‌کند `Do you want a cup?` / `How many cups?`
 
-## ۴. Yes/No Questions با do/does
+اگر وسط کار Continuous لازم شد: `Are you waiting for takeaway?` — `No, I'm not. I'm sitting here.` ترتیب همیشه کمکی را دیده نگه می‌دارد؛ فاعل را بعد از آن؛ فعل اصلی را سر جایش. در جلسهٔ آنلاین تیم هم همین اسکلت کار می‌کند: `Do you mean this slide?` / `I don't understand. Could you repeat that?`
 
-برای افعال **غیر از be** در Present Simple، از **do/does** کمکی استفاده می‌شود:
+| نیت | خروجی نمونه |
+|-----|-------------|
+| پرسیدن موجودی | Do you have tea? |
+| نفی موجودی | We don't have oat milk. |
+| جزئیات سفارش | What do you want? / How much is it? |
 
-```text
-Do + I/you/we/they + base verb?
-Does + he/she/it + base verb? (بدون -s روی فعل اصلی)
-```
+خطاهای رایج را قبل از شیفت مرور کن: جا انداختن `do/does`، گذاشتن `-s` بعد از `does`، جواب Short با Auxiliary اشتباه، و ساختن سؤال فقط با لحن بدون جابه‌جایی.
 
-| Statement | Question |
-|-----------|----------|
-| I like coffee. | **Do** you like coffee? |
-| She works here. | **Does** she work here? |
-| They have a car. | **Do** they have a car? |
-
-> ✗ `Does she works?` → ✓ `Does she **work**?`
-
-### have — do یا have got
-
-```text
-Do you have time?
-Have you got time? (Br)
-```
-
-## ۵. WH-Questions
-
-**WH-Question** با کلمهٔ پرسشی شروع می‌شود؛ بقیهٔ ترتیب مثل Yes/No.
-
-### WH-words رایج
-
-| WH | پرسش | مثال |
-|----|------|------|
-| What | چه چیز | **What** is your name? |
-| Who | چه کسی | **Who** is she? |
-| Where | کجا | **Where** do you live? |
-| When | کی | **When** does the class start? |
-| Why | چرا | **Why** are you late? |
-| How | چگونه | **How** do you spell it? |
-| Which | کدام | **Which** bus goes downtown? |
-| Whose | مال چه کسی | **Whose** bag is this? |
-
-### ساخت
-
-```text
-WH-word + am/is/are + subject? (با be)
-WH-word + do/does + subject + base verb?
-```
-
-```text
-What do you do? (= What's your job?)
-Where does he work?
-How old are you?
-What time is it?
-```
-
-### How + adjective/adverb
-
-```text
-How old are you?
-How much is it?
-How many books do you have?
-How often do you exercise?
-How long does it take?
-```
-
-## ۶. Negative Sentences
-
-### با be
-
-```text
-I am not tired. / I'm not tired.
-She is not here. / She isn't here.
-They are not ready. / They aren't ready.
-```
-
-### با do/does
-
-```text
-I/you/we/they + don't + base verb
-he/she/it + doesn't + base verb
-```
-
-```text
-I don't understand.
-He doesn't speak French.
-We don't have class today.
-```
-
-> بعد از `doesn't` فعل **بدون -s**: `She doesn't like` (نه `doesn't likes`).
-
-### any در نفی و سؤال
-
-```text
-I don't have any money.
-Do you have any questions?
-There aren't any seats left.
-```
-
-## ۷. Short Answers
-
-**Short Answer** (پاسخ کوتاه): فقط Auxiliary + subject — **نه** تکرار کامل.
-
-| Question | ✓ Short | ✗ Long (غیرضروری) |
-|----------|---------|-------------------|
-| Are you ready? | Yes, **I am**. | Yes, I am ready. |
-| Do you like tea? | No, **I don't**. | No, I don't like tea. |
-| Does she work here? | Yes, **she does**. | Yes, she works here. |
-| Is he a doctor? | No, **he isn't**. | No, he isn't a doctor. |
-
-> ✗ `Yes, I like.` → ✓ `Yes, **I do**.`
-
-## ۸. Subject Questions
-
-**Subject Question**: خود **Subject** ناشناخته است — **بدون do/does**.
-
-| Object Question | Subject Question |
-|-----------------|------------------|
-| Who **do you** call? (تو کی را…) | Who **calls** you? (چه کسی تو را…) |
-| What **did she** buy? | What **happened**? |
-| Who **does he** know? | Who **knows** the answer? |
-
-```text
-Who lives here? (Someone lives here — who?)
-Who do you live with? (You live with someone — who?)
-```
-
-> Subject Question = ترتیب Statement (Who + verb…).
-
-## ۹. Present Continuous: سؤال و نفی
-
-Auxiliary = `am/is/are`:
-
-```text
-Are you working now?
-Is she studying?
-What are they doing?
-
-I'm not working today.
-She isn't listening.
-We aren't going out tonight.
-```
-
-```text
-WH: Where are you going?
-Yes/No: Are they waiting for us?
-```
-
-## ۱۰. اشتباهات فارسی‌زبانان
-
-| اشتباه | علت | درست |
-|--------|-----|------|
-| `Why you are late?` | بدون inversion | **Why are you** late? |
-| `Does she likes…?` | -s اضافه | Does she **like**…? |
-| `She doesn't likes` | -s بعد از doesn't | She doesn't **like** |
-| `Yes, I like.` | Short answer | Yes, I **do**. |
-| `How many year you have?` | calque | **How old are you?** |
-| `Where you live?` | بدون do | **Where do you** live? |
-| `I am not agree` | agree = verb | I **don't agree** |
-| `Explain me` | فارسی | **Explain to me** / Explain it |
-
-### Word Order در جملهٔ پیچیده
-
-```text
-✓ I always drink coffee.
-✗ I drink always coffee.
-
-✓ She doesn't usually eat meat.
-✗ She doesn't eat usually meat.
-```
-
-## ۱۱. Mini Dialogues
-
-### دیالوگ ۱ — در محل کار
-
-```text
-A: Do you work on Fridays?
-B: No, I don't. I usually work from Monday to Thursday.
-
-A: Are you busy now?
-B: Yes, I am. I'm preparing a presentation.
-
-A: What time does the meeting start?
-B: It starts at three. Why? Do you want to join?
-
-A: Yes, I do. Where is it?
-B: It's in Room 4. Don't be late!
-```
-
-### دیالوگ ۲ — مسافر
-
-```text
-A: Excuse me, where is the nearest metro station?
-B: It's on Main Street. Do you see that big supermarket?
-
-A: Yes, I do.
-B: Go straight and turn left. It isn't far.
-
-A: How long does it take to walk?
-B: About ten minutes. Are you in a hurry?
-
-A: Not really. I don't have a meeting until noon.
-B: Then you're fine. Which line do you need?
-
-A: I don't know. How many lines are there?
-B: There are three. Where are you going?
-```
-
-### دیالوگ ۳ — آشنایی
-
-```text
-A: Hi, I'm Sara. What's your name?
-B: I'm Reza. Nice to meet you.
-
-A: Nice to meet you too. Where are you from?
-B: I'm from Shiraz. And you?
-
-A: I'm from London. Do you live here?
-B: Yes, I do. I study engineering. What do you do?
-
-A: I'm a teacher. Do you like it here?
-B: Yes, I do, but I don't know many people yet.
-
-A: Who do you know in the class?
-B: Just Ali. He doesn't speak much English, but he's friendly.
-```
-
-## ۱۲. تمرین‌ها
-
-### Recognition
-
-1. Yes/No یا WH؟ `___ do you live?` / `___ you live here?`
-2. Short answer: `Do they have children?` — `Yes, ___`
-3. Subject یا Object? `Who broke the window?` / `Who did you invite?`
-
-### Controlled Practice
-
-1. ۵ Statement → Yes/No Question (mix be و do/does).
-2. ۸ WH-Question دربارهٔ daily routine (what/when/how often/where).
-3. ۶ جمله Negative دربارهٔ خود (don't/doesn't/isn't).
-
-### Free Production
-
-1. Interview: ۱۰ سؤال از یک imaginary friend — پاسخ Short Answer.
-2. Recording: دیالوگ ۲ دقیقه‌ای در فروشگاه — قیمت، سایز، رنگ (WH + do/does).
-3. ۳ Subject Question + ۳ Object Question با `who/what`.
-
-<details>
-<summary>راهنمای پاسخ</summary>
-
-1. Where (WH) / Do (Yes-No)  
-2. Yes, they **do**.  
-3. Subject (who = agent unknown) / Object (you invite someone)  
-
-</details>
-
-## ۱۳. جمع‌بندی
-
-- Question = Inversion: Auxiliary قبل از Subject.
-- Present Simple: `do/does`؛ `be`: `am/is/are`.
-- WH-word + همان ترتیب Yes/No.
-- Negative: `don't/doesn't` + base verb؛ `-s` حذف شود.
-- Short Answer: Yes, I **do** / No, she **isn't**.
-- Subject Question بدون `do/does`.
-- فصل بعد: **Past Tense** و داستان‌گویی.
+اگر یک بار کامل مسیر را با صدای بلند بازی کنی — سؤال مشتری، Short Answer، نفی موجودی، سؤال جزئیات — می‌بینی مکالمه دیگر فقط خبرهای مثبت نیست. وقتی سؤال و نفی روان شد، می‌توانی بگویی دیروز در کافه چه گذشت — فصل بعد وارد Past و روایت می‌شود.
 
 ---
 

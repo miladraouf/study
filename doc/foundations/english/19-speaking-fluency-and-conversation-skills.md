@@ -28,274 +28,61 @@
 
 # ۱۹. روان‌گویی Speaking و مهارت مکالمه
 
-`Fluency (روان‌گویی)` یعنی پیام را **بدون توقف طولانی** برسانید؛ `Accuracy (دقت)` یعنی Grammar و Vocabulary درست. در مکالمهٔ واقعی هر دو مهم‌اند، اما **ترتیب اولویت** در سطح میانی: ابتدا ارتباط برقرار کنید، بعد دقت را بالا ببرید. این فصل Fillers، Turn-taking، Clarifying، Agreeing/Disagreeing، Shadowing، ضبط صدا، چارچوب مکالمه و کاهش ترجمهٔ ذهنی را پوشش می‌دهد.
+`Fluency (روان‌گویی)` یعنی پیام را بدون توقف طولانی برسانید؛ `Accuracy (دقت)` یعنی Grammar و Vocabulary درست باشند. در کافهٔ چای رضا و در جلسهٔ تیم بین‌المللی، شنونده اول می‌خواهد بفهمد چه می‌گویید؛ بعداً می‌توانید همان جمله را تمیزتر تمرین کنید.
+
+**هدف یادگیری:** با Filler، Turn-taking و Repair وقتی گیر می‌کنید مکالمه را زنده نگه دارید — چه با گردشگر پشت پیشخوان، چه در Meeting آنلاین.
 
 **پیش‌نیاز:** [فصل ۱۸ — Listening و Reading](18-listening-reading-strategies.md)، [فصل ۱۱ — Functional English](11-everyday-situations-and-functional-english.md)
 
-**خروجی پایان فصل:** ۵ دقیقه monologue یا dialogue بدون ترجمهٔ کلمه‌به‌کلمه ضبط می‌کنید؛ از filler و clarification phrase استفاده می‌کنید؛ موافقت/مخالفت مودبانه بیان می‌کنید.
+**خروجی پایان فصل:** یک دیالوگ کوتاه با مشتری و یک نوبت صحبت در جلسه ضبط می‌کنید؛ حداقل یک Filler، یک Clarification و یک Agree/Disagree مودبانه به‌کار می‌برید.
+
+---
+
+این فصل مسیر Speaking را از سکوت ترجمه‌محور به مکالمهٔ زنده می‌برد. داستان همان کافهٔ چای و همان تیم بین‌المللی است؛ فقط مهارت عوض می‌شود: حالا باید در لحظه حرف بزنید، نوبت بگیرید، و وقتی گیر کردید مکالمه را تعمیر کنید.
+
+## وقتی صف حرکت می‌کند و مغز هنوز ترجمه می‌کند
+
+صبح شلوغ کافه، رضا پشت پیشخوان ایستاده و توریستی از منوی انگلیسی می‌پرسد کدام چای سبک‌تر است. مغز رضا هنوز جملهٔ کامل را نساخته؛ اگر ساکت بماند تا ترجمهٔ ذهنی تمام شود، صف طولانی می‌شود و مشتری فکر می‌کند نشنیده. این لحظه همان جایی است که Fluency از Accuracy جدا می‌شود: اول ارتباط برقرار کنید، بعد در تمرین جداگانه دقت را بالا ببرید.
+
+صحبت کردن در `Chunk (تکه)` کمک می‌کند. به‌جای ساختن یک جملهٔ بی‌نقص در ذهن، رضا تکه‌تکه جلو می‌رود: «Well… I’d say… the green tea… is lighter… if you want something mild.» هر تکه زمان فکر می‌خرد بدون اینکه مکالمه بمیرد. همان منطق عصر همان روز در Meeting هفتگی تیم بین‌المللی تکرار می‌شود؛ فقط مخاطب عوض می‌شود، نه اصل کار.
+
+اولویت در مکالمهٔ زنده همیشه این است که شنونده حس کند هنوز در گفت‌وگو هستید. سکوت مطلق طولانی اغلب بدتر از یک جملهٔ ناقص با Filler کوتاه است. رضا این را وقتی فهمید که مشتری دوباره سؤال را تکرار کرد؛ نه چون انگلیسی‌اش ضعیف بود، بلکه چون سه ثانیه هیچ صدایی از او نیامد.
+
+## Filler و مکث طبیعی
+
+`Filler (واژهٔ پرکننده)` ابزار همان مکث طبیعی است، نه عادت بد. Native هم می‌گوید `Well,…`، `I mean,…`، `Let me think…`، `Actually,…`، `So,…`. رضا وقتی بین دو گزینه گیر می‌کند می‌گوید: «Well, let me think… I’d go with the mint blend. I mean, it’s popular with first-time guests.» شنونده مکث را به‌عنوان فکر کردن می‌پذیرد، نه شکست.
+
+در جلسه — جایی که همکار لهستانی و مدیر استرالیایی هم هستند — همان ابزار با دوز کمتر کار می‌کند: «So, from the café side, the main issue is afternoon stock.» پر کردن هر فاصله با `you know` زیاد، به‌خصوص در مصاحبه یا ارائه، غیرحرفه‌ای به نظر می‌رسد. یک یا دو Filler در هر نوبت معمولاً کافی است؛ بقیهٔ زمان را به محتوا بدهید.
+
+## Turn-taking در پیشخوان و در Meeting
+
+`Turn-taking (نوبت‌گیری)` مسیر مکالمه را از مونولوگ جدا می‌کند. پشت پیشخوان، مشتری سؤال می‌پرسد، رضا جواب می‌دهد، بعد با `What would you prefer?` نوبت را برمی‌گرداند. اگر فقط توضیح بدهد و سؤال نپرسد، گفت‌وگو به سخنرانی کوتاه تبدیل می‌شود و مشتری سردرگم می‌ماند.
+
+در جلسه، شروع مودبانه با `Can I add something?` یا `If I may…` فضا می‌سازد. نگه داشتن نوبت با `Just to finish my point…` مانع قطع شدن ایده می‌شود. دادن نوبت با `Does that make sense?` یا `What do you think?` تیم را وارد بحث می‌کند. `Backchannel (نشان شنیدن)` مثل `Right.`، `I see.`، `Mm-hmm.` به طرف مقابل می‌گوید هنوز گوش می‌دهید — در تماس تصویری که چهره کوچک است، این صداها حیاتی‌اند. قطع کردن هم ممکن است؛ `Sorry to interrupt, but…` بهتر از پریدن خاموش وسط جمله است.
+
+تمرین مفید قبل از شیفت شلوغ این است که دو دقیقه نقش مشتری و پیشخوان را با همکار عوض کنید. یکی عمداً سریع حرف بزند؛ دیگری مجبور شود نوبت بگیرد، تأیید کند و سؤال برگرداند. بدن یاد می‌گیرد قبل از اینکه مغز ترجمهٔ کامل بسازد واکنش بدهد.
+
+## Repair وقتی گیر می‌کنید
+
+وقتی واژه یا معنی می‌لرزد، `Repair (تعمیر مکالمه)` مسیر را باز می‌کند. اگر نام یک دمنوش یادتان نرود، نگویید «فراموش کردم» و ساکت شوید؛ بگویید: «Sorry, the word escaped me — it’s the one with cardamom.» توصیف جای اسم را پر می‌کند و صف دوباره حرکت می‌کند.
+
+اگر مشتری سریع حرف زد: `Sorry, could you repeat that a bit slower?` اگر خودتان مبهم بودید: `What I mean is… we close at nine, not ten.` در Meeting وقتی عدد فروش را اشتباه گفتید، همان لحظه اصلاح کنید: `Actually, I meant last week, not yesterday.` این حرکت‌ها نشان ضعف نیستند؛ نشان می‌دهند مکالمه را مدیریت می‌کنید. تمرین شبانه می‌تواند همان دیالوگ گیرکرده را دوباره بسازد تا فردا آماده‌تر باشد.
+
+## موافقت، مخالفت و تمرین بعد از شیفت
+
+موافقت و مخالفت هم بخشی از Fluency است، چون بحث واقعی فقط تأیید نیست. برای موافقت: `That’s a good point.` یا `I see what you mean.` برای مخالفت نرم: `I see your point, but I’m not sure that works for tourists.` یا `I’d look at it differently.` رضا وقتی همکار پیشنهاد حذف منوی فارسی می‌دهد، مستقیم «No» نمی‌گوید؛ مسیر را باز نگه می‌دارد و دلیل می‌آورد تا تیم احساس حمله نکند.
+
+بعد از جلسه یا بعد از شیفت، Shadowing و ضبط صدا حلقه را می‌بندند. فایل کوتاه انگلیسی پخش کنید و همزمان تکرار کنید تا دهان و گوش هم‌زمان کار کنند. سه دقیقه توضیح منو با صدای خودتان ترجمهٔ کلمه‌به‌کلمه را کم می‌کند، چون مجبور می‌شوید از Chunkهای آماده استفاده کنید نه از دیکشنری ذهنی. دام رایج این است که منتظر جملهٔ بی‌نقص بمانید و فرصت پاسخ را از دست بدهید، یا برعکس آن‌قدر Filler بریزید که محتوا گم شود. دام دیگر تمرین تنهایی بدون Turn-taking واقعی است. مسیر درست برای رضا این است: اول پیام را برساند، بعد همان دیالوگ را شب بازنویسی و دوباره بگوید تا فردا مکالمه نفس بکشد.
+
+## جمع‌بندی مسیر روز
+
+اگر مسیر یک روز را فشرده ببینید، این‌طور پیش می‌رود: صبح با Chunk و Filler پشت پیشخوان؛ ظهر با Turn-taking و Backchannel در Meeting؛ عصر با Repair وقتی واژه می‌پرد؛ شب با Shadowing و ضبط کوتاه برای فردا. Accuracy را حذف نکنید — فقط جایش را عوض کنید: بعد از ارتباط، در تمرین جداگانه.
+
+فردا همان گردشگر یا همان همکار جلسه دیگر با سکوت طولانی روبه‌رو نمی‌شود. با مکالمه‌ای روبه‌رو می‌شود که مکث دارد، نوبت می‌دهد، خودش را اصلاح می‌کند و هنوز مؤدب می‌ماند. این تعریف عملی Fluency در کافهٔ رضا است.
+
+در پایان هر ایستگاه، یک لحظه از خود بپرسید: اگر مخاطب فقط همین بخش را بشنود یا بخواند، آیا می‌داند بعداً چه باید بکند؟ اگر جواب منفی است، هنوز مسیر اجرا کامل نیست.
+
 
 ---
 
 **قبلی:** [۱۸ — Listening و Reading](18-listening-reading-strategies.md) | **بعدی:** [۲۰ — Writing از پاراگراف تا Essay](20-writing-from-paragraph-to-essay.md)
-
-## فهرست
-
-1. Fluency در برابر Accuracy
-2. Fillers و Pause طبیعی
-3. Turn-taking — نوبت صحبت
-4. Clarifying — وقتی نفهمیدید یا unclear بودید
-5. Agreeing و Disagreeing مودبانه
-6. Shadowing و ضبط صدا
-7. چارچوب‌های مکالمه (Frameworks)
-8. کاهش ترجمهٔ ذهنی
-9. اشتباهات رایج و تمرین‌ها
-10. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- تفاوت «ساکت ماندن برای جملهٔ کامل» و «speak in chunks» را عمل کنید؛
-- از `Well,…` / `I mean…` / `Let me think…` طبیعی استفاده کنید؛
-- `Sorry, could you repeat that?` و `What I mean is…` به‌کار ببرید؛
-- یک بحث ۳ دقیقه‌ای با agree/disagree phrases انجام دهید؛
-- برنامهٔ shadowing هفتگی تنظیم کنید.
-
----
-
-## ۱. Fluency در برابر Accuracy
-
-| Fluency | Accuracy |
-|---------|----------|
-| سرعت و روان بودن | درستی زبانی |
-| message gets across | fewer errors |
-| اولویت در مکالمهٔ روزمره | اولویت در Writing/Exam |
-
-**اصل 80/20 در Speaking:** اگر listener می‌فهمد، ادامه دهید — بعداً error را در تمرین جداگانه اصلاح کنید.
-
-**Speaking in chunks (تکه‌تکه):** به‌جای ساخت کل جمله در ذهن:
-
-```
-I think… / that remote work… / is useful / because… / you save time.
-```
-
----
-
-## ۲. Fillers و Pause طبیعی
-
-`Filler (واژهٔ پرکننده)` زمان برای فکر کردن می‌دهد — native هم استفاده می‌کنند.
-
-| Filler | کاربرد |
-|--------|--------|
-| **Well,…** | شروع یا تغییر جهت |
-| **You know,…** | اتصال informal |
-| **I mean,…** | توضیح یا اصلاح |
-| **Let me see / think…** | مکث برای فکر |
-| **Actually,…** | تصحیح یا contrast |
-| **So,…** | جمع‌بندی یا ادامه |
-
-**مثال:**
-
-```
-Well, I'd say the main problem is time. I mean, people are busy, you know?
-```
-
-**توجه:** استفادهٔ زیاد از filler غیرحرفه‌ای است — در مصاحبهٔ شغلی کمتر.
-
----
-
-## ۳. Turn-taking — نوبت صحبت
-
-**شروع:** `Can I add something?` / `If I may,…`
-
-**نگه داشتن نوبت:** `What I wanted to say is…` / `Just to finish my point,…`
-
-**دادن نوبت:** `What do you think?` / `Does that make sense?`
-
-**Interrupt مودبانه:** `Sorry to interrupt, but…` / `If I could jump in,…`
-
-**Backchannel (نشان دادن گوش دادن):** `Right.` / `I see.` / `Mm-hmm.` / `Really?`
-
----
-
-## ۴. Clarifying — وقتی نفهمیدید
-
-### وقتی **شما** نفهمیدید
-
-- `Sorry, I didn't catch that. Could you repeat it?`
-- `Could you speak a bit more slowly, please?`
-- `What do you mean by "…"?`
-- `Do you mean… or…?`
-
-### وقتی **طرف مقابل** نفهمید
-
-- `What I mean is…`
-- `In other words,…`
-- `Let me put it another way.`
-- `So basically,…`
-
-**Paraphrase (بازگویی با کلمات خودتان)** بهترین راه تأیید فهم است:
-
-```
-A: We need to streamline the workflow.
-B: So you mean we should make the process simpler?
-A: Exactly.
-```
-
----
-
-## ۵. Agreeing و Disagreeing مودبانه
-
-### Agreeing
-
-| قوی | متوسط | informal |
-|-----|-------|----------|
-| I completely agree. | I think so too. | Exactly! / Same here. |
-| That's a good point. | You're right about that. | Totally. |
-
-### Disagreeing
-
-| مودبانه | قوی‌تر (هنوز محترمانه) |
-|---------|-------------------------|
-| I see your point, but… | I'm not sure I agree. |
-| That's one way to look at it; however… | I disagree, actually. |
-| I'm afraid I have a different view. | |
-
-**ساخت مفید:** `Yes, but…` → مخالفت نرم: `Yes, and…` → هم‌افزایی
-
-```
-I see your point about cost. However, I think quality matters more long-term.
-```
-
----
-
-## ۶. Shadowing و ضبط صدا
-
-### Shadowing (سایه‌روی)
-
-- audio native یا learner با transcript
-- **بلافاصله** یا با تأخیر نیم‌ثانیه تکرار کنید
-- تمرکز: rhythm، stress، linking — نه فقط کلمات
-
-**برنامه:** ۵–۱۰ دقیقه/روز، یک clip کوتاه (۳۰–۶۰ ثانیه) تا fluent شود.
-
-### Recording (ضبط خود)
-
-1. موضوع ۱ دقیقه بدون آماده — monologue
-2. گوش دهید — فقط ۲ نکته برای بهبود انتخاب کنید
-3. دوباره ضبط — نه بیش از ۲ take در یک جلسه
-
-**چک‌لیست گوش دادن:**
-
-- [ ] توقف‌های طولانی بیش از ۳ ثانیه؟
-- [ ] یک sound مشخص (th, r)؟
-- [ ] یک grammar pattern تکراری اشتباه؟
-
----
-
-## ۷. چارچوب‌های مکالمه (Frameworks)
-
-### PREP (Point — Reason — Example — Point)
-
-```
-(Point) I prefer living in a small city.
-(Reason) It's less stressful and cheaper.
-(Example) In my town, I can walk everywhere.
-(Point) So for me, small cities are better.
-```
-
-### OPI (Opinion — Proof — Invitation)
-
-```
-In my opinion, …
-For example, …
-What about you? Do you think…?
-```
-
-### Past — Present — Future (داستان شخصی)
-
-```
-When I was a student, …
-Nowadays, …
-In the future, I'd like to…
-```
-
-### Problem — Options — Recommendation
-
-```
-The issue is…
-We could… or…
-I'd recommend… because…
-```
-
----
-
-## ۸. کاهش ترجمهٔ ذهنی
-
-**چرا کند می‌شود؟** فارسی → انگلیسی → گفتن = مسیر طولانی.
-
-**راه‌حل‌ها:**
-
-1. **Think in chunks** — عبارت آماده، نه تک‌کلمه
-2. **Monologue روزانه** ۲ دقیقه بدون نوشتن
-3. **Label اشیاء** اطرافتان به انگلیسی (silently)
-4. **Input زیاد** — Listening/Reading (فصل ۱۸)
-5. **One-language rule** در جلسهٔ تمرین: ۱۵ دقیقه فقط انگلیسی
-
-**عبارت‌های آماده (Scripts):** برای موقعیت‌های تکراری (سفارش قهوه، معرفی) script حفظ کنید — بعد variant بسازید.
-
----
-
-## ۹. اشتباهات رایج
-
-| اشتباه | راه‌حل |
-|--------|--------|
-| سکوت تا جملهٔ کامل | chunk-by-chunk بگویید |
-| ترجمهٔ idiom فارسی | collocation انگلیسی یاد بگیرید |
-| فقط grammar drill بدون speak | output روزانه |
-| نترسیدن از اشتباه → سکوت | clarify + continue |
-| سرعت native در روز اول | shadowing تدریجی |
-
-### دیالوگ نمونه — Café
-
-```
-A: Hi, I'll have a latte, please.
-B: Sure. For here or to go?
-A: To go, please. Actually, could you make it with oat milk?
-B: Of course. Anything else?
-A: That's all, thanks.
-B: That'll be four fifty.
-A: Here you go. Keep the change.
-```
-
----
-
-## ۱۰. تمرین‌ها
-
-### لایه ۱ — Script matching
-
-موقعیت → عبارت: repeat / disagree politely / need time to think
-
-### لایه ۲ — PREP
-
-موضوع: «بهترین راه یادگیری زبان» — ۴–۶ جمله با PREP ضبط کنید.
-
-### لایه ۳ — Free Production
-
-با partner یا خودتان (دو نقش):
-
-- ۳ دقیقه debate: `City life vs country life`
-- حداقل ۲ agree، ۲ disagree مودبانه، ۱ clarification
-- ضبط و self-review با چک‌لیست بالا
-
----
-
-## ۱۱. جمع‌بندی
-
-Speaking مهارت **عمل** است: Fluency با output منظم می‌آید. Fillers و backchannel طبیعی‌اند. Clarify کنید وقتی لازم است — نشانهٔ ضعف نیست. Shadowing + ضبط = بازخورد ارزان و مؤثر. Framework ساختار می‌دهد؛ Input (فصل ۱۸) واژه می‌دهد — با هم، ترجمهٔ ذهنی کم می‌شود.
-
-**گام بعدی:** [فصل ۲۰ — Writing از پاراگراف تا Essay](20-writing-from-paragraph-to-essay.md) — Output نوشتاری منسجم.
-
----
-
-**قبلی:** [۱۸ — Listening و Reading](18-listening-reading-strategies.md) | **بعدی:** [۲۰ — Writing](20-writing-from-paragraph-to-essay.md)

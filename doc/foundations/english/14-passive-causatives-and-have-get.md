@@ -28,184 +28,54 @@
 
 # ۱۴. Passive، Causative و have/get something done
 
-`Passive Voice (مجهول)` تمرکز را از **کنندهٔ عمل** به **عمل یا موضوع** می‌برد. `Causative (سببی)` یعنی کاری را **دیگری برایتان انجام می‌دهد** — با `have/get something done`. این فصل Passive در زمان‌های مختلف، `by`-agent، کاربردهای رسمی و ساختارهای have/get را پوشش می‌دهد.
+**هدف یادگیری:** وقتی تمرکز روی سفارش یا نتیجه است از `Passive (مجهول)` استفاده کنید؛ وقتی کار را دیگری برایتان انجام می‌دهد از `have/get something done` بگویید.
 
-**پیش‌نیاز:** [فصل ۱۳ — Conditional](13-conditionals-and-hypotheticals.md)، [فصل ۷ — زمان‌های گذشته](07-past-tenses-and-storytelling.md)، [فصل ۵ — زمان‌های حال](05-verb-be-have-and-present-tenses.md)
+**پیش‌نیاز:** [فصل ۱۳ — Conditional و فرض‌ها](13-conditionals-and-hypotheticals.md)
 
-**خروجی پایان فصل:** Passive را در زمان‌های اصلی می‌سازید؛ می‌دانید چه‌وقت Active بهتر است؛ `have my car repaired` و `get my hair cut` را درست به‌کار می‌برید؛ و اعلان‌های رسمی را می‌خوانید/می‌نویسید.
-
----
-
-**قبلی:** [۱۳ — Conditional](13-conditionals-and-hypotheticals.md) | **بعدی:** [۱۵ — Reported Speech](15-reported-speech-and-noun-clauses.md)
-
-## فهرست
-
-1. Passive چیست و چرا؟
-2. ساخت Passive — be + past participle
-3. Passive در زمان‌های مختلف
-4. by-agent — کی ذکر می‌شود؟
-5. have/get something done — Causative
-6. متن‌های رسمی و اعلان‌ها
-7. اشتباهات رایج
-8. تمرین‌ها
-9. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- جملهٔ Active را به Passive تبدیل کنید (و برعکس)؛
-- Passive Present/Past/Future/Perfect/Modal بسازید؛
-- تشخیص دهید agent لازم است یا حذف شود؛
-- تفاوت `I repaired the door` و `I had the door repaired` را توضیح دهید؛
-- یک اعلان رسمی کوتاه با Passive بنویسید.
+**خروجی پایان فصل:** اعلان‌های کافه و گزارش کوتاه را با Passive می‌نویسید؛ تفاوت «خودم تعمیر کردم» و «تعمیر داشتم» را در جمله نشان می‌دهید.
 
 ---
 
-## ۱. Passive چیست و چرا؟
+در شلوغی ظهر، توریست‌ها نمی‌پرسند چه کسی دقیقاً فنجان را آماده کرده؛ می‌پرسند سفارششان کی آماده است. رضا روی تخته می‌نویسد: `Orders are prepared within five minutes.` این جمله `Passive Voice` است: تمرکز روی سفارش است، نه روی نام باریستا. در Active می‌گفت `The baristas prepare the orders within five minutes.` هر دو درست‌اند؛ انتخاب به این بستگی دارد که موضوع مهم‌تر است یا عامل.
 
-**Active:** `The chef cooks the meal.` — تمرکز روی chef  
-**Passive:** `The meal is cooked (by the chef).` — تمرکز روی meal
+در کافهٔ شلوغ، اغلب خودِ مسیر سفارش تا فنجان مهم‌تر از نام فرد پشت دستگاه است. Passive این جابه‌جایی تمرکز را ممکن می‌کند بدون اینکه واقعیت عمل را انکار کند. اگر همیشه Active بگویید، متن گاه شبیه گزارش افراد می‌شود نه گزارش فرآیند.
 
-**چه‌وقت Passive؟**
+## وقتی نتیجه مهم‌تر از عامل است
 
-- کنندهٔ عمل **نامشخص** یا **بی‌اهمیت**: `My bike was stolen.`
-- **رسمی/علمی/خبری**: `The report was published yesterday.`
-- **موضوع مهم‌تر از عامل**: `English is spoken in many countries.`
-- **احترام/تردید** (indirectness): `Mistakes were made.`
+ساخت Passive ساده است اما زمان‌دار: `be` در زمان درست + `past participle (قسم سوم فعل)`. امروز: `Fresh mint is served with every pot.` دیروز: `The outdoor chairs were moved before the rain.` همین الان: `The steamer is being cleaned.` اخیراً: `The new menu has been printed.` فردا: `The side room will be reserved for the tour group.` با Modal هم می‌آید: `All cups must be washed before reuse.`
 
-**چه‌وقت Active بهتر است؟** وقتی کننده مهم است و جمله کوتاه‌تر و واضح‌تر می‌ماند.
+فقط فعل‌های `Transitive (متعدی)` که مفعول دارند Passive می‌گیرند؛ `The tourists arrived` را نمی‌توان مجهول کرد چون `arrive` مفعول مستقیم ندارد. سؤال و منفی هم روی همان `be` سوار می‌شوند: `Was the tip jar emptied?` / `The terrace isn't cleaned on Mondays.` دام رایج قسمت سوم غلط است (`was wrote` به‌جای `was written`) یا چسباندن عامل تکراری بی‌دلیل.
 
----
+عامل با `by` می‌آید وقتی واقعاً مهم است: `This blend was created by Reza's grandmother.` وقتی عامل معلوم، بی‌اهمیت یا عمداً محو است، حذف می‌شود: `The tip jar was emptied last night.` ابزار یا مواد با `with` می‌آید نه با `by`: `The tea is served with honey.` انتخاب `by` یا حذف آن، تصمیم روایی است: می‌خواهید نام دیده شود یا فقط نتیجه ثبت شود؟ در آشپزخانه معمولاً نتیجه کافی است؛ در داستان برند، نام مادربزرگ ارزش دارد.
 
-## ۲. ساخت Passive — be + past participle
+## اعلان رسمی روی در و در ایمیل
 
-**الگو:** `Subject + be (در زمان مناسب) + past participle (V3) (+ by agent)`
+Passive در Notice و گزارش طبیعی‌تر از مکالمهٔ دوستانه است. روی در کافه می‌خوانید: `Visitors are requested not to move the heaters.` و `The terrace will be closed for repairs on Monday.` رضا در ایمیل به تیم بین‌المللی که بعداً با آن‌ها تماس تصویری دارد می‌نویسد: `It is recommended that everyone join five minutes early.` یا `A short delay was announced because the machine needed service.`
 
-| Active | Passive |
-|--------|---------|
-| `Someone cleans the office every day.` | `The office is cleaned every day.` |
-| `They built this bridge in 1990.` | `This bridge was built in 1990.` |
+ساختار `It is + past participle + that…` فاصلهٔ مؤدبانه می‌سازد و در انگلیسی کاری رایج است: `It was agreed that prices would stay stable until spring.` وقتی می‌خواهد شفاف باشد چه کسی تصمیم گرفته، به Active برمی‌گردد: `Sara approved the new price list.` Passive ابزار است، نه قانون همیشگی.
 
-**فقط فعل‌های Transitive (متعدی)** Passive می‌گیرند — فعل باید مفعول مستقیم داشته باشد. ✗ `He arrived` → Passive ندارد.
+در گفت‌وگوی پشت پیشخوان، Active کوتاه‌تر و گرم‌تر است؛ در تابلو و صورت‌جلسه، Passive اغلب دقیق‌تر به نظر می‌رسد چون تمرکز را از افراد به سیاست و نتیجه می‌برد. رضا این دو Register را قاطی نمی‌کند: به همکار می‌گوید `Please wash those cups` و روی دیوار می‌نویسد `Cups must be washed before reuse.`
 
----
+## have / get something done — کار را دیگری انجام می‌دهد
 
-## ۳. Passive در زمان‌های مختلف
+عصر دستگاه بخار صدا می‌دهد. رضا بلد است پیچ را سفت کند، اما امروز وقت ندارد. به همکارش می‌گوید: `I'm going to have the machine repaired tomorrow.` یا محاوره‌ای‌تر: `I'll get the machine fixed.` الگوی `Causative` این است: `have/get + object + past participle`. معنی‌اش این نیست که خودش تعمیر می‌کند؛ یعنی سفارش می‌دهد یا ترتیب می‌دهد تا دیگری انجام دهد.
 
-| زمان | Active نمونه | Passive |
-|------|--------------|---------|
-| Present Simple | `They make cars here.` | `Cars are made here.` |
-| Past Simple | `She wrote the letter.` | `The letter was written.` |
-| Present Continuous | `They are repairing the road.` | `The road is being repaired.` |
-| Past Continuous | `He was cooking dinner.` | `Dinner was being cooked.` |
-| Present Perfect | `Someone has fixed the bug.` | `The bug has been fixed.` |
-| Future (will) | `They will announce the results.` | `The results will be announced.` |
-| Modal | `You must finish the form.` | `The form must be finished.` |
+مقایسهٔ سه‌تایی در همان روز روشن می‌شود. `I repaired the machine` = خودم. `I had the machine repaired` = تعمیرکار برایم انجام داد. `The machine was repaired` = تعمیر شد؛ عامل ممکن است نامشخص بماند. همین الگو برای خدمات روزمره هم هست: `We had the windows cleaned before the weekend rush.` / `She got her hair cut before the team call.`
 
-**سؤال و منفی:** فعل `be` صرف می‌شود: `Was the door locked?` / `The door wasn't locked.`
+تفاوت ظریف‌تر: `get someone to do something` روی متقاعد کردن شخص تمرکز دارد: `I got the technician to come before noon.` در حالی که `have something done` بیشتر روی خودِ کار تمام‌شده است. اگر رضا بگوید `I got Sara to update the board` یعنی سارا را وادار یا متقاعد کرده؛ اگر بگوید `I had the board updated` تمرکز روی نتیجهٔ تخته است.
+
+## مسیر اجرا از سفارش تا اثر پایدار
+
+وقتی مشتری سفارش را می‌دهد — «یک چای دارچین، لطفاً» — در آشپزخانه عمل روی سفارش انجام می‌شود و در زبان، اغلب همان سفارش Subject می‌شود: `Your order is being prepared.` بعد از پرداخت، رسید چاپ می‌شود: `Receipts are printed automatically.` اگر دستگاه خراب شود و رضا تعمیرکار بگیرد، اثر پایدار این است که فردا دوباره بخار درست کار می‌کند؛ جملهٔ درست برای آن لحظه Passive ساده نیست، بلکه Causative است چون رضا عامل سفارش تعمیر است نه لزوماً عامل فنی.
+
+در تماس بعدی با تیم خارجی، وقتی می‌گوید `The menu was updated last week` تمرکز روی تغییر منو است؛ وقتی می‌گوید `We had the translation checked by a native speaker` روشن می‌کند که کار را سپرده‌اند بیرون انجام شود. اگر بگوید `We checked the translation` شنونده فکر می‌کند خود تیم کافه بررسی کرده.
+
+Passive و have/get ابزار جابه‌جایی تمرکزند. اول بپرسید موضوع چیست، عامل کیست، و آیا خودتان انجام دادید یا ترتیب دادید. همان سه سؤال جملهٔ درست کافه و جلسه را می‌سازد و از ابهام «کی مسئول بود؟» کم می‌کند.
+
+دام آخر برای فارسی‌زبانان قاطی کردن Causative با Passive ساده است. اگر بگویید `The machine was repaired by me` هنوز می‌تواند یعنی خودتان تعمیر کرده‌اید؛ اما `I had the machine repaired` صریحاً می‌گوید کار را سپرده‌اید. در جلسه وقتی بودجه مطرح می‌شود این تفاوت مهم است: `We translated the menu` هزینهٔ داخلی است؛ `We had the menu translated` هزینهٔ بیرونی. شنونده از فعل می‌فهمد پول و مسئولیت کجا رفته است.
+
+قبل از بستن شیفت، رضا سه جمله روی کاغذ تمرین می‌کند تا فردا قاطی نکند: `Orders are prepared quickly.` / `The steamer was cleaned this morning.` / `We'll have the noisy fridge checked on Friday.` یکی فرآیند، یکی رویداد تمام‌شده، یکی ترتیب خدمت بیرونی. وقتی این سه مسیر در دهان جا بیفتد، می‌تواند حرف دیگران را هم درست گزارش کند — موضوع فصل بعد.
 
 ---
 
-## ۴. by-agent — کی ذکر می‌شود؟
-
-`by` عامل را معرفی می‌کند:
-
-- `The novel was written by Orwell.`
-- `The window was broken by the wind.`
-
-**حذف agent وقتی:**
-
-- مشخص است (`English is spoken here.`)
-- مهم نیست (`The room was cleaned.`)
-- نمی‌خواهیم بگوییم (`A decision has been made.`)
-
-**with** ابزار/مواد: `The soup is served with bread.` (نه کننده)
-
----
-
-## ۵. have/get something done — Causative
-
-**معنی:** شما **سفارش** می‌دهید؛ **دیگری** انجام می‌دهد.
-
-**have + object + past participle** (رسمی‌تر/خنثی‌تر):
-- `I had my car serviced.`
-- `She had her eyes tested.`
-
-**get + object + past participle** (محاوره‌ای‌تر):
-- `I got my hair cut.`
-- `We need to get the roof fixed.`
-
-**تفاوت با Passive ساده:**
-
-| جمله | معنی |
-|------|------|
-| `I repaired the door.` | خودم تعمیر کردم |
-| `I had the door repaired.` | کسی دیگر برایم تعمیر کرد |
-| `The door was repaired.` | درب تعمیر شد (کی؟ نامشخص) |
-
-**get someone to do something:**
-- `I got the plumber to fix the leak.`
-
----
-
-## ۶. متن‌های رسمی و اعلان‌ها
-
-Passive در **Notice (اعلان)**، **Instruction (دستور)** و **Report (گزارش)** رایج است:
-
-```
-Visitors are requested not to touch the exhibits.
-The building will be closed for maintenance from 1–5 March.
-Applications must be submitted by Friday.
-It is recommended that all staff attend the briefing.
-```
-
-**ساختار رسمی:** `It is + past participle + that…`  
-- `It is believed that the policy will change.`
-- `It was reported that sales increased.`
-
----
-
-## ۷. اشتباهات رایج
-
-| اشتباه | درست | دلیل |
-|--------|------|------|
-| `The book was wrote by…` | `was written` | V3 لازم است |
-| `The letter was send.` | `was sent` | V3 |
-| `I had cut my hair` (خودم) | `I cut my hair` / `I had my hair cut` | causative vs خودتان |
-| Passive برای `arrive`, `happen` | Active فقط | intransitive |
-| `The food is cooked by chef every day by him.` | agent تکراری — یک `by` کافی | |
-
----
-
-## ۸. تمرین‌ها
-
-### لایه ۱ — Recognition
-
-Active یا Passive مناسب‌تر؟
-
-1. Shakespeare _____ Romeo and Juliet.
-2. My phone _____ yesterday. (steal)
-3. I need to _____ my documents translated. (have/get)
-
-### لایه ۲ — Transformation
-
-به Passive تبدیل کنید:
-
-1. They are building a new hospital.
-2. Someone has stolen my wallet.
-3. The manager will approve the request.
-
-### لایه ۳ — Free Production
-
-یک اعلان رسمی ۴–۵ جمله‌ای برای «تعطیلی موقت کتابخانه» بنویسید — حداقل ۳ Passive. سپس دو جمله با `have/get … done` دربارهٔ خدمات شخصی (مکانیک، آرایشگر، …).
-
----
-
-## ۹. جمع‌بندی
-
-Passive وقتی **موضوع** یا **نتیجه** مهم‌تر از **عامل** است. هسته: `be + V3` در زمان درست. Causative با `have/get + object + V3` یعنی «کسی برایم انجام داد». در متن رسمی Passive طبیعی‌تر به نظر می‌رسد — اما در مکالمه روزمره Active اغلب ساده‌تر است.
-
----
-
-**قبلی:** [۱۳ — Conditional](13-conditionals-and-hypotheticals.md) | **بعدی:** [۱۵ — Reported Speech](15-reported-speech-and-noun-clauses.md)
+**قبلی:** [۱۳ — Conditional و فرض‌ها](13-conditionals-and-hypotheticals.md) | **بعدی:** [۱۵ — Reported Speech و بند اسمی](15-reported-speech-and-noun-clauses.md)

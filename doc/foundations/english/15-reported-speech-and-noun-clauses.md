@@ -26,220 +26,54 @@
  }
 </style>
 
-# ۱۵. Reported Speech و بند اسمی
+# ۱۵. Reported Speech و Noun Clauses (بند اسمی)
 
-`Reported Speech (نقل‌قول غیرمستقیم)` گفتار یا نوشتار دیگران را **بازگو** می‌کند، نه با علامت نقل‌قول بلکه با تغییر زمان و ضمایر. `Noun Clause (بند اسمی)` بندهایی با `that`، `whether/if` و سؤال‌های embedded هستند. این فصل Backshift، `say/tell/ask`، گزارش سؤال/دستور و جدول تغییر زمان را پوشش می‌دهد.
+**هدف یادگیری:** حرف مدیر، مشتری و همکار را بدون علامت نقل‌قول بازگو کنید و فکر یا تردید خود را با `that`-clause و `whether/if` بسازید.
 
-**پیش‌نیاز:** [فصل ۱۴ — Passive](14-passive-causatives-and-have-get.md)، [فصل ۶ — سؤال و Word Order](06-questions-negatives-and-word-order.md)، [فصل ۷ — زمان‌های گذشته](07-past-tenses-and-storytelling.md)
+**پیش‌نیاز:** [فصل ۱۴ — Passive و Causative](14-passive-causatives-and-have-get.md)
 
-**خروجی پایان فصل:** Direct Speech را به Reported تبدیل می‌کنید؛ `say` و `tell` را درست انتخاب می‌کنید؛ سؤال و دستور را گزارش می‌دهید؛ و `that`-clause می‌سازید.
-
----
-
-**قبلی:** [۱۴ — Passive](14-passive-causatives-and-have-get.md) | **بعدی:** [۱۶ — Phrasal Verb](16-phrasal-verbs-collocations-and-word-families.md)
-
-## فهرست
-
-1. Direct در برابر Reported
-2. say / tell / ask — تفاوت‌ها
-3. Backshift — تغییر زمان
-4. جدول تغییر زمان و نشانه‌ها
-5. گزارش سؤال‌ها
-6. گزارش دستورات و درخواست‌ها
-7. that-clause و whether/if
-8. اشتباهات رایج و تمرین‌ها
-9. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- جملهٔ مستقیم `"I'm tired," she said.` را Reported کنید؛
-- بدانید چه‌وقت Backshift لازم است و چه‌وقت می‌توان زمان را نگه داشت؛
-- `He asked me where I lived.` را از سؤال مستقیم بسازید؛
-- `She told me to wait.` را برای دستور بنویسید؛
-- `I think that…` / `I'm not sure whether…` بسازید.
+**خروجی پایان فصل:** Direct Speech را به Reported تبدیل می‌کنید؛ `say` و `tell` و `ask` را درست انتخاب می‌کنید؛ سؤال و دستور را در روایت کافه یا خلاصهٔ جلسه گزارش می‌دهید.
 
 ---
 
-## ۱. Direct در برابر Reported
+ساعت چهار، مدیر زنجیره به کافهٔ رضا سر می‌زند و مستقیم می‌گوید: `"We'll raise the weekend prices next month."` نیم ساعت بعد، همکار از رضا می‌پرسد مدیر چه گفت. رضا دیگر عین جمله را با گیومه تکرار نمی‌کند؛ روایت می‌کند: `The manager told Reza they would raise the weekend prices the following month.` این مسیر از Direct Speech به `Reported Speech (نقل‌قول غیرمستقیم)` است.
 
-**Direct Speech (مستقیم):** `"I can't come," he said.`  
-**Reported Speech (غیرمستقیم):** `He said (that) he couldn't come.`
+ضمایر عوض می‌شوند، نشانه‌های زمان جابه‌جا می‌شوند، و اغلب زمان یک پله به گذشته می‌رود. بدون این مهارت، شیفت فقط پر از نقل‌قول شکسته می‌ماند و خلاصهٔ جلسه ساخته نمی‌شود. رضا یاد می‌گیرد گزارش یعنی فشردن چند دقیقه حرف در چند جملهٔ قابل‌استفاده برای تیم.
 
-**چرا Reported؟** در روایت، گزارش خبر، خلاصهٔ جلسه — طبیعی‌تر و یکپارچه‌تر است.
+## say، tell و ask در باجه و در روایت
 
-**تغییرات معمول:**
+سه فعل گزارش نقش‌های متفاوت دارند. `say` معمولاً بدون مفعول شخص می‌آید: `She said (that) the mint was finished.` اگر شخص لازم باشد، یا `said to me` می‌گویید یا طبیعی‌تر با `tell`: `She told me (that) the mint was finished.` قانون ساده: `tell` همیشه شنونده می‌خواهد؛ `She told that…` غلط است. برای سؤال، `ask` می‌آید: `A tourist asked if the Wi-Fi was free.`
 
-- زمان فعل → Backshift (گاهی)
-- ضمایر → `I` → `he/she`
-- نشانه‌های مکان/زمان → `here` → `there`، `today` → `that day`
-- `say/tell/ask` + ساختار جدید
+رضا وقتی به تیم شیفت توضیح می‌دهد، ترکیبی از هر سه را لازم دارد چون بعضی حرف‌ها خبرند، بعضی دستور، بعضی پرسش. مشتری می‌گوید قیمت بالاست؛ رضا بعداً نقل می‌کند: `He said the weekend price felt high.` به همکار می‌گوید: `I told Sara we needed more cups.` و از توریست می‌پرسد و بعد گزارش می‌کند: `I asked them whether they wanted the bill together.` انتخاب فعل اشتباه، معنی را کج می‌کند حتی اگر بقیهٔ گرامر درست باشد.
 
----
+## Backshift — وقتی گزارش در گذشته است
 
-## ۲. say / tell / ask — تفاوت‌ها
+چون رضا می‌گوید `the manager told…` و فعل گزارش گذشته است، زمان داخل نقل معمولاً `Backshift` می‌شود. `"I am busy"` → `He said he was busy.` `"We are preparing your order"` → `She said they were preparing our order.` `"I have cleaned the steamer"` → `He said he had cleaned the steamer.` `"We will open early"` → `They said they would open early.` `"I can help"` → `She said she could help.`
 
-| فعل | ساختار | مثال |
-|-----|--------|------|
-| **say** | say (that)… / say to someone | `She said (that) she was busy.` |
-| **tell** | tell **someone** (that)… | `She told **me** (that) she was busy.` |
-| **ask** | ask (someone) if/whether/wh-… | `She asked **me** if I was busy.` |
+نشانه‌های زمان و مکان هم جابه‌جا می‌شوند: `today` → `that day`، `tomorrow` → `the next day`، `yesterday` → `the day before`، `here` → `there`، `this` → `that`. اگر حقیقت هنوز کاملاً برقرار باشد، در گفتار گاهی زمان حال نگه داشته می‌شود؛ اما در آزمون و روایت دقیق، Backshift امن‌تر است.
 
-**قانون:** `tell` همیشه مفعول شخص می‌خواهد — ✗ `She told that…`  
-**say to:** `She said to me that…` (ممکن ولی `tell` رایج‌تر)
+رضا در دفترچه عادت دارد Backshift کند تا وقتی فردا تماس تصویری دارد، مرز «آن لحظه» و «الان» قاطی نشود. اگر بگوید `The manager said we will raise prices` شنونده ممکن است فکر کند تصمیم هنوز قطعیِ همین لحظه است؛ با `would` فاصلهٔ زمانی گزارش روشن‌تر می‌ماند.
 
----
+## گزارش سؤال و دستور
 
-## ۳. Backshift — تغییر زمان
+توریست می‌پرسد: `"Where is the restroom?"` گزارش درست ترتیب خبری دارد، نه سؤال مستقیم: `He asked where the restroom was.` نه `where was the restroom`. برای Yes/No از `if` یا `whether` استفاده می‌شود: `"Are you open after nine?"` → `She asked whether we were open after nine.` علامت سؤال در Reported حذف می‌شود و `do/does/did` کمکی هم معمولاً کنار می‌رود: `"Do you take cards?"` → `He asked if we took cards.`
 
-وقتی فعل گزارش (`said`, `told`) در **گذشته** است، معمولاً زمان جملهٔ نقل‌شده یک پله به گذشته می‌رود:
+دستور و درخواست با `to`-infinitive گزارش می‌شوند. مدیر می‌گوید: `"Check the tip jar before you leave."` رضا بعداً نقل می‌کند: `The manager told him to check the tip jar before he left.` منفی با `not to`: `"Don't move the heaters."` → `She told the staff not to move the heaters.` درخواست مؤدبانه‌تر با `ask` نرم می‌شود: `He asked me to send the invoice today.`
 
-| Direct | Reported |
-|--------|----------|
-| Present Simple → | Past Simple |
-| Present Continuous → | Past Continuous |
-| Past Simple → | Past Perfect |
-| will → | would |
-| can → | could |
-| may → | might |
+تفاوت `tell` و `ask` اینجا لحن قدرت است: یکی دستور نزدیک‌تر است، دیگری خواهش یا درخواست کاری. در کافه، مدیر بیشتر `tell` می‌شنود؛ مشتری مؤدب بیشتر `ask` تولید می‌کند. گزارش درست باید همان لحن را تا حد ممکن حفظ کند.
 
-**مثال:**
-- Direct: `"I **am** working."`
-- Reported: `He said he **was** working.`
+## Noun Clause — فکر و تردید به‌عنوان مفعول جمله
 
-**Backshift اختیاری** اگر حقیقت هنوز برقرار است (خصوصاً در گفتار):
-- `She said she **is**/is **was** tired.` (هر دو ممکن؛ آزمون معمولاً Backshift می‌خواهد)
+Reported Speech فقط بازگویی دیگران نیست؛ همان بندها اغلب `Noun Clause (بند اسمی)` می‌شوند و جای اسم می‌نشینند. رضا در دفترچه می‌نویسد: `I think that the morning rush will grow this month.` بعد از فعل‌هایی مثل `think`، `believe`، `know`، `explain`، `hope` بند `that` می‌آید و خودِ `that` غالباً حذف‌پذیر است: `I think the morning rush will grow.`
+
+برای تردید: `I'm not sure whether the translator can join the call.` یا `I don't know if we have enough cups for the tour.` وقتی گزینه‌ها یا تصمیم رسمی مطرح است، `whether` رسمی‌تر و شفاف‌تر است: `We need to decide whether to open the terrace in winter.`
+
+فردا رضا در تماس تصویری با تیم خارجی حرف‌های دیروز را خلاصه می‌کند: `The manager told me we would raise weekend prices.` بعد نظر خودش را اضافه می‌کند: `I believe that regulars will accept a small increase if we explain the costs.` مشتری دیروز پرسیده بود آیا رسید ایمیل می‌شود؛ رضا گزارش می‌کند: `A guest asked if receipts could be emailed.` و دستور عملی را این‌طور جمع می‌بندد: `Sara asked us to update the menu board before Friday.`
+
+دام‌های رایج همین‌جا شکار می‌شوند: `He said me…` به‌جای `told me`؛ `She asked where did I live` به‌جای ترتیب خبری؛ و فراموش کردن مفعول بعد از `tell`. Reported Speech مهارت روایت است: چه کسی به چه کسی چه گفت، کی، و با چه فاصله‌ای از لحظهٔ حرف زدن. Noun Clause همان اندیشه‌ها را به مفعول جمله تبدیل می‌کند تا بتوانید فکر، تردید و توضیح را کنار گزارش خبر بگذارید.
+
+یک تمرین زمینی قبل از جلسه: سه نقل‌قول واقعی شیفت را روی کاغذ بنویسید — حرف مدیر، حرف توریست، حرف خودتان — بعد همان‌ها را با `said/told/asked` و یک بند `that/if/wh-` بازنویسی کنید. اگر هنوز علامت سؤال و `did` داخل گزارش مانده، ترتیب هنوز خبری نشده است. وقتی گزارش روان شد، واژه‌های ترکیبی و هم‌آیی‌هایی که در همان نقل‌قول‌ها تکرار می‌شوند دیده می‌شوند؛ فصل بعد همان‌ها را از فهرست به صحنه می‌آورد.
 
 ---
 
-## ۴. جدول تغییر زمان و نشانه‌ها
-
-### زمان‌ها
-
-| Direct | Reported (with past reporting verb) |
-|--------|--------------------------------------|
-| am/is/are + V-ing | was/were + V-ing |
-| have/has + V3 | had + V3 |
-| will + V | would + V |
-| can + V | could + V |
-| must | must / had to (بستگی به معنا) |
-
-### نشانه‌های زمان/مکان
-
-| Direct | Reported |
-|--------|----------|
-| now | then |
-| today | that day |
-| yesterday | the day before |
-| tomorrow | the next day / the following day |
-| last week | the week before |
-| here | there |
-| this | that |
-
----
-
-## ۵. گزارش سؤال‌ها
-
-**سؤال Yes/No:** `ask + if/whether`
-
-- Direct: `"Are you ready?"`
-- Reported: `She asked **if/whether** I was ready.`
-
-**سؤال Wh-:** ترتیب **مثل جمله خبری** (نه معکوس)
-
-- Direct: `"Where **do you** live?"`
-- Reported: `He asked **where I lived**.`
-
-**نکات:**
-
-- بدون `?` در Reported
-- بدون `do/does/did` کمکی
-- زمان Backshift می‌شود
-
----
-
-## ۶. گزارش دستورات و درخواست‌ها
-
-**tell/ask + object + to-infinitive**
-
-| Direct | Reported |
-|--------|----------|
-| `"Sit down."` | `He told me **to sit** down.` |
-| `"Don't open the window."` | `She told him **not to open** the window.` |
-| `"Can you help me?"` (درخواست) | `She **asked me to help** her.` |
-
-**ask + object + to** برای درخواست مودبانه؛ **tell** برای دستور قوی‌تر.
-
----
-
-## ۷. that-clause و whether/if
-
-**that-clause** بعد از افعال فکر/گفتار:
-
-- `I think **that** he is right.` (that حذفپذیر)
-- `She explained **that** the system was down.`
-
-**whether/if** برای تردید:
-
-- `I'm not sure **whether** they'll come.`
-- `He asked **if** I knew the password.`
-
-**تفاوت:** `whether` وقتی گزینه‌ها مشخص‌اند یا بعد از preposition: `a decision about **whether** to go`
-
----
-
-## ۸. اشتباهات رایج
-
-| اشتباه | درست |
-|--------|------|
-| `He said me that…` | `He told me that…` / `He said that…` |
-| `She asked where did I live.` | `She asked where I lived.` |
-| `He told to go.` | `He told me to go.` |
-| Backshift نکردن در آزمون | `said → was` نه `is` (با reporting verb گذشته) |
-
-### دیالوگ نمونه — گزارش در محل کار
-
-```
-Direct:
-Manager: "We will launch the product next month."
-Employee (later): "The manager said they would launch the product the following month."
-
-Direct:
-Client: "Did you receive my email?"
-Reported: "The client asked whether we had received her email."
-```
-
----
-
-## ۹. تمرین‌ها
-
-### لایه ۱ — Transformation
-
-Reported کنید:
-
-1. "I don't understand," she said.
-2. "Where is the station?" he asked me.
-3. "Please send the file today," my boss told me.
-
-### لایه ۲ — say/tell/ask
-
-فعل مناسب: `said` / `told` / `asked`
-
-1. She _____ me that the meeting was cancelled.
-2. He _____ he would call back.
-3. They _____ if we wanted coffee.
-
-### لایه ۳ — Free Production
-
-یک مکالمهٔ ۶ خطی Direct بنویسید؛ سپس آن را به Reported تبدیل کنید (حداقل ۴ جمله Reported).
-
----
-
-## ۱۰. جمع‌بندی
-
-Reported Speech = بازگویی با **ساختار جمله خبری** + **Backshift** (معمولاً). `say` بدون مفعول شخص؛ `tell` با شخص؛ `ask` برای سؤال. سؤال Reported = wh/if + ترتیب عادی. `that`-clause اساس Noun Clause در گفتار رسمی و Academic است.
-
----
-
-**قبلی:** [۱۴ — Passive](14-passive-causatives-and-have-get.md) | **بعدی:** [۱۶ — Phrasal Verb](16-phrasal-verbs-collocations-and-word-families.md)
+**قبلی:** [۱۴ — Passive و Causative](14-passive-causatives-and-have-get.md) | **بعدی:** [۱۶ — Phrasal Verb و Collocation](16-phrasal-verbs-collocations-and-word-families.md)

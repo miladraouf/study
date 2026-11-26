@@ -26,194 +26,42 @@
  }
 </style>
 
-# ۱۷. Connector، Relative Clause و انسجام متن
+# ۱۷. Connectorها، Relative Clauses و Cohesion
 
-`Connector (رابط)` جمله‌ها را به هم وصل می‌کند: `because`، `although`، `however`. `Relative Clause (بند موصولی)` با `who`، `which`، `that`، `where`، `whose` اسم را توضیح می‌دهد. `Cohesion (انسجام)` یعنی خواننده احساس کند پاراگراف‌ها **یک متن** هستند، نه جمله‌های جدا. این فصل هر سه را برای Reading و Writing میانی پوشش می‌دهد.
+**هدف یادگیری:** روز کافه را به‌صورت داستان یا ایمیل منسجم بگویید؛ جمله‌ها را با `Connector` و توضیح اسم‌ها را با `Relative Clause` به هم بدوزید.
 
-**پیش‌نیاز:** [فصل ۱۶ — Phrasal Verb](16-phrasal-verbs-collocations-and-word-families.md)، [فصل ۴ — ساخت جمله](04-sentence-building-nouns-pronouns-articles.md)
+**پیش‌نیاز:** [فصل ۱۶ — Phrasal Verb و Collocation](16-phrasal-verbs-collocations-and-word-families.md)
 
-**خروجی پایان فصل:** Connector مناسب انتخاب می‌کنید؛ Defining و Non-defining Relative را تشخیص می‌دهید؛ Reference words (`this`, `it`, `they`) برای پیوند پاراگراف به‌کار می‌برید.
-
----
-
-**قبلی:** [۱۶ — Phrasal Verb](16-phrasal-verbs-collocations-and-word-families.md) | **بعدی:** [۱۸ — Listening و Reading](18-listening-reading-strategies.md)
-
-## فهرست
-
-1. Connectorها — انواع و کاربرد
-2. Relative Pronoun — who/which/that/where/whose
-3. Defining در برابر Non-defining
-4. Reference words — ارجاع درون متن
-5. Cohesion پاراگراف
-6. اشتباهات رایج
-7. تمرین‌ها
-8. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- `because/so/although/however/therefore` را درست به‌کار ببرید؛
-- جملهٔ دو تکه‌ای با who/which/that بسازید؛
-- بدانید چه‌وقت ویرگول دور relative clause لازم است؛
-- پاراگراف ۸–۱۰ جمله‌ای منسجم بنویسید.
+**خروجی پایان فصل:** یک پاراگراف ۸–۱۰ جمله‌ای دربارهٔ یک شیفت می‌نویسید که دلیل، تضاد و نتیجه در آن روشن باشد و حداقل دو بند موصولی درست داشته باشد.
 
 ---
 
-## ۱. Connectorها — انواع و کاربرد
+اگر رضا هر اتفاق شیفت را در جمله‌های جدا بنویسد، خواننده خسته می‌شود: آمدند. سفارش دادند. باران گرفت. میزها را جمع کردیم. `Cohesion (انسجام)` یعنی همان رویدادها مثل یک نخ دیده شوند. ابزار اصلی این نخ `Connector (رابط)` برای پیوند منطقی و `Relative Clause (بند موصولی)` برای چسباندن توضیح به اسم است بدون اینکه جملهٔ تازهٔ بی‌ربط باز شود. هدف این فصل ساختن همان نخ برای داستان روز و ایمیل پایانی است.
 
-### هم‌پایه (جمله‌های مستقل)
+## اتصال منطقی در مسیر یک روز
 
-| Connector | نقش | مثال |
-|-----------|-----|------|
-| **and** | افزودن | `I studied, and I passed.` |
-| **but** | contrast | `It's cheap, but it's slow.` |
-| **so** | نتیجه | `It rained, so we stayed in.` |
-| **or** | alternative | `Call me, or send an email.` |
+صبح شلوغ است **because** یک تور پیاده از هتل کناری می‌آید. صف طولانی می‌شود، **so** رضا یک باریستای اضافه صدا می‌کند. نعناع تقریباً تمام است، **but** هنوز برای سفارش‌های فعلی کافی است. **Although** دستگاه بخار صبح صدای عجیبی داشت، تا ظهر کار کرد. اینجا `although` تضاد داخل یک فکر پیچیده می‌سازد؛ `but` دو فکر را ساده‌تر کنار هم می‌گذارد. برای نتیجهٔ رسمی‌تر در ایمیل، رضا گاهی `therefore` یا `however` را ابتدای جمله می‌آورد: `However, we should service the machine this week.` این واژه‌ها معمولاً بین دو جملهٔ مستقل می‌نشینند، نه دقیقاً مثل `because` وسط یک بند وابسته.
 
-### وابسته — Subordinator (زیرگردان)
+ترتیب زمان هم Connector می‌خواهد. `First` میزهای بیرون را چیدند؛ `then` منوی انگلیسی را روی تخته نوشتند؛ `after that` گروه تور رسید؛ `finally` شیفت عصر موجودی را شمرد. بدون این علامت‌ها، خواننده باید خودش ترتیب را حدس بزند. برای افزودن ایده می‌تواند `in addition` یا `also` بیاورد، و برای مثال زدن `for example` وقتی می‌خواهد یک سفارش عجیب را نشان دهد. برای شرط نرم هم از فصل‌های قبل قرض می‌گیرد: `We will keep the terrace open as long as the wind stays mild.` Connector فقط زینت نیست؛ نقشهٔ ذهنی خواننده را می‌سازد: چرا، با وجود چه، در نتیجه چه.
 
-| Connector | نقش | مثال |
-|-----------|-----|------|
-| **because** | دلیل | `We left because it was late.` |
-| **although / though** | contrast | `Although it rained, we went out.` |
-| **while / whereas** | contrast موازی | `She loves tea, while he prefers coffee.` |
-| **if / when / before / after** | شرط/زمان | `Call me when you arrive.` |
+## Relative Clause — اسم را همان‌جا توضیح بده
 
-### Discourse marker (بین جمله/پاراگراف)
+به‌جای دو جملهٔ کوتاه (`We have a regular. She always orders cardamom tea.`) رضا می‌نویسد: `We have a regular who always orders cardamom tea.` ضمیر `who` برای آدم، `which` برای چیز، و `that` اغلب برای هر دو در بندهای ضروری. مکان با `where`: `This is the corner where the tour groups wait.` مالکیت با `whose`: `The guest whose bag was left at the counter came back at six.`
 
-| Connector | نقش | مثال |
-|-----------|-----|------|
-| **however** | contrast (رسمی) | `The plan is good. However, it costs too much.` |
-| **therefore** | نتیجه (رسمی) | `Sales dropped. Therefore, we cut costs.` |
-| **moreover / furthermore** | افزودن | `It's fast. Moreover, it's reliable.` |
-| **on the other hand** | طرف دیگر | `It's cheap. On the other hand, quality is low.` |
+تفاوت مهم Defining و Non-defining است. بند ضروری هویت را مشخص می‌کند و معمولاً بدون ویرگول می‌آید: `The blender that broke yesterday is still offline.` اگر آن بند را بردارید، معلوم نیست کدام بلندر. بند اضافی اطلاعات فرعی می‌دهد و با ویرگول جدا می‌شود: `Our cardamom blend, which my grandmother created, is still the bestseller.` اینجا اسم از قبل معلوم است؛ بند فقط رنگ می‌افزاید. در نوشتار دقیق، `that` معمولاً جای بندهای غیرضروری با ویرگول نمی‌نشیند. رضا وقتی برای تیم خارجی می‌نویسد مراقب ویرگول است، چون اشتباه ویرگول می‌تواند معنی «کدام یک» را عوض کند.
 
-**نکته:** `however` معمولاً بعد از `;` یا نقطه می‌آید — ✗ `It is good, however it is expensive.` (در نوشتار رسمی ضعیف)
+## از یادداشت پراکنده تا ایمیل منسجم
+
+شب، رضا برای تیم بین‌المللی ایمیل می‌نویسد. نسخهٔ ضعیف فقط فهرست است. نسخهٔ منسجم این‌طور جلو می‌رود: امروز یک گروه تور آمد که از هتل آبی راه افتاده بود. **Because** تعدادشان از حد انتظار بیشتر بود، صف از در بیرون زد. باریستایی که تازه استخدام شده بود خوب دوام آورد، **although** هنوز منوی زمستانی را حفظ نکرده. دستگاه بخار، که هفتهٔ پیش صدا می‌داد، یک‌بار قطع شد؛ **therefore** فردا تعمیرکار می‌آید. میزهایی که کنار بخاری بودند زودتر پر شدند، و مشتریانی که بیرون نشسته بودند بعد از باد جابه‌جا شدند. **In addition,** دو نفر پرسیدند آیا رسید ایمیل می‌شود.
+
+رضا با Reference words نخ را نگه می‌دارد: `this` برای کل وضعیت صف، `it` برای دستگاه، `they` برای توریست‌ها — تا اسم‌ها را هر جمله تکرار نکند. می‌نویسد: `This delay annoyed a few guests, but they stayed for dessert.` بدون `this` و `they` مجبور است دوباره «تأخیر دستگاه» و «چند مهمان» را کامل تکرار کند و ریتم می‌شکند. `Cohesion` فقط Connector زیاد ریختن نیست. اگر هر جمله با `However` شروع شود، متن مصنوعی می‌شود. تعادل یعنی گاهی پیوند آشکار (`because`, `so`, `who`) و گاهی ارجاع آرام (`this delay`, `those guests`).
+
+فردا همان ایمیل در تماس تصویری بلند خوانده می‌شود. اگر Relative و Connector درست نشسته باشند، همکاران خارجی بدون پرسیدن «کدام دستگاه؟ کدام گروه؟» مسیر روز را می‌فهمند. انسجام، احترام به وقت شنونده است و همان مهارتی است که داستان کافه را از فهرست حوادث به روایت قابل‌پیگیری تبدیل می‌کند.
+
+تمرین کوتاه قبل از خواب: سه جملهٔ جدا دربارهٔ یک مشتری را بردارید و با یک `who/which` و یک `because/so` به دو جملهٔ غنی تبدیل کنید. اگر هنوز مجبورید اسم کامل را چهار بار تکرار کنید، Reference word کم دارید. اگر همه چیز با `and` وصل شده، منطق علت و تضاد غایب است. هدف زیبایی ادبی نیست؛ هدف این است که شنونده مسیر را یک‌بار بفهمد.
+
+وقتی نوشتن منسجم شد، کمبود بعدی معمولاً Listening تند است: توریست همان داستان را سریع می‌گوید و شما باید gist را قبل از جزئیات بگیرید. فصل بعد همان عادت را برای گوش و چشم می‌سازد.
 
 ---
 
-## ۲. Relative Pronoun — who/which/that/where/whose
-
-**Relative Clause** اسم قبلی (Antecedent) را توضیح می‌دهد:
-
-| Pronoun | برای | مثال |
-|---------|------|------|
-| **who** | people | `The woman **who called** is my aunt.` |
-| **which** | things/animals | `The book **which I bought** is great.` |
-| **that** | people/things (defining) | `The car **that he drives** is old.` |
-| **where** | place | `This is the café **where we met**.` |
-| **whose** | possession | `The student **whose phone rang** left.` |
-
-**حذف relative pronoun:** وقتی **object** است:
-- `The book (that) I bought` = `The book I bought`
-- Subject: ✗ `The man lives here` — `who` لازم: `The man **who** lives here`
-
----
-
-## ۳. Defining در برابر Non-defining
-
-### Defining (تعیین‌کننده)
-
-- **بدون ویرگول**
-- حذفش معنا را عوض می‌کند
-- `that` رایج؛ `which` در defining هم OK (British)
-
-`Employees who work remotely must use VPN.`  
-(فقط آن‌هایی که remote کار می‌کنند)
-
-### Non-defining (توضیحی)
-
-- **با ویرگول** (یا پرانتز)
-- اطلاعات اضافه؛ حذفش مشکلی ندارد
-- ✗ `that` — فقط `who/which`
-
-`My brother, **who lives in Berlin**, is visiting.`  
-(فقط یک برادر دارم؛ Berlin اضافه است)
-
-| Defining | Non-defining |
-|----------|--------------|
-| `The students who passed celebrated.` | `The students, who passed, celebrated.` (همه) |
-
----
-
-## ۴. Reference words — ارجاع درون متن
-
-برای تکرار نکردن اسم:
-
-| Word | به چه چیزی اشاره می‌کند؟ |
-|------|--------------------------|
-| **it** | یک اسم مفرد یا جملهٔ قبل | `The policy changed. **It** surprised everyone.` |
-| **this / that** | ایده یا جملهٔ قبل | `Costs rose. **This** led to cuts.` |
-| **they / them** | جمع یا people عمومی | `**They** say exercise helps.` |
-| **such** | نوع قبلی | `We faced delays. **Such** problems are common.` |
-| **one / ones** | جایگزین اسم | `I need a pen. Do you have **one**?` |
-
-**Cohesion** وقتی خوب است که خواننده بدون حدس زدن بداند `it` به چه اشاره دارد.
-
----
-
-## ۵. Cohesion پاراگراف
-
-**ساختار پیشنهادی TEEL/PEEL:**
-
-1. **Topic sentence** — ایدهٔ اصلی
-2. **Explanation/Evidence** — دلیل، مثال
-3. **Link** — connector به جملهٔ بعد
-4. **Concluding mini-sentence** — جمع‌بندی کوتاه (اختیاری)
-
-**مثال:**
-
-```
-Remote work has become common in many industries. Many employees prefer it because they save commuting time. However, managers sometimes worry about communication. Therefore, companies are adopting hybrid models. Such policies aim to balance flexibility and teamwork.
-```
-
-**تکنیک‌ها:**
-
-- **Lexical chain:** `work → employees → companies → policies`
-- **Synonym:** `flexibility → balance`
-- **Repeating key term** با moderation
-
----
-
-## ۶. اشتباهات رایج
-
-| اشتباه | درست |
-|--------|------|
-| `The man who he works…` | `The man who works…` (دو فاعل) |
-| `My wife, that is a doctor` | `My wife, **who** is a doctor` |
-| ویرگول اضافه در defining | defining بدون ویرگول |
-| `However it is…` (بدون `;`) | `…; however, it is…` |
-| `It` مبهم — چند antecedent | اسم را تکرار یا واضح‌تر بنویسید |
-
----
-
-## ۷. تمرین‌ها
-
-### لایه ۱ — Defining or Non-defining؟
-
-ویرگول لازم است؟
-
-1. London which is the capital of England is crowded.
-2. The people who live next door are friendly.
-
-### لایه ۲ — Combine
-
-دو جمله را با relative ادغام کنید:
-
-1. I met a woman. She speaks five languages.
-2. That's the house. We bought it last year.
-
-### لایه ۳ — Free Production
-
-پاراگراف ۸ جمله‌ای دربارهٔ «مزایا و معایب شبکه‌های اجتماعی» — حداقل: ۲ although/however، ۱ therefore، ۱ relative clause، ۲ reference word.
-
----
-
-## ۸. جمع‌بندی
-
-Connector رابط **منطق** جمله‌هاست؛ Relative Clause رابط **توضیح** اسم است؛ Reference words رابط **پاراگراف**‌ها. Defining = ضروری و بدون ویرگول؛ Non-defining = اضافه و با ویرگول. انسجام = خواننده مسیر فکر شما را بدون گم شدن دنبال کند.
-
----
-
-**قبلی:** [۱۶ — Phrasal Verb](16-phrasal-verbs-collocations-and-word-families.md) | **بعدی:** [۱۸ — Listening و Reading](18-listening-reading-strategies.md)
+**قبلی:** [۱۶ — Phrasal Verb و Collocation](16-phrasal-verbs-collocations-and-word-families.md) | **بعدی:** [۱۸ — استراتژی Listening و Reading](18-listening-reading-strategies.md)

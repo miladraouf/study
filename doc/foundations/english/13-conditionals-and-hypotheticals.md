@@ -26,209 +26,62 @@
  }
 </style>
 
-# ۱۳. Conditional و فرض
+# ۱۳. Conditional و Hypotheticals (فرض‌ها)
 
-`Conditional (جملهٔ شرطی)` ساختار «اگر … آن‌گاه …» را در انگلیسی مدل می‌کند. هر نوع Conditional دنیای متفاوتی را توصیف می‌کند: **واقعیت عمومی**، **احتمال آینده**، **فرض غیرواقعی حال**، **پشیمانی گذشته**. این فصل Zero تا Third، معرفی Mixed، `unless`، `as long as`، `provided that` و مقدمهٔ `wish/if only` را پوشش می‌دهد.
+**هدف یادگیری:** چهار نوع اصلی `Conditional (جملهٔ شرطی)` را در تصمیم‌های واقعی کافه و فرض‌های «چه می‌شد اگر» تشخیص دهید و بسازید.
 
-**پیش‌نیاز:** [فصل ۱۲ — Present Perfect](12-present-perfect-and-experience.md)، [فصل ۷ — زمان‌های گذشته](07-past-tenses-and-storytelling.md)، [فصل ۸ — فرم‌های آینده](08-future-forms-and-plans.md)
+**پیش‌نیاز:** [فصل ۱۲ — Present Perfect و تجربه](12-present-perfect-and-experience.md)
 
-**خروجی پایان فصل:** چهار نوع Conditional را تشخیص می‌دهید و می‌سازید؛ Real (واقعی) را از Unreal (غیرواقعی) جدا می‌کنید؛ با `unless` و `as long as` جمله می‌نویسید؛ و `I wish…` را برای آرزوی حال/گذشته به‌کار می‌برید.
-
----
-
-**قبلی:** [۱۲ — Present Perfect](12-present-perfect-and-experience.md) | **بعدی:** [۱۴ — Passive و Causative](14-passive-causatives-and-have-get.md)
-
-## فهرست
-
-1. Real در برابر Unreal — مدل ذهنی
-2. Zero Conditional — حقایق و عادات
-3. First Conditional — احتمال واقعی آینده
-4. Second Conditional — فرض غیرواقعی حال/آینده
-5. Third Conditional — پشیمانی گذشته
-6. Mixed Conditionals — معرفی
-7. unless / as long as / provided that
-8. wish / if only — مقدمه
-9. اشتباهات رایج و تمرین‌ها
-10. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- جدول چهار Conditional را از حافظه بازگو کنید؛
-- تشخیص دهید شرط «واقعاً ممکن است» یا «تخیلی/غیرممکن» است؛
-- `If I were you` و `If I had known` را درست به‌کار ببرید؛
-- `unless` (= if not) را بدون دوبل منفی بنویسید؛
-- یک دیالوگ مشاوره با Second Conditional بسازید.
+**خروجی پایان فصل:** برای قانون روزمره، برنامهٔ محتمل فردا، آرزوی غیرواقعی، و پشیمانی دیروز جملهٔ شرطی درست می‌نویسید؛ `unless` و `I wish` را در همان مسیر به‌کار می‌برید.
 
 ---
 
-## ۱. Real در برابر Unreal — مدل ذهنی
+صبح شلوغ کافهٔ چای رضا با یک قانون ساده شروع می‌شود، نه با جدول گرامر. اگر آب به نقطهٔ جوش برسد، برگ چای درست دم می‌کشد؛ اگر نرسد، طعم ضعیف می‌ماند. همین مسیر «اگر … آن‌گاه …» در انگلیسی `Conditional` نام دارد. تفاوت انواعش فقط فرمول نیست؛ فاصلهٔ هر شرط از واقعیت است: گاهی همیشه درست است، گاهی فردا ممکن است، گاهی فقط در ذهن است، و گاهی دربارهٔ گذشته‌ای است که دیگر عوض نمی‌شود.
 
-| نوع | Real/Unreal | زمان if-clause | زمان main clause |
-|-----|-------------|----------------|------------------|
-| Zero | Real (همیشه/عموماً) | Present | Present |
-| First | Real (احتمال) | Present | will / can / might |
-| Second | Unreal (حال/آینده دور) | Past Simple | would + V |
-| Third | Unreal (گذشته) | Past Perfect | would have + V3 |
+رضا در طول یک روز کاری هر چهار فاصله را لمس می‌کند، چون کافه هم قانون دارد، هم پیش‌بینی هوا، هم خیال توسعه، هم پشیمانی موجودی دیروز. اگر این فاصله را اشتباه تشخیص دهید، زمان فعل را هم اشتباه انتخاب می‌کنید؛ به همین دلیل Conditional قبل از هر چیز یک مدل ذهنی است.
 
-**نکته:** در Second و Third، «زمان ظاهری» گمراه‌کننده است — Past در if-clause لزوماً «گذشته واقعی» نیست؛ **فاصله از واقعیت** را نشان می‌دهد.
+## قانون همیشگی کافه — Zero Conditional
 
----
+وقتی نتیجه تکرار می‌شود و به یک روز خاص وابسته نیست، انگلیسی از `Zero Conditional` استفاده می‌کند: `If + Present Simple, Present Simple`. رضا به کمک‌آشپز جدید می‌گوید: `If you heat the water to 100°C, it boils.` و کمی بعد: `If customers wait more than ten minutes, they get restless.` اینجا `if` نزدیک `when` است؛ قانون کار است، نه پیش‌بینی.
 
-## ۲. Zero Conditional — حقایق و عادات
+در منو هم می‌نویسد: `If you add milk first, the tea tastes milder.` شنونده نمی‌پرسد «آیا امروز؟»؛ می‌داند این مسیر همیشه همین‌طور تمام می‌شود. همین الگو برای ایمنی و عادت شیفت هم به کار می‌آید. `If the floor is wet, we put out the yellow sign.` یا `If a cup chips, we throw it away.`
 
-**ساخت:** `If + Present Simple, Present Simple`
+Zero Conditional دنیای Real قطعی است: شرط رخ می‌دهد، نتیجه هم مثل ساعت تکرار می‌شود. وقتی رضا بعداً در تماس بین‌المللی فرآیند دم‌کردن را توضیح می‌دهد، باز همین ساخت را برمی‌گزیند چون مخاطب قانون می‌خواهد نه حدس آب‌وهوا. اگر به‌جایش First بگوید، شنونده فکر می‌کند موضوع فقط دربارهٔ فرداست، نه دربارهٔ همیشه.
 
-- `If you heat water to 100°C, it boils.`
-- `If I don't sleep well, I feel tired the next day.`
+## تصمیم واقعی برای فردا — First Conditional
 
-**کاربرد:** قوانین علمی، دستورالعمل‌ها، نتایج تکرارشونده.
+ظهر، دو توریست می‌پرسند فردا باران می‌آید یا نه. رضا به آسمان نگاه می‌کند و از `First Conditional` استفاده می‌کند چون شرط واقعاً ممکن است: `If it rains tomorrow, we'll move the tables inside.` ساخت این است: `If + Present Simple` در بند شرط، و در نتیجه معمولاً `will` یا `can` یا `might`. اشتباه رایج گذاشتن `will` داخل خودِ `if` است؛ انگلیسی می‌گوید `If it rains` نه `If it will rain`.
 
-**جایگزین:** `When` به‌جای `If` وقتی نتیجه حتمی است: `When it rains, the streets get wet.`
+همان بعدازظهر به تیم می‌گوید: `If we run out of mint, I'll send someone to the market.` این تصمیم آینده است، نه خیال؛ بنابراین First جای درست دارد. گاهی بند نتیجه اول می‌آید و ویرگول لازم نیست: `We'll open early if the tour group arrives at eight.` شدت احتمال را هم می‌توان با Modal عوض کرد: `If the delivery is late, we might skip the special blend tomorrow.` یا پیشنهاد عملی: `If you finish the inventory before six, you can leave early.`
 
----
+First Conditional همان لحظه‌ای است که رضا هنوز می‌تواند روی نتیجه اثر بگذارد؛ برنامه است، نه افسوس. در جلسهٔ کوتاه عصرگاهی هم می‌گوید: `If the translator joins on time, we'll review the new menu board live.` اینجا شرط واقعی است و تیم باید برای هر دو شاخه آماده باشد: پیوستن به‌موقع یا تأخیر.
 
-## ۳. First Conditional — احتمال واقعی آینده
+## فرضی که الان واقعی نیست — Second Conditional
 
-**ساخت:** `If + Present Simple, will/can/might/may + V`
+عصر خلوت‌تر می‌شود و رضا با خودش بازی ذهنی می‌کند. دستگاه بخار خراب نیست، اما اگر بود چه؟ `If the steamer broke right now, we would serve only cold drinks.` این `Second Conditional` است: `If + Past Simple, would + verb`. زمان ظاهری «گذشته» است، اما معنی‌اش فاصله از واقعیت حال یا آینده است. به دوستش می‌گوید: `If I had a bigger kitchen, I would hire two more baristas.`
 
-- `If it rains tomorrow, we'll stay home.`
-- `If you study hard, you will pass the exam.`
+وقتی توریست از مسیر مترو می‌پرسد، توصیه را نرم می‌کند: `If I were you, I'd take the blue line.` در انگلیسی آموزشی، `were` برای همهٔ فاعل‌ها در این الگو رایج‌تر و امن‌تر است: `If she were free, she would join the evening shift.` دام مهم این است که داخل بند `if` معمولاً `would` نمی‌آید؛ `If I would have…` در این سطح غلط حساب می‌شود.
 
-**کاربرد:** برنامه، هشدار، پیشنهاد، نتیجهٔ محتمل.
+Second برای خیال، آرزو و توصیهٔ غیرمستقیم است. وقتی رضا در جلسهٔ بعدی می‌گوید `If we doubled the terrace, we would need another waiter,` هنوز ساختمانی نخریده؛ فقط سناریو را روی میز می‌گذارد تا تیم هزینه را حس کند. بدون Second، چنین فرض‌هایی یا شبیه برنامهٔ قطعی به نظر می‌رسند یا اصلاً گفته نمی‌شوند.
 
-**ترتیب:** main clause می‌تواند اول بیاید — بدون ویرگول اضافه لازم نیست:
-`We'll be late if we don't leave now.`
+## پشیمانی دیروز — Third Conditional
 
-**Modal در نتیجه:** `can` (توانایی)، `might` (احتمال ضعیف‌تر)، `should` (توصیه).
+دیشب یک گروه بزرگ آمده بود و نعناع تمام شده بود. امروز رضا از `Third Conditional` برای گذشتهٔ غیرقابل‌تغییر استفاده می‌کند: `If I had ordered mint yesterday, we wouldn't have disappointed those customers.` ساختش سنگین‌تر است: `If + Past Perfect` و در نتیجه `would have + past participle`. این جمله برنامه‌ریزی فردا نیست؛ تحلیل شکست دیروز است.
 
----
+کمک‌آشپز می‌گوید: `If we had opened the side door earlier, the queue wouldn't have blocked the entrance.` تفاوت با Second اینجاست که Second دربارهٔ «الان جور دیگری بود» حرف می‌زند و Third دربارهٔ «آن موقع جور دیگری شده بود». مقایسهٔ کوتاه در ذهن رضا کافی است: `If I had more mint now…` (Second، حال غیرواقعی) در برابر `If I had bought more mint yesterday…` (Third، گذشتهٔ ازدست‌رفته).
 
-## ۴. Second Conditional — فرض غیرواقعی حال/آینده
+گاهی زمان شرط و نتیجه یکی نیست و `Mixed Conditional` ظاهر می‌شود: `If I had hired extra help last week, I wouldn't be so tired today.` یعنی شرط گذشته، اثر حال. در سطح میانی شناخت الگو کافی است؛ اجبار به ساخت آزاد زیاد لازم نیست، اما دیدن نمونه‌اش در روایت شیفت کمک می‌کند بعداً در Listening گیج نشوید.
 
-**ساخت:** `If + Past Simple, would/could/might + V`
+## unless، as long as و wish در همان روز
 
-- `If I had more time, I would learn Japanese.`
-- `If she were here, she would help us.`
+قبل از بستن کافه، رضا قوانین نرم می‌گذارد. `Unless we clean the steamer tonight, it will smell in the morning.` یعنی مگر اینکه تمیز کنیم؛ معادل `if … not` است و نباید منفی دوبل شود. به شیفت شب می‌گوید: `You can stay as long as you lock the door.` و در پیام به تأمین‌کننده می‌نویسد: `We'll renew the contract provided that delivery stays on time.` این سه عبارت همان منطق شرط را با لحن‌های کمی متفاوت می‌آورند: مگر اینکه، به شرطی که، مشروط بر اینکه.
 
-**کاربرد:** آرزو، توصیهٔ غیرمستقیم، سناریوی تخیلی.
+آخر شب، خسته، آرزو می‌کند: `I wish we had more weekend staff.` برای حالِ متفاوت، `wish + Past Simple`؛ برای پشیمانی گذشته، `wish + Past Perfect`: `I wish I had checked the forecast.` و اگر از رفتار تکراری کسی شکایت دارد: `I wish customers would stop moving the outdoor chairs.`
 
-**If I were vs If I was:** در Conditional رسمی/آزمون `were` برای همهٔ فاعل‌ها توصیه می‌شود: `If I were rich…`
+مسیر Conditional در کافه رضا از قانون آب جوش شروع شد، به تصمیم باران فردا رسید، از خیال آشپزخانهٔ بزرگ گذشت، و روی پشیمانی نعناع دیروز ایستاد. فردا وقتی در تماس بین‌المللی سناریوهای قیمت و شیفت را مرور کند، باز همین سؤال‌ها را تکرار می‌کند تا First را با Second قاطی نکند.
 
-**Would در if-clause:** ✗ `If I would have…` — در بند شرط از would استفاده نکنید (جز درخواست مودبانه: `If you would wait a moment…`).
+قبل از نوشتن هر شرط بپرسید: این واقعاً ممکن است یا فاصله از واقعیت است؟ نتیجه در حال است، آینده، یا گذشتهٔ تمام‌شده؟ همان سؤال نوع درست را انتخاب می‌کند و جمله را از جدول صرف به تصمیم واقعی کافه نزدیک می‌کند.
 
 ---
 
-## ۵. Third Conditional — پشیمانی گذشته
-
-**ساخت:** `If + Past Perfect (had + V3), would/could/might have + V3`
-
-- `If I had studied harder, I would have passed.`
-- `If they hadn't missed the train, they would have arrived on time.`
-
-**کاربرد:** پشیمانی، تحلیل «چه می‌شد اگر…» در گذشته — دیگر قابل تغییر نیست.
-
-**تفاوت Second و Third:**
-
-| Second | Third |
-|--------|-------|
-| `If I had money now, I would travel.` | `If I had had money then, I would have traveled.` |
-| حال/آیندهٔ غیرواقعی | گذشتهٔ غیرواقعی |
-
----
-
-## ۶. Mixed Conditionals — معرفی
-
-وقتی **زمان شرط** و **زمان نتیجه** هم‌خوان نیستند:
-
-**Past condition → Present result:**
-`If I had taken that job (گذشته), I would be living in Berlin now (حال).`
-
-**Present condition → Past result:**
-`If I were better at math (حال)، I would have passed the course (گذشته).`
-
-در سطح Intermediate شناخت الگو کافی است؛ تولید آزاد در Advanced تمرین بیشتر می‌خواهد.
-
----
-
-## ۷. unless / as long as / provided that
-
-| عبارت | معنی | مثال |
-|-------|------|------|
-| **unless** | مگر اینکه (= if … not) | `Unless you hurry, you'll miss the bus.` |
-| **as long as** | به شرطی که | `You can stay as long as you're quiet.` |
-| **provided (that)** | به‌condition که (رسمی‌تر) | `I'll help, provided that you ask nicely.` |
-
-**unless و منفی:** ✗ `Unless you don't call…` — فقط یک منفی: `Call me unless you're busy.` = `If you aren't busy, call me.`
-
----
-
-## ۸. wish / if only — مقدمه
-
-**wish + Past Simple** → آرزوی **حال** (وضعیت فعلی متفاوت):
-- `I wish I spoke French.` (الان نمی‌دانم)
-- `I wish it weren't raining.`
-
-**wish + Past Perfect** → پشیمانی **گذشته**:
-- `I wish I had listened to you.`
-
-**if only** احساسی‌تر و تاکیدی‌تر است: `If only I had more time!`
-
-**wish + would** → شکایت از رفتار دیگران (نه خودتان):
-- `I wish you would stop interrupting me.`
-
----
-
-## ۹. اشتباهات رایج
-
-| اشتباه | درست |
-|--------|------|
-| `If it will rain, we will stay.` | `If it rains, we will stay.` |
-| `If I would be rich, I would travel.` | `If I were rich, I would travel.` |
-| `If I studied, I will pass.` (نوع اشتباه) | First: `If I study, I will pass.` |
-| `Unless you don't…` | `Unless you…` |
-| `I wish I can…` | `I wish I could…` |
-
-### دیالوگ نمونه — Second Conditional
-
-```
-A: If I won the lottery, I'd quit my job and travel the world.
-B: Really? Where would you go first?
-A: If I had unlimited time, I'd spend a month in Japan.
-B: If I were you, I'd learn some Japanese first!
-```
-
----
-
-## ۱۰. تمرین‌ها
-
-### لایه ۱ — Recognition
-
-نوع Conditional را مشخص کنید:
-
-1. If you mix red and blue, you get purple.
-2. If I see John, I'll tell him.
-3. If I knew the answer, I'd tell you.
-4. If she had left earlier, she wouldn't have been late.
-
-### لایه ۲ — Controlled Practice
-
-با `unless` یا `as long as` بازنویسی کنید:
-
-1. You can use my car if you drive carefully.
-2. I won't go if you don't come with me.
-
-### لایه ۳ — Free Production
-
-سه سناریو بنویسید: یک First (برنامه واقعی)، یک Second (آرزو)، یک Third (پشیمانی). هر کدام ۲ جمله.
-
----
-
-## ۱۱. جمع‌بندی
-
-Conditional فقط «گرامر if» نیست — **مدل ذهنی احتمال و فاصله از واقعیت** است. Zero/First برای دنیای Real؛ Second/Third برای Unreal. `unless` یعنی «if not»؛ `wish` حال یا گذشتهٔ متفاوت را آرزو می‌کند. قبل از نوشتن بپرسید: **شرط واقعاً ممکن است؟ نتیجه در چه زمانی است؟**
-
----
-
-**قبلی:** [۱۲ — Present Perfect](12-present-perfect-and-experience.md) | **بعدی:** [۱۴ — Passive و Causative](14-passive-causatives-and-have-get.md)
+**قبلی:** [۱۲ — Present Perfect و تجربه](12-present-perfect-and-experience.md) | **بعدی:** [۱۴ — Passive و Causative](14-passive-causatives-and-have-get.md)

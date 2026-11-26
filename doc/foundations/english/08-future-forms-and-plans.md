@@ -26,246 +26,65 @@
  }
 </style>
 
-# ۸. فرم‌های آینده و Plans (برنامه‌ها)
+# ۸. فرم‌های آینده و برنامه‌ها
 
-انگلیسی چند راه برای صحبت از **Future (آینده)** دارد؛ انتخاب فرم به **معنا** بستگی دارد: پیش‌بینی، تصمیم لحظه‌ای، برنامهٔ از قبل، یا برنامهٔ رسمی (جدول زمانی). این فصل `will`، `going to`، `Present Continuous for future` و `Present Simple for schedules` را با دیالوگ‌های واقعی ترکیب می‌کند.
+**هدف یادگیری:** بین پیش‌بینی، تصمیم لحظه‌ای، برنامهٔ از قبل و قرار هماهنگ‌شده تمایز بگذارید و برای شیفت بعد یا جلسهٔ آنلاین فرم درست را انتخاب کنید.
 
-**پیش‌نیاز:** [فصل ۷ — زمان‌های گذشته و Storytelling](07-past-tenses-and-storytelling.md)
+**پیش‌نیاز:** [فصل ۷ — زمان‌های گذشته و روایت داستان](07-past-tenses-and-storytelling.md)
 
-**خروجی پایان فصل:** بین Prediction (پیش‌بینی)، Plan (برنامه) و Arrangement (ترتیب از قبل) تمایز بگذارید؛ رزرو هotel/رستوران و برنامهٔ آخر هفته را در دیالوگ بیان کنید.
-
----
-
-**قبلی:** [۰۷ — زمان‌های گذشته](07-past-tenses-and-storytelling.md) | **بعدی:** [۰۹ — Modalها](09-modals-ability-obligation-advice.md)
-
-## فهرست مطالب
-
-1. [will (آیندهٔ ساده)](#۱-will-آیندهٔ-ساده)
-2. [be going to (برنامه/پیش‌بینی با شواهد)](#۲-be-going-to-برنامهپیش‌بینی-با-شواهد)
-3. [Present Continuous for Future](#۳-present-continuous-for-future)
-4. [Present Simple for Schedules](#۴-present-simple-for-schedules)
-5. [shall (خلاصه)](#۵-shall-خلاصه)
-6. [Predictions vs Plans vs Arrangements](#۶-predictions-vs-plans-vs-arrangements)
-7. [دیالوگ‌های Booking و Plans](#۷-دیالوگ‌های-booking-و-plans)
-8. [اشتباهات رایج](#۸-اشتباهات-رایج)
-9. [تمرین‌ها](#۹-تمرین‌ها)
-10. [جمع‌بندی](#۱۰-جمع‌بندی)
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- با `will` پیش‌بینی و تصمیم لحظه‌ای بدهید؛
-- با `going to` برنامه و پیش‌بینی مبتنی بر شواهد بسازید؛
-- قرار ملاقات از قبل چیده‌شده را با `Present Continuous` بیان کنید؛
-- برنامهٔ قطعی (قطار، پرواز، کلاس) را با `Present Simple` بگویید؛
-- در مکالمهٔ رزرو و برنامه‌ریزی، فرم مناسب را انتخاب کنید.
+**خروجی پایان فصل:** برنامهٔ یک شیفت و یک جلسهٔ تیم را با `will`، `going to` و Present Continuous for future در چند جملهٔ پیوسته می‌گویید.
 
 ---
 
-## ۱. will (آیندهٔ ساده)
+صبح بعد از شلوغی دیروز، رضا به تقویم نگاه می‌کند. گردشگرها گفته‌اند شاید برگردند؛ مدیر شیفت بعد را عوض کرده؛ و ساعت پنج یک **Meeting** (جلسه) آنلاین با تیم بین‌المللی فروش چای دارد.
 
-`will + base verb` — قرارداد نوشتاری: `'ll`، منفی: `will not (won't)`
+انگلیسی یک «زمان آینده» واحد ندارد؛ شنونده از فرم انتخاب‌شده می‌فهمد تصمیم همین‌الان است، برنامهٔ قبلی است، یا قرار قطعی روی تقویم.
 
-### ۱.۱. Prediction (پیش‌بینی) — نظر یا حدس
+اگر رضا همه چیز را با `will` بگوید، حس «از قبل هماهنگ‌شده» از بین می‌رود؛ اگر همه را Continuous کند، تصمیم‌های لحظه‌ای عجیب به نظر می‌رسند. مسیر این فصل از نیت گوینده شروع می‌شود: حدس می‌زنم؟ همین الان تصمیم گرفتم؟
 
-```text
-I think it will rain tomorrow.
-You'll love this restaurant.
-```
+از هفتهٔ پیش برنامه‌ام مشخص است؟ روی تقویم نوشته شده؟
 
-### ۱.۲. Spontaneous Decision (تصمیم لحظه‌ای)
+## will: حدس، قول، تصمیم همین‌الان
 
-```text
-The phone is ringing. I'll answer it.
-We don't have milk. I'll buy some on my way home.
-```
+وقتی رضا هنوز مطمئن نیست یا همین لحظه تصمیم می‌گیرد، `will + base` طبیعی است. **Prediction** (پیش‌بینی) بدون مدرک قوی اغلب با نظر شخصی می‌آید: `I think they'll come back tomorrow.` / `You'll like the mint blend.` **Spontaneous Decision** (تصمیم لحظه‌ای) وقتی محرک تازه ظاهر می‌شود رخ می‌دهد: کتری خالی است و می‌گوید `I'll boil more water.` قول یا پیشنهاد کمک هم همین فرم را می‌گیرد: `Don't worry — I'll save you a table.` / `I'll send the link to the call.` شنونده از `I'll…` می‌فهمد گوینده الان متعهد می‌شود، نه اینکه هفتهٔ پیش برنامه‌ریزی کرده باشد.
 
-### ۱.۳. Promise / Offer (قول / پیشنهاد کمک)
+منفی `won't` برای امتناع یا پیش‌بینی منفی است: `I won't be late for the meeting.` / `It won't take long.` سؤال با Inversion می‌آید: `Will you join us after your shift?` دام رایج: `I will going`، یا ترتیب فارسی‌زده مثل `What you will do?` — درستش `What will you do?` است. دام دیگر این است که هر آینده‌ای را خودکار `will` کنید؛ برای قرار قطعی و جدول زمانی فرم‌های بهتری دارید که در بخش‌های بعد می‌آید.
+
+در کانتر، وقتی گردشگر می‌پرسد `What about a second pot?` پاسخ لحظه‌ای `I'll bring it now` تعهد تازه است؛ اگر از قبل در سفارش بوده، لحن فرق می‌کند.
 
 ```text
-I'll help you with your bags.
-Don't worry — I won't tell anyone.
+The tourists might return. I'll keep two seats free.
+Look at the queue — I'll open the second counter.
 ```
 
-### ۱.۴. سؤال با will
+در گفتار سریع، `'ll` شنیده می‌شود نه همیشه `will` کامل. شنونده همان تعهد را می‌گیرد؛ مهم ساختار است نه طول واژه. اگر رضا بگوید `I go open the counter` بدون `will` یا Continuous، آینده مبهم می‌ماند.
+
+## going to و شواهد روی میز
+
+`am/is/are + going to + base` وقتی مناسب است که قصد از قبل شکل گرفته یا **Evidence** (شواهد) جلوی چشم است. رضا دیروز تصمیم گرفته موجودی را چک کند: `I'm going to check the stock before the meeting.` ابرهای تیره بیرون پنجره: `It's going to rain — bring the outdoor chairs inside.` شیشهٔ چای روی لبهٔ میز می‌لرزد: `That glass is going to fall.` شنونده تفاوت ظریف را حس می‌کند: `will` برای حدس کلی‌تر یا تعهد لحظه‌ای، `going to` برای برنامهٔ ازپیش یا نتیجهٔ قابل‌دیدن.
+
+در جلسهٔ آنلاین اگر بگوید `I'm going to present the weekend numbers`، تیم می‌فهمد اسلایدها از قبل آماده‌اند، نه اینکه همین الان ایده آمده باشد. هم‌پوشانی واقعی وجود دارد و بومی‌زبان‌ها گاهی هر دو را برای برنامه به‌کار می‌برند؛ معیار آموزشی شما نیت است. اگر تصمیم در لحظهٔ حرف زدن شکل گرفت → متمایل به `will`.
+
+اگر قبل از حرف زدن تصمیم گرفته بودید یا نشانه می‌بینید → متمایل به `going to`. ناقص گفتن `I'm go to visit` یکی از خطاهای تلفظی-ساختاری رایج است؛ کامل بگویید `I'm going to visit`. وقتی مدیر می‌پرسد برنامهٔ شیفت چیست، `I'm going to work evenings this week` شفاف‌تر از حدس مبهم است.
+
+## قرار روی تقویم و جدول زمانی
+
+برای **Arrangement** (ترتیب از قبل هماهنگ‌شده) با زمان و مکان مشخص، انگلیسی اغلب از **Present Continuous for future** استفاده می‌کند: `I'm meeting the supplier at four.` / `We're having the team call at five.` / `I'm working the evening shift tomorrow.` این همان فرم «الان در حال انجام» نیست؛ قرارداد اجتماعی «روی تقویم نوشته شده و معمولاً نفر دیگری هم درگیر است» را نشان می‌دهد. برای Timetable (جدول ثابت) قطار، پرواز، ساعت باز شدن مغازه یا شروع رسمی جلسه طبق دعوت‌نامه، **Present Simple** کافی است: `The café opens at eight.` / `The call starts at five sharp.` / `The train leaves at 9:15.`
+
+`shall` در گفتار روزمرهٔ بسیاری از محیط‌ها کمتر است؛ بیشتر پیشنهاد رسمی British مثل `Shall we start?` یا `Shall I open the slides?` — برای سطح میانی شناخت کافی است و لازم نیست جایگزین `will`/`going to` شود. دام‌ها: استفاده از `will` برای جدول وقتی منظور بروشور است (`The train will leave at 9` → اغلب `leaves`)، گفتن `I meet him tomorrow` برای قرار قطعی به‌جای `I'm meeting him`، و قاطی کردن Arrangement با حدس بی‌مدرک. اگر رضا به تیم بگوید `I meet the supplier tomorrow` ممکن است شبیه عادت حال به نظر برسد، نه قرار فردا.
 
 ```text
-Will you be at the meeting?
-What will you do this weekend?
+I'm working the evening shift tomorrow.
+We're joining the international call at five.
+The café closes at ten. I'll lock up after that.
 ```
 
----
+توجه کنید جملهٔ سوم دو لایه دارد: `closes` جدول ثابت است، `I'll lock up` تعهد شخصی بعد از آن. شنونده هر دو را بدون تناقض می‌پذیرد چون نیت‌ها جدا هستند. تمرین مفید است که همان روز را سه بار تعریف کنید: فقط با `will`، فقط با `going to`، و با ترکیب درست — تفاوت برداشت را خودتان حس می‌کنید.
 
-## ۲. be going to (برنامه/پیش‌بینی با شواهد)
+در یک نفس، رضا می‌تواند هر سه لایه را قاطی کند بدون تناقض: جدول مغازه Simple است، قرار جلسه Continuous است، و قفل کردن در بعد از شیفت تصمیم/تعهد با `will` است. خروجی شما همین ترکیب در چند جمله دربارهٔ فرداست.
 
-`am/is/are + going to + base verb`
+قبل از جلسه، یک بار نیت را نام ببرید: حدس، تصمیم لحظه‌ای، برنامهٔ قبلی، یا قرار روی تقویم. همان نام‌گذاری کوتاه، انتخاب فرم را پایدار می‌کند و از قاطی کردن `will` با Continuous جلوگیری می‌کند. اگر گردشگر بپرسد `Are you open tomorrow?` جواب جدول با Present Simple است؛ اگر بپرسد `What are you doing after work?` جای Arrangement یا `going to` است.
 
-### ۲.۱. Plan (برنامهٔ از قبل)
+فصل بعد همان فضای چای‌خانه را با Modalها ادامه می‌دهد: چه کاری می‌توانید، چه اجباری است، چه پیشنهادی.
 
-```text
-I'm going to visit my parents next month.
-We're going to start a new project in April.
-```
-
-### ۲.۲. Prediction with Evidence (پیش‌بینی با مدرک)
-
-```text
-Look at those clouds. It's going to rain.
-She's going to fall — be careful!
-```
-
-> تفاوت کلیدی: `will` برای حدس کلی؛ `going to` وقتی **نشانه** می‌بینیم یا **قبلاً تصمیم** گرفته‌ایم.
-
----
-
-## ۳. Present Continuous for Future
-
-`am/is/are + verb-ing` برای **Arrangement (ترتیب قطعی)** — معمولاً زمان/مکان مشخص دارد.
-
-```text
-I'm meeting Sara at 6 p.m. tomorrow.
-We're flying to Istanbul on Friday.
-Are you coming to the party tonight?
-```
-
-این فرم «قرار از قبل هماهنگ‌شده» را نشان می‌دهد، نه لزوماً «الان در حال انجام».
-
----
-
-## ۴. Present Simple for Schedules
-
-برای **Timetable (برنامهٔ ثابت)** — قطار، پرواز، کلاس، ساعت کاری:
-
-```text
-The train leaves at 9:15.
-The shop opens at 10 on Sundays.
-What time does your flight arrive?
-```
-
-موضوع جمله = سیستم/سازمان (نه لزوماً شخص).
-
----
-
-## ۵. shall (خلاصه)
-
-`shall` امروز **Formal (رسمی)** و نسبتاً **British** است:
-
-- پیشنهاد: `Shall we start?`
-- پیشنهاد کمک رسمی: `Shall I open the window?`
-
-در گفتار روزمرهٔ AmE (American English) بیشتر `Will you...?` / `Should we...?` می‌شنید. برای سطح A2/B1، شناخت کافی است؛ تمرکز روی `will` و `going to` باشد.
-
----
-
-## ۶. Predictions vs Plans vs Arrangements
-
-| معنا | فرم | مثال |
-|------|-----|------|
-| پیش‌بینی (حدس) | `will` | `I think she'll pass.` |
-| پیش‌بینی (با شواهد) | `going to` | `It's going to snow.` |
-| برنامه (قصد) | `going to` | `I'm going to learn Spanish.` |
-| قرار هماهنگ‌شده | Present Continuous | `I'm seeing the dentist at 3.` |
-| جدول زمانی | Present Simple | `The film starts at 8.` |
-| تصمیم لحظه‌ای | `will` | `I'll have the soup.` |
-
-### ۶.۱. آزمایش فکری
-
-- «الان تصمیم گرفتم» → `will`
-- «هفتهٔ پیش برنامه‌ریزی کردم» → `going to` یا Present Continuous
-- «طبق بروشور قطار» → Present Simple
-
----
-
-## ۷. دیالوگ‌های Booking و Plans
-
-### ۷.۱. رزرو هتل
-
-```text
-Guest: Hello, I'd like to book a room for two nights, please.
-Receptionist: Certainly. What dates?
-Guest: From the 12th to the 14th of May.
-Receptionist: Single or double?
-Guest: Double, please. How much is it per night?
-Receptionist: It's eighty dollars including breakfast.
-Guest: Perfect. I'll take it.
-```
-
-### ۷.۲. برنامهٔ آخر هفته
-
-```text
-A: What are you doing this weekend?
-B: I'm going to visit my cousin. We're having lunch together on Saturday.
-A: Nice! I'm meeting some friends on Sunday. We're going to see a film.
-B: What time does it start?
-A: At 7 p.m. Do you want to join us?
-B: I'll think about it and text you.
-```
-
-### ۷.۳. رستوران (رزرو)
-
-```text
-Caller: Hi, I'd like to make a reservation for four people.
-Staff: For which day and time?
-Caller: Friday at 8 p.m.
-Staff: Let me check... Yes, we can do that. Name, please?
-Caller: It's Rahmani.
-Staff: Great. We'll see you on Friday at eight.
-```
-
----
-
-## ۸. اشتباهات رایج
-
-| اشتباه | درست | توضیح |
-|--------|------|-------|
-| ~~I will going~~ | `I'm going to go` / `I'll go` | `will` + base یا `going to` |
-| ~~The train will leave at 9~~ (برای جدول) | `The train leaves at 9` | Timetable = Present Simple |
-| ~~I'm go to visit~~ | `I'm going to visit` | `going to` کامل |
-| ~~What you will do?~~ | `What will you do?` | Inversion در سؤال |
-| ~~I meet him tomorrow`~~ (قرار قطعی) | `I'm meeting him tomorrow` | Arrangement |
-
----
-
-## ۹. تمرین‌ها
-
-### لایه ۱ — Recognition
-
-فرم مناسب را انتخاب کنید:
-
-1. Look! The glass (will fall / is going to fall).
-2. Our flight (departs / is departing) at 6:30 according to the ticket.
-3. I don't have a pen. I (will lend / am lending) you mine.
-
-<details>
-<summary>پاسخ</summary>
-
-1. `is going to fall` (شواهد)
-2. `departs` (جدول)
-3. `will lend` (تصمیم لحظه‌ای)
-
-</details>
-
-### لایه ۲ — Controlled Practice
-
-جمله بسازید:
-
-1. برنامهٔ شما برای تعطیلات (going to)
-2. قرار فردا با دوست (Present Continuous)
-3. پیش‌بینی دربارهٔ آب‌وهوا (will)
-
-### لایه ۳ — Free Production
-
-دیالوگ ۱۰ خطی بنویسید: رزرو میز رستوران برای جشن تولد. از حداقل سه فرم آینده استفاده کنید.
-
----
-
-## ۱۰. جمع‌بندی
-
-- `will`: پیش‌بینی، تصمیم لحظه‌ای، قول، پیشنهاد.
-- `going to`: برنامهٔ از قبل، پیش‌بینی با مدرک.
-- Present Continuous: قرار هماهنگ‌شده با جزئیات.
-- Present Simple: برنامهٔ ثابت و Timetable.
-- `shall`: رسمی/پیشنهاد — آشنایی کافی است.
-
-فصل بعد **Modal Verbs (افعال وجهی)** را برای توانایی، الزام، اجازه و پیشنهاد بررسی می‌کند.
+**قبلی:** [فصل ۷ — زمان‌های گذشته و روایت داستان](07-past-tenses-and-storytelling.md) | **بعدی:** [فصل ۹ — Modalها: توانایی، الزام و پیشنهاد](09-modals-ability-obligation-advice.md)

@@ -26,231 +26,46 @@
  }
 </style>
 
-# ۱۶. Phrasal Verb، Collocation و خانوادهٔ واژگان
+# ۱۶. Phrasal Verb، Collocation و Word Families
 
-`Phrasal Verb (فعل ترکیبی)` فعل + Particle (حرف اضافه/قید) با معنای جدید است: `give up` ≠ `give`. `Collocation (هم‌آیی واژگانی)` یعنی کدام کلمات طبیعی کنار هم می‌آیند: `make a decision` نه ✗ `do a decision`. `Word Family (خانوادهٔ واژگان)` ریشهٔ مشترک با پسوند: `nation → national → nationally`. این فصل استراتژی یادگیری و مجموعه‌های پرتکرار را پوشش می‌دهد.
+**هدف یادگیری:** فعل‌های ترکیبی و هم‌آیی‌های طبیعی را داخل دیالوگ کافه و جلسه یاد بگیرید، نه از فهرست خشک؛ خانوادهٔ واژگان را برای گسترش معنا به‌کار ببرید.
 
-**پیش‌نیاز:** [فصل ۱۵ — Reported Speech](15-reported-speech-and-noun-clauses.md)، [فصل ۳ — واژگان هسته](03-core-vocabulary-numbers-time-and-survival-phrases.md)
+**پیش‌نیاز:** [فصل ۱۵ — Reported Speech و بند اسمی](15-reported-speech-and-noun-clauses.md)
 
-**خروجی پایان فصل:** Phrasalهای separable/inseparable را می‌شناسید؛ مجموعه‌های get/take/look/put/come را در جمله به‌کار می‌برید؛ make/do collocation را اشتباه نمی‌کنید؛ و از word family برای گسترش واژگان استفاده می‌کنید.
-
----
-
-**قبلی:** [۱۵ — Reported Speech](15-reported-speech-and-noun-clauses.md) | **بعدی:** [۱۷ — Connector و Relative Clause](17-connectors-relative-clauses-and-cohesion.md)
-
-## فهرست
-
-1. Phrasal Verb چیست؟
-2. Separable در برابر Inseparable
-3. مجموعه‌های پرتکرار: get / take / look / put / come
-4. Collocation — make و do
-5. Word Family — nation/national/nationally
-6. استراتژی یادگیری
-7. اشتباهات رایج
-8. تمرین‌ها
-9. جمع‌بندی
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- تفاوت `turn on the TV` و `turn the TV on` را توضیح دهید؛
-- حداقل ۳۰ Phrasal پرکاربرد را در جمله بیاورید؛
-- `make` و `do` را با اسم درست ترکیب کنید؛
-- از یک ریشه (مثلاً `employ`) خانوادهٔ کامل بسازید؛
-- برنامهٔ یادگیری شخصی Phrasal/Collocation طراحی کنید.
+**خروجی پایان فصل:** چند `Phrasal Verb` پرکاربرد شیفت و جلسه را در جمله می‌آورید؛ `make a decision` را درست می‌گویید؛ از یک ریشه، اسم و صفت مرتبط می‌سازید.
 
 ---
 
-## ۱. Phrasal Verb چیست؟
+لیست سی‌تایی Phrasal روی دیوار آشپزخانه کمک کمی به رضا می‌کند وقتی توریست تند حرف می‌زند. معنی واقعی وقتی می‌چسبد که همان فعل در مسیر کار ظاهر شود. `Phrasal Verb` ترکیب فعل با Particle است و اغلب معنایی فراتر از جمع اجزا دارد. `look up` ممکن است سر بالا کردن باشد، یا جستجوی یک واژه در گوشی. در کافه، رضا هر دو را در یک شیفت می‌بیند و همین دوگانگی را به کارآموز توضیح می‌دهد: اول صحنه، بعد برچسب معنا.
 
-**ساخت:** Verb + Particle (up, off, in, on, out, …)
+## شیفت صبح — get، look، take در عمل
 
-| Literal (تحت‌اللفظی) | Idiomatic (اصطلاحی) |
-|----------------------|---------------------|
-| `She looked up at the sky.` | `She looked up the word.` (جستجو کرد) |
+درِ کافه را باز می‌کند و به همکار جدید می‌گوید: `You'll get on well with the morning regulars.` اینجا `get on (with)` یعنی کنار آمدن، نه سوار شدن. کمی بعد کمبود شکر را می‌بیند: `We've run out of brown sugar — can you look up the supplier's number?` یعنی پیدا کردن اطلاعات. توریست عجله دارد؛ رضا مودبانه می‌گوید: `Please take off your backpack near the counter so nobody trips.` و بعد از سفارش: `I'll take your order and bring it over.` همان `take` با Particleهای مختلف مسیرهای متفاوت می‌سازد؛ حفظ تک‌کلمه کافی نیست.
 
-**چرا مهم؟** در مکالمه روزمره Phrasal بسیار رایج‌تر از معادل رسمی لاتین است: `put off` ≈ postpone.
+بعضی Phrasalها `Separable (جداشدنی)`اند: `Turn on the lights` / `Turn the lights on` هر دو درست‌اند، ولی اگر مفعول ضمیر باشد Particle باید بعد بیاید: `Turn them on` نه `Turn on them`. بعضی `Inseparable`اند: `Look after the terrace plants` را نمی‌توان به `look the plants after` شکست. رضا این‌ها را با آزمایش اشتباه در شیفت یاد می‌گیرد، نه با جدول تنها. وقتی کارآموز می‌گوید `look the number up` درست است؛ وقتی می‌گوید `look after them` هم درست است؛ اما جابه‌جا کردن الگوها جمله را غیرطبیعی می‌کند.
 
-**Transitive (متعدی)** مفعول می‌گیرد؛ **Intransitive** نه: `He woke up.` (بدون مفعول)
+## ظهر شلوغ — put، come و collocationهای make/do
 
----
+صف طولانی می‌شود. رضا به تیم می‌گوید: `We'll put off cleaning the windows until after the rush.` یعنی به تعویق انداختن. وقتی گروه تور می‌رسد: `Please come in and sit wherever you like.` بعد از پرداخت یک مشتری می‌گوید رسید لازم ندارد؛ رضا در ذهنش ثبت می‌کند که بعداً باید `follow up` کند آیا سیستم ایمیل رسید درست کار می‌کند. در تماس کوتاه با حسابدار می‌گوید: `Can we go over the weekend numbers after close?` یعنی مرور کردن با هم.
 
-## ۲. Separable در برابر Inseparable
+اینجا `Collocation (هم‌آیی)` مهم‌تر از ترجمهٔ تک‌تک است. انگلیسی‌زبان می‌گوید `make a decision`، نه معمولاً `do a decision`. رضا روی تخته جلسات هفتگی می‌نویسد: `We need to make a decision about winter hours.` کارهای عملی با `do` طبیعی‌ترند: `do the inventory`، `do the dishes` در گفتار غیررسمی، `do a favor`. اشتباه‌های ساختگی مثل `make the homework` یا `do a party` بلافاصله غیرطبیعی به گوش می‌رسند. بهتر است هر Collocation را با یک صحنهٔ واقعی ذخیره کنید: تصمیم و برنامه = اغلب make؛ کار روتین و وظیفه = اغلب do. رضا به تیم می‌گوید `make a list` و بعد `do the stock check`؛ جابه‌جایی این دو، انگلیسی‌اش را یک پله طبیعی‌تر می‌کند.
 
-### Separable (جدا شدنی)
+## از کافه تا جلسهٔ بین‌المللی — همین واژه‌ها، Register کمی رسمی‌تر
 
-مفعول را می‌توان **بین** فعل و particle گذاشت:
+عصر، رضا قبل از تماس تصویری با تیم ترجمه و بازاریابی، واژهٔ ناآشنای ایمیل را `looks up` می‌کند و نکات را `writes down`. در جلسه می‌گوید: `We get along with most tour partners, but we need to figure out the new commission.` و وقتی اختلاف نظر پیش می‌آید: `Let's not put this off again — we should make a decision today.` اگر بخواهد رسمی‌تر باشد، گاهی به‌جای Phrasal از فعل تک‌کلمه‌ای استفاده می‌کند: `postpone` به‌جای `put off`، `review` به‌جای `go over`، `investigate` به‌جای `look into`.
 
-- `Turn **off the light**.` = `Turn **the light off**.`
-- با ضمیر: `Turn **it** off.` ✓ — ✗ `Turn off it.`
+هر دو لایه مفیدند؛ مکالمهٔ روزمره Phrasal می‌خواهد، ایمیل رسمی گاهی معادل لاتین‌تر. رضا یاد می‌گیرد مخاطب را ببیند: با باریستا `Can you look into the noisy fridge?`؛ با تأمین‌کنندهٔ خارجی `Could you investigate the delay in shipment?` معنی نزدیک است، Register فرق دارد. همین آگاهی از سطح رسمی، Vocabulary را از حفظ طوطی‌وار به انتخاب آگاهانه تبدیل می‌کند.
 
-### Inseparable (جدانشدنی)
+## Word Family — یک ریشه، چند نقش
 
-مفعول **بعد از** particle می‌آید:
+در همان ایمیل، رضا از ریشهٔ `decide` خانواده می‌سازد تا تکرار کم شود: `We need to decide` (فعل)، `a difficult decision` (اسم)، `a decisive manager` (صفت). از `employ` در آگهی نیرو: `We want to employ a part-time barista` / `employment starts next month` / `an unemployed applicant called yesterday.` دیدن خانواده کمک می‌کند حدس بزنید نقش دستوری کلمه چیست حتی اگر دقیق حفظ نکرده باشید.
 
-- `look after the children` — ✗ `look the children after`
-- `look after them` ✓
+استراتژی پایدار این است: هر Phrasal یا Collocation را با یک جملهٔ کافه یا جلسه بنویسید، متضاد یا نزدیک معنایی‌اش را کنارش بگذارید، و هفته‌ای چندتای زنده را در مکالمهٔ واقعی تکرار کنید. فهرست بدون صحنه فراموش می‌شود؛ صحنه بدون فهرست هم گاهی بی‌نظم می‌ماند — ترکیب هر دو کار می‌کند.
 
-### سه‌کلمه‌ای
+یک دام رایج ترجمهٔ تحت‌اللفظی Particle است. `look up` همیشه «بالا نگاه کردن» نیست؛ در جملهٔ تأمین‌کننده یعنی جستجو. `take off` می‌تواند کوله را زمین گذاشتن باشد یا هواپیما پرواز کند — زمینه تصمیم می‌گیرد. رضا وقتی شک دارد، همان صحنه را دوباره می‌سازد: کوله کجاست؟ شماره کجاست؟ تصمیم دربارهٔ چیست؟ بدون صحنه، Particle فقط نویز املایی است.
 
-- `look forward to meeting you` — `to` جزء ثابت است
-- ✗ `look forward to meet`
-
-**نکته:** بعضی Phrasal با معنای مختلف separable/inseparable متفاوت‌اند: `take off` (پرواز) intransitive؛ `take off your coat` separable.
+شب قبل از تماس، او پنج کارت کوتاه می‌نویسد نه پنجاه تا: `get on with the regulars`، `run out of mint`، `look up a word`، `put off cleaning`، `make a decision about hours`. فردا همان پنج‌تا را در ایمیل و حرف می‌آورد. زبان شیفت با همین تکرار زمینه‌دار جلو می‌رود. وقتی این تکه‌ها در مسیر اجرا بنشینند، می‌توانید جمله‌ها را با Connector به هم بدوزید تا گزارش روز شبیه فهرست خرید نماند — کار فصل بعد.
 
 ---
 
-## ۳. مجموعه‌های پرتکرار
-
-### get
-
-| Phrasal | معنی | مثال |
-|---------|------|------|
-| get up | بیدار شدن | `I get up at 7.` |
-| get along (with) | کنار آمدن | `We get along well.` |
-| get over | بهبود / فراموش کردن | `She got over the flu.` |
-| get by | گذران / زندگی کردن | `We get by on a small salary.` |
-| get rid of | خلاص شدن از | `I want to get rid of this old sofa.` |
-
-### take
-
-| Phrasal | معنی | مثال |
-|---------|------|------|
-| take off | پرواز / درآوردن | `The plane took off.` |
-| take up | شروع سرگرمی/کار | `He took up yoga.` |
-| take after | شبیه بودن | `She takes after her mother.` |
-| take care of | مراقبت | `Take care of yourself.` |
-
-### look
-
-| Phrasal | معنی | مثال |
-|---------|------|------|
-| look for | جستجو | `I'm looking for my keys.` |
-| look up | جستجو (در منبع) | `Look it up online.` |
-| look forward to | مشتاق بودن | `I look forward to seeing you.` |
-| look into | بررسی کردن | `We'll look into the problem.` |
-
-### put
-
-| Phrasal | معنی | مثال |
-|---------|------|------|
-| put on | پوشیدن / روشن کردن | `Put on your jacket.` |
-| put off | به تعویق انداختن | `Don't put it off.` |
-| put up with | تحمل کردن | `I can't put up with the noise.` |
-| put away | سر جایش گذاشتن | `Put away your toys.` |
-
-### come
-
-| Phrasal | معنی | مثال |
-|---------|------|------|
-| come back | برگشتن | `When did you come back?` |
-| come across | تصادفی پیدا کردن | `I came across an old photo.` |
-| come up with | ایده دادن | `She came up with a solution.` |
-| come down with | بیمار شدن | `He came down with a cold.` |
-
----
-
-## ۴. Collocation — make و do
-
-**make** → ساخت، تولید، تصمیم، اثر
-
-| make | ✗ اشتباه رایج |
-|------|----------------|
-| make a mistake | do a mistake |
-| make a decision | do a decision |
-| make progress | do progress |
-| make money | do money |
-| make friends | do friends |
-
-**do** → فعالیت، کار، تکلیف، خدمت
-
-| do | مثال |
-|----|------|
-| do homework | `I need to do my homework.` |
-| do the dishes | `Who does the dishes?` |
-| do business | `We do business in Asia.` |
-| do your best | `Just do your best.` |
-| do a favour | `Can you do me a favour?` |
-
-**راه حل:** Collocation را **chunk (تکه)** یاد بگیرید، نه کلمهٔ تنها.
-
----
-
-## ۵. Word Family — nation/national/nationally
-
-| نوع | کلمه | مثال |
-|-----|------|------|
-| Noun | nation | `The nation voted.` |
-| Adjective | national | `national policy` |
-| Adverb | nationally | `nationally recognized` |
-| Person | nationalist* | (بسته به context) |
-| Verb | nationalize | `The industry was nationalized.` |
-
-**الگوی پسوند:**
-
-| پسوند | نوع | مثال |
-|-------|-----|------|
-| -tion / -sion | noun | employ → employment |
-| -al | adjective | region → regional |
-| -ly | adverb | quick → quickly |
-| -ist | person | art → artist |
-| -ize / -ise | verb | modern → modernize |
-
-**employ:** employ → employee → employer → employment → unemployed
-
----
-
-## ۶. استراتژی یادگیری
-
-1. **Context (زمینه):** Phrasal را در جملهٔ کامل یاد بگیرید، نه لیست جدا.
-2. **Notebook by topic:** سفر، کار، احساس — نه فقط حروف الفبا.
-3. **Contrast:** `bring up` (بزرگ کردن / مطرح کردن) vs `grow up`.
-4. **Production:** هر روز ۳ جمله با Phrasal تازه بنویسید.
-5. **Reading + highlight:** Graded Reader — Collocationهای تکراری را علامت بزنید.
-6. **Spaced repetition:** Anki/Quizlet با جمله، نه ترجمهٔ تنها.
-
----
-
-## ۷. اشتباهات رایج
-
-| اشتباه | درست |
-|--------|------|
-| `look forward to meet` | `look forward to **meeting**` |
-| `turn off it` | `turn **it** off` |
-| `do a mistake` | `make a mistake` |
-| `depend of` | `depend **on**` |
-| ترجمهٔ تحت‌اللفظی فارسی | معنای Phrasal را در context یاد بگیرید |
-
----
-
-## ۸. تمرین‌ها
-
-### لایه ۱ — Matching
-
-معنی را وصل کنید: `put off` / `come up with` / `get over` / `look after`
-
-### لایه ۲ — Collocation
-
-make یا do: `___ a shower` (take در British: `have a shower`)، `___ progress`، `___ the laundry`
-
-<details>
-<summary>پاسخ</summary>
-
-British: `have a shower`؛ `make progress`؛ `do the laundry`
-
-</details>
-
-### لایه ۳ — Free Production
-
-یک ایمیل کوتاه (۶–۸ جمله) دربارهٔ «تغییر عادت» — حداقل ۴ Phrasal و ۲ collocation با make/do.
-
----
-
-## ۹. جمع‌بندی
-
-Phrasal Verb قلب مکالمهٔ طبیعی است؛ separable/inseparable را با **ضمیر** تست کنید. Collocation اشتباه، انگلیسی «درست ولی غریب» می‌سازد. Word Family از یک ریشه، ۵–۶ کلمهٔ مرتبط می‌دهد. بهترین روش: **جمله + تکرار فاصله‌دار + تولید**.
-
----
-
-**قبلی:** [۱۵ — Reported Speech](15-reported-speech-and-noun-clauses.md) | **بعدی:** [۱۷ — Connector و Relative Clause](17-connectors-relative-clauses-and-cohesion.md)
+**قبلی:** [۱۵ — Reported Speech و بند اسمی](15-reported-speech-and-noun-clauses.md) | **بعدی:** [۱۷ — Connector و Relative Clause](17-connectors-relative-clauses-and-cohesion.md)

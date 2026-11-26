@@ -26,273 +26,78 @@
  }
 </style>
 
-# ۷. زمان‌های گذشته و Storytelling (روایت)
+# ۷. زمان‌های گذشته و روایت داستان
 
-تا اینجا Present (حال) را برای وضعیت فعلی و عادت‌ها یاد گرفتید. حالا به **Past (گذشته)** می‌رویم: رویداد تمام‌شده، خاطره، و داستان کوتاه. این فصل `Past Simple`، `Past Continuous`، `used to` و مهارت **Narrative Sequencing (ترتیب روایت)** را پوشش می‌دهد.
+**هدف یادگیری:** روایت کوتاه دربارهٔ دیروز بسازید؛ بین رویداد تمام‌شده و عمل در جریان در گذشته تمایز بگذارید؛ با `used to` عادت قدیمی را بگویید.
 
-**پیش‌نیاز:** [فصل ۶ — سؤال، نفی و Word Order (ترتیب کلمات)](06-questions-negatives-and-word-order.md)
+**پیش‌نیاز:** [فصل ۶ — سؤال، نفی و ترتیب کلمات](06-questions-negatives-and-word-order.md)
 
-**خروجی پایان فصل:** دربارهٔ گذشته روایت کوتاه بسازید؛ بین رویداد تمام‌شده و عمل در حال انجام در گذشته تمایز بگذارید؛ از `used to` برای عادت/وضعیت قدیمی استفاده کنید؛ و با Signal Words (کلمات نشانه) داستان را منسجم کنید.
-
----
-
-**قبلی:** [۰۶ — سؤال، نفی و Word Order](06-questions-negatives-and-word-order.md) | **بعدی:** [۰۸ — فرم‌های آینده و برنامه‌ها](08-future-forms-and-plans.md)
-
-## فهرست مطالب
-
-1. [Past Simple (گذشتهٔ ساده)](#۱-past-simple-گذشتهٔ-ساده)
-2. [Past Continuous (گذشتهٔ استمراری)](#۲-past-continuous-گذشتهٔ-استمراری)
-3. [used to (عادت/وضعیت قدیمی)](#۳-used-to-عادتوضعیت-قدیمی)
-4. [Signal Words و Time Expressions](#۴-signal-words-و-time-expressions)
-5. [Narrative Sequencing (ترتیب روایت)](#۵-narrative-sequencing-ترتیب-روایت)
-6. [اشتباهات رایج](#۶-اشتباهات-رایج)
-7. [تمرین‌ها](#۷-تمرین‌ها)
-8. [جمع‌بندی](#۸-جمع‌بندی)
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- فعل‌های Regular (منظم) و Irregular (نامنظم) را در `Past Simple` صرف کنید؛
-- تفاوت «یک عمل تمام‌شده» و «عمل در حال انجام در گذشته» را تشخیص دهید؛
-- با `while`، `when` و `as` جمله‌های ترکیبی بسازید؛
-- خاطرهٔ دوران کودکی یا عادت قدیمی را با `used to` بیان کنید؛
-- داستان ۸–۱۰ جمله‌ای با `first`، `then`، `finally` روایت کنید.
+**خروجی پایان فصل:** داستان ۸–۱۰ جمله‌ای دربارهٔ یک مشتری در چای‌خانه با `Past Simple`، `Past Continuous` و Sequencerها می‌نویسید.
 
 ---
 
-## ۱. Past Simple (گذشتهٔ ساده)
+دیروز عصر، رضا پشت کانتر چای‌خانه ایستاده بود که دو گردشگر وارد شدند. او می‌خواهد همان صحنه را برای هم‌تیمی آنلاینش تعریف کند؛ نه فهرست فعل‌ها، بلکه داستان: چه کسی آمد، چه گفت، چه اشتباهی پیش آمد، و چطور تمام شد.
 
-`Past Simple` برای **رویداد تمام‌شده در زمان مشخص (یا مشخص‌بودن در ذهن گوینده)** است.
+شنوندهٔ انگلیسی‌زبان وقتی `yesterday` یا `last night` می‌شنود، انتظار **Past Simple** (گذشتهٔ ساده) دارد — رویدادی که در زمان مشخص تمام شده است.
 
-### ۱.۱. Regular Verbs (افعال منظم)
+اگر رضا بگوید `I serve them tea` به‌جای `I served them tea`، شنونده فکر می‌کند هنوز عادت یا حال است، نه خاطرهٔ دیروز. مسیر یادگیری این فصل همان مسیر روایت است: نیت «بگو چه شد» → انتخاب ساختار گذشته → برداشت شنونده → جایی که زبان‌آموز می‌لغزد.
 
-قاعده: `-ed` به Root (ریشه) اضافه می‌شود.
+## از قصد روایت تا Past Simple
 
-| قاعده | مثال |
-|-------|------|
-| معمولی | `work` → `worked`، `play` → `played` |
-| پایان `-e` | `live` → `lived` |
-| حرف بی‌صدا + یک حرف + یک حرف صدادار | `stop` → `stopped`، `plan` → `planned` |
-| `-y` بعد از حرف صدادار | `play` → `played` |
-| `-y` بعد از حرف بی‌صدا | `study` → `studied` |
+قصد رضا این است: «دیروز این‌طور شد.» ساختار پایهٔ مثبت ساده است: فاعل + فعل گذشته + ادامه. افعال **Regular** (منظم) معمولاً `-ed` می‌گیرند (`ask` → `asked`، `order` → `ordered`، `serve` → `served`)؛ افعال **Irregular** (نامنظم) را باید حفظ کرد چون قاعده نمی‌دهند: `go` → `went`، `see` → `saw`، `come` → `came`، `say` → `said`، `have` → `had`، `buy` → `bought`، `take` → `took`، `get` → `got`.
 
-### ۱.۲. Irregular Verbs (افعال نامنظم)
+در منفی و سؤال، کمکی `did`/`didn't` می‌آید و بعد از آن همیشه **Base Form** (شکل پایه) می‌ماند: `Did they order green tea?` / `They didn't pay by card.` شنونده از `Did you…?` می‌فهمد که دربارهٔ گذشتهٔ تمام‌شده می‌پرسید و منتظر جزئیات است.
 
-فرم گذشته ثابت نیست؛ باید **Memorize (حفظ)** شوند. هستهٔ اولیه:
+دام رایج فارسی‌زبانان این است که گذشته را دوباره روی فعل اصلی هم بگذارند: `Did they ordered?` — بعد از `did` دیگر `-ed` یا فرم نامنظم نمی‌آید. عبارت‌های زمانی مثل `yesterday`، `last week`، `two hours ago`، `in 2020`، `on Monday` سیگنال Past Simple‌اند.
 
-| Base (پایه) | Past | معنی |
-|-------------|------|------|
-| `go` | `went` | رفتن |
-| `see` | `saw` | دیدن |
-| `eat` | `ate` | خوردن |
-| `buy` | `bought` | خریدن |
-| `have` | `had` | داشتن |
-| `make` | `made` | ساختن |
-| `take` | `took` | برداشتن |
-| `come` | `came` | آمدن |
-| `get` | `got` | گرفتن |
-| `say` | `said` | گفتن |
+رضا وقتی می‌گوید `They left ten minutes ago`، تقویم ذهنی شنونده بسته می‌شود: آن لحظه تمام شده.
 
-### ۱.۳. ساخت جمله
+اگر بخواهد فقط بگوید «آمدند و سفارش دادند» بدون تزئین، چند جملهٔ Simple پشت سر هم کافی است؛ داستان خشک می‌شود اما درست است. زندگی روایت وقتی شروع می‌شود که پس‌زمینه و قطع شدن هم اضافه شود — همان جایی که Continuous وارد می‌شود.
 
-**مثبت:**
+در جلسهٔ آنلاین، هم‌تیم ممکن است بپرسد `What happened with the tourists yesterday?` رضا اگر فقط حال بگوید، گزارش شیفت نامعتبر به نظر می‌رسد. Past Simple قرارداد گزارش رویداد تمام‌شده است؛ بدون آن، شنونده نمی‌داند قصه بسته شده یا هنوز باز است.
 
 ```text
-I visited my aunt yesterday.
-She worked in Tehran for five years.
+Yesterday two tourists came in. They ordered black tea.
+I didn't understand the first time. Did they want sugar?
 ```
 
-**منفی:** `did not (didn't) + base verb`
+## پس‌زمینه با Past Continuous
+
+گاهی رضا می‌خواهد بگوید «داشتیم کار می‌کردیم که ناگهان…». آنجا **Past Continuous** (گذشتهٔ استمراری) وارد می‌شود: `was/were + verb-ing`.
+
+این زمان پس‌زمینه یا عمل طولانی‌تر را نشان می‌دهد؛ رویداد کوتاهی که آن را قطع می‌کند معمولاً Past Simple است.
+
+شنونده با `While I was pouring the tea, the phone rang` دو لایه می‌شنود: جریان مداوم ریختن چای، و زنگ ناگهانی. اگر هر دو را Simple بگوید (`I poured… the phone rang`)، ترتیب زمانی مبهم‌تر می‌شود؛ اگر هر دو را Continuous بگوید، حس «قطع شدن» ضعیف می‌ماند و داستان مثل فیلم بدون کات پیش می‌رود.
+
+الگوهای رایج را در اجرا به خاطر بسپارید: `When + Past Simple` اغلب لحظهٔ قطع را می‌آورد؛ `While + Past Continuous` پس‌زمینه را نگه می‌دارد. مثال کانتر: `When the kettle whistled, I served the first cup.` یا `While I was explaining the menu, they were looking at the prices.` — در جملهٔ دوم دو عمل موازی Continuous طبیعی است چون هیچ‌کدام لحظهٔ ناگهانی کوتاه نیست.
+
+دام‌ها: `I was go` به‌جای `I was going`، و `When I was arrive` به‌جای `When I arrived` برای رویداد لحظه‌ای. فارسی‌زبان گاهی همه چیز را Continuous می‌کند چون در ذهنش «داشتیم» بوده؛ انگلیسی فقط لایهٔ پس‌زمینه را Continuous می‌خواهد.
+
+فرض کنید هنگام تعریف داستان در تیم، رضا بگوید `I was serving the tea and the tourist was asking for sugar and I was bringing the bill`. شنونده خسته می‌شود چون هیچ ضربه‌ای در روایت نیست.
+
+یک Past Simple دقیق — `Then she asked for the bill` — ضرب می‌سازد.
 
 ```text
-I didn't go to the party.
-He didn't finish his homework.
+While I was explaining the menu, they were looking at the prices.
+When the kettle whistled, I served the first cup.
 ```
 
-**سؤال:** `Did + subject + base verb?`
+## عادت قدیمی، Sequencerها و بستن داستان
+
+اگر رضا بخواهد بگوید «قبلاً اینجا خلوت‌تر بود، الان نیست»، از `used to + base` استفاده می‌کند: `This street used to be quiet.` / `I used to work alone.` منفی گفتاری معمولاً `didn't use to` است؛ سؤال: `Did you use to…?` این را با `I'm used to waking up early` (عادت فعلی به چیزی) قاطی نکنید — یکی گذشتهٔ ازدست‌رفته است، دیگری سازگاری اکنون. برای چسباندن داستان، **Sequencer** (اتصال ترتیب) مثل `First`، `Then`، `After that`، `Suddenly`، `Finally` به شنونده نقشهٔ زمان می‌دهد تا بداند کجای قوس روایت ایستاده است.
+
+بدون Sequencer، جمله‌های درست از نظر زمان ممکن است مثل یادداشت پراکنده به گوش برسند. با `First… Then… Finally…` شنونده قوس را دنبال می‌کند حتی اگر واژگان ساده‌ای بشنود.
+
+دام‌های پایانی را یک‌بار مرور کنید: `I goed`، `She didn't used to`، فراموش کردن Base بعد از `did`، و قاطی `used to` با `be used to`.
 
 ```text
-Did you see the movie?
-Where did they live?
+First they sat by the window. Then they asked for the bill.
+Finally they left a tip and said thank you.
+I used to work alone; now we have two shifts.
 ```
 
-> نکته: بعد از `did/didn't` همیشه **Base Form (شکل پایه)** می‌آید، نه Past: ~~Did you went?~~ → `Did you go?`
+وقتی رضا همین داستان را در جلسهٔ آنلاین تیم بین‌المللی تعریف می‌کند، همکاران از ترکیب Simple و Continuous می‌فهمند چه قطع شد و چه جریان داشت؛ از Sequencerها ترتیب را می‌گیرند؛ از `used to` تغییر نسبت به گذشتهٔ دورتر را حس می‌کنند. خروجی تمرینی شما همین است: هشت تا ده جمله دربارهٔ دیروز کانتر، با حداقل یک Continuous، یک `used to`، و سه Sequencer.
 
----
+فصل بعد همان نخ را به آینده می‌برد: برنامهٔ شیفت بعد و قرار جلسه.
 
-## ۲. Past Continuous (گذشتهٔ استمراری)
-
-`Past Continuous` = `was/were + verb-ing`
-
-برای **عمل در حال انجام در یک نقطه از گذشته** یا **پس‌زمینهٔ یک رویداد**.
-
-```text
-At 8 p.m. yesterday, I was watching TV.
-It was raining when we left the house.
-```
-
-### ۲.۱. Past Simple + Past Continuous با هم
-
-الگوی رایج:
-
-- `When + Past Simple`، `Past Continuous`
-- `While + Past Continuous`، `Past Simple`
-
-```text
-When I arrived, she was cooking dinner.
-While I was studying, my phone rang.
-```
-
-| زمان | کاربرد |
-|------|--------|
-| `Past Simple` | رویداد کوتاه/تمام‌شده |
-| `Past Continuous` | عمل طولانی‌تر یا پس‌زمینه |
-
-```text
-I broke my leg while I was skiing.   ← accident (حادثه) = Simple؛ action in progress = Continuous
-```
-
----
-
-## ۳. used to (عادت/وضعیت قدیمی)
-
-`used to + base verb` = کاری **در گذشته منظم بود/وضعیتی داشتیم، الان دیگر نیست**.
-
-```text
-I used to play football every weekend.
-There used to be a cinema here.
-```
-
-**منفی:** `didn't use to` (در گفتار `used not to` هم دیده می‌شود)
-
-```text
-She didn't use to like coffee.
-```
-
-**سؤال:** `Did ... use to ...?`
-
-```text
-Did you use to live in Shiraz?
-```
-
-> `used to` ≠ `be used to + -ing` (عادت داشتن به چیز جدید). مثال: `I'm used to waking up early.` = الان عادت دارم.
-
----
-
-## ۴. Signal Words و Time Expressions
-
-### ۴.۱. Signal Words برای Past Simple
-
-`yesterday`، `last week/month/year`، `ago`، `in 2019`، `when` (برای نقطهٔ تمام‌شده)
-
-```text
-I met him three years ago.
-She called me last night.
-```
-
-### ۴.۲. Signal Words برای Past Continuous
-
-`while`، `when` (برای interrupt)، `at that moment`، `at 7 o'clock yesterday`
-
-### ۴.۳. Time Expressions (عبارت‌های زمانی)
-
-| عبارت | مثال |
-|-------|------|
-| `... ago` | `two days ago` |
-| `last ...` | `last summer` |
-| `in + سال گذشته` | `in 2020` |
-| `on + روز گذشته` | `on Monday` |
-| `at + ساعت گذشته` | `at noon` |
-
----
-
-## ۵. Narrative Sequencing (ترتیب روایت)
-
-برای Storytelling (داستان‌گویی) کوتاه، از **Sequencers (اتصال‌دهنده‌های ترتیب)** استفاده کنید:
-
-| Sequencer | نقش |
-|-----------|-----|
-| `First` / `At first` | شروع |
-| `Then` / `After that` / `Next` | میانه |
-| `Suddenly` / `Meanwhile` | تغییر/موازی |
-| `Finally` / `In the end` | پایان |
-
-### ۵.۱. نمونهٔ روایت
-
-```text
-Last Saturday, I had a strange day. First, I woke up late and missed the bus.
-Then I walked to work in the rain. While I was walking, I saw an old friend.
-We talked for ten minutes. After that, I finally arrived at the office.
-In the end, my boss wasn't angry — she was on leave!
-```
-
-### ۵.۲. تمرین Storytelling — قالب
-
-1. **Setting (زمینه):** زمان + مکان — `Last night, at home...`
-2. **Problem (مشکل):** `Suddenly, the power went out.`
-3. **Actions:** ترکیب Simple + Continuous
-4. **Resolution (نتیجه):** `Finally, everything was fine.`
-
----
-
-## ۶. اشتباهات رایج
-
-| اشتباه | درست | توضیح |
-|--------|------|-------|
-| ~~I goed~~ | `I went` | `go` نامنظم است |
-| ~~Did you went?~~ | `Did you go?` | بعد از `did` شکل پایه |
-| ~~I was go~~ | `I was going` | Continuous = `-ing` |
-| ~~When I was arrive~~ | `When I arrived` | رویداد لحظه‌ای = Simple |
-| ~~I'm used to play~~ | `I used to play` | عادت گذشته |
-| ~~She didn't used to~~ | `She didn't use to` | منفی بدون `d` در `use` |
-
----
-
-## ۷. تمرین‌ها
-
-### لایه ۱ — Recognition (تشخیص)
-
-کدام زمان مناسب‌تر است؟
-
-1. When the phone (ring / was ringing), I (take / was taking) a shower.
-2. We (use / used) to have a dog.
-
-<details>
-<summary>پاسخ</summary>
-
-1. `rang` ... `was taking`
-2. `used`
-
-</details>
-
-### لایه ۲ — Controlled Practice
-
-این افعال را به `Past Simple` تبدیل کنید: `begin`, `write`, `find`, `think`, `leave`
-
-<details>
-<summary>پاسخ</summary>
-
-`began`, `wrote`, `found`, `thought`, `left`
-
-</details>
-
-### لایه ۳ — Free Production
-
-داستان ۸ جمله‌ای دربارهٔ «بدترین/بهترین روز هفتهٔ گذشته» بنویسید. حداقل:
-
-- ۲ جمله `Past Continuous`
-- ۱ جمله `used to` (مقایسه با گذشتهٔ دورتر)
-- `First`، `Then`، `Finally`
-
----
-
-## ۸. جمع‌بندی
-
-- `Past Simple`: رویداد تمام‌شده؛ Regular با `-ed`، Irregular با حفظ.
-- `Past Continuous`: `was/were + -ing` برای عمل در جریان یا پس‌زمینه.
-- `used to`: عادت/وضعیت گذشته که دیگر برقرار نیست.
-- Signal Words مثل `yesterday`، `ago`، `while`، `when` انتخاب زمان را روشن می‌کنند.
-- برای روایت، Sequencers (`First`, `Then`, `Finally`) + ترکیب دو زمان گذشته، داستان را طبیعی می‌کند.
-
-در فصل بعد، از گذشته به **Future (آینده)** می‌رویم: `will`، `going to` و برنامه‌های از قبل چیده‌شده.
+**قبلی:** [فصل ۶ — سؤال، نفی و ترتیب کلمات](06-questions-negatives-and-word-order.md) | **بعدی:** [فصل ۸ — فرم‌های آینده و برنامه‌ها](08-future-forms-and-plans.md)

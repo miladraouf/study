@@ -26,271 +26,72 @@
  }
 </style>
 
-# ۱۰. Adjective (صفت)، Adverb (قید) و Comparison (مقایسه)
+# ۱۰. صفت، قید و مقایسه
 
-صفت **Noun (اسم)** را توصیف می‌کند؛ قید **Verb (فعل)**، صفت یا جمله را. مقایسه (`comparative/superlative`) به شما امکان می‌دهد «بهتر»، «بهترین» یا «به اندازهٔ» بگویید. این فصل ترتیب صفت‌ها، قیدهای `-ly`، `very/too/enough` و خطاهای موقعیت رایج را پوشش می‌دهد.
+**هدف یادگیری:** چای، فضا و سرویس را با Adjective و Adverb توصیف کنید و گزینه‌ها را با Comparative / Superlative و `as…as` مقایسه کنید.
 
-**پیش‌نیاز:** [فصل ۹ — Modalها](09-modals-ability-obligation-advice.md)
+**پیش‌نیاز:** [فصل ۹ — Modalها: توانایی، الزام و پیشنهاد](09-modals-ability-obligation-advice.md)
 
-**خروجی پایان فصل:** توصیف دقیق با صفت و قید بسازید؛ مقایسهٔ درست (`-er/-est` یا `more/most`) را تشخیص دهید؛ از `as...as` و فرم‌های نامنظم مثل `good/better/best` استفاده کنید.
-
----
-
-**قبلی:** [۰۹ — Modalها](09-modals-ability-obligation-advice.md) | **بعدی:** [۱۱ — موقعیت‌های روزمره](11-everyday-situations-and-functional-english.md)
-
-## فهرست مطالب
-
-1. [Adjective (صفت) و جایگاه](#۱-adjective-صفت-و-جایگاه)
-2. [Adjective Order (ترتیب صفت‌ها)](#۲-adjective-order-ترتیب-صفت‌ها)
-3. [Adverb (قید) و -ly](#۳-adverb-قید-و--ly)
-4. [very / too / enough / quite](#۴-very--too--enough--quite)
-5. [Comparative و Superlative](#۵-comparative-و-superlative)
-6. [as ... as (برابری)](#۶-as--as-برابری)
-7. [Irregular: good / better / best](#۷-irregular-good--better--best)
-8. [Modifying Nouns (تقویت اسم)](#۸-modifying-nouns-تقویت-اسم)
-9. [اشتباهات موقعیت](#۹-اشتباهات-موقعیت)
-10. [تمرین‌ها](#۱۰-تمرین‌ها)
-11. [جمع‌بندی](#۱۱-جمع‌بندی)
-
-## اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- صفت را قبل از اسم یا بعد از `be` درست بگذارید؛
-- ترتیب پایهٔ چند صفت (`a beautiful small old house`) را رعایت کنید؛
-- قید `-ly` بسازید و جایگاه آن را بدانید؛
-- با `very`, `too`, `enough`, `quite` شدت معنا را تنظیم کنید؛
-- Comparative/Superlative و `as...as` را در جمله به‌کار ببرید.
+**خروجی پایان فصل:** برای دو نوع چای و دو سبک سرویس چند جملهٔ توصیفی و مقایسه‌ای روان می‌نویسید که مشتری یا هم‌تیم آنلاین بفهمد کدام گزینه مناسب‌تر است.
 
 ---
 
-## ۱. Adjective (صفت) و جایگاه
+گردشگر بین چای سیاه تند و چای سبز ملایم مردد است. رضا نمی‌تواند فقط بگوید `tea good`؛ باید کیفیت، شدت و سرعت سرویس را طوری بچیند که شنونده تصویر واضحی بسازد.
 
-### ۱.۱. قبل از Noun (Attributive)
+**Adjective** (صفت) اسم را توصیف می‌کند؛ **Adverb** (قید) فعل، صفت یا کل جمله را.
 
-```text
-a red car
-an interesting book
-```
+مسیر ذهنی این است: اول چه چیزی را توصیف می‌کنید (چای، فنجان، خدمت)، بعد شدت را تنظیم می‌کنید (`very` / `too` / `enough`)، بعد اگر دو گزینه روی میز است مقایسه می‌کنید. اگر صفت و قید جایشان عوض شود، شنونده یا گیج می‌شود یا جمله غیرطبیعی به گوش می‌رسد — درست وقتی که قصد کمک بوده است.
 
-### ۱.۲. بعد از Linking Verb (Predicate)
+## جایگاه صفت و ترتیب چند صفت
 
-```text
-The car is red.
-She looks tired.
-```
+صفت معمولاً قبل از اسم می‌آید (`a hot cup`، `a quiet corner`) یا بعد از Linking Verb مثل `be`، `look`، `taste`، `seem` (`The tea tastes strong.` / `The room looks busy.`). وقتی چند صفت پشت سر هم می‌آیند، انگلیسی ترتیب نسبتاً ثابتی دارد — از کلی به خاص — مثلاً نظر، اندازه، سن، رنگ، جنس: `a lovely small old clay teapot`.
 
-Linking Verbs رایج: `be`, `look`, `feel`, `seem`, `become`, `get`
+رضا لازم نیست همهٔ طبقات را حفظ کند؛ کافی است بداند `a black strong tea` برای بسیاری شنونده‌ها ناجور است و `a strong black tea` طبیعی‌تر است. در جلسهٔ آنلاین وقتی موجودی را توصیف می‌کند، همان منطق کار می‌کند: `We have a new glass teapot` نه `a glass new teapot`.
 
----
+صفت جمع نمی‌گیرد: خود `strong` بدون `-s` می‌ماند حتی اگر چند فنجان باشد. دام رایج کپی ترتیب فارسی یا گذاشتن صفت بعد از اسم به‌سبک بعضی زبان‌هاست (`a tea strong` ✗ در انگلیسی معیار توصیفی پیش‌اسمی).
 
-## ۲. Adjective Order (ترتیب صفت‌ها)
+وقتی شک دارید، یک صفت واضح بهتر از سه صفت درهم است.
 
-وقتی چند صفت قبل از یک Noun می‌آیند، ترتیب تقریبی (از دور به جزئیات):
-
-**Opinion → Size → Age → Shape → Color → Origin → Material → Purpose**
+گردشگر از `a strong black tea in a small cup` تصویر می‌سازد؛ از `tea good hot` فقط حدس می‌زند. در گزارش فروش هم همین دقت لازم است: `a popular new blend` روشن‌تر از زنجیرهٔ بی‌نظم است.
 
 ```text
-a beautiful small old round wooden table
+This is a strong black tea. The cup is hot.
+It looks fresh and it tastes slightly sweet.
 ```
 
-در سطح روزمره، **۱–۲ صفت** کافی است. اگر بیشتر شد، Opinion + Size + بقیه:
+## قید، شدت، و دام‌های موقعیت
+
+بسیاری از قیدها با `-ly` از صفت ساخته می‌شوند: `quick` → `quickly`، `careful` → `carefully`، `polite` → `politely`. رضا می‌گوید `Please drink carefully — it's very hot` و `She ordered quickly` نه `drink careful` یا `ordered quick` در سبک دقیق‌تر.
+
+بعضی واژه‌ها دو چهره دارند: `hard` هم صفت است هم قید (`work hard`)؛ `hardly` معنای «به‌ندرت / تقریباً نه» دارد و دام خطرناک است — `I hardly work` یعنی تقریباً کار نمی‌کنم. `late`/`lately` هم جفت گیج‌کننده‌اند: `We closed late` در برابر `We've been busy lately`.
+
+برای شدت، `very` تقویت می‌کند بدون شکایت، `too` یعنی بیش از حد و اغلب مشکل (`too bitter to finish`)، `enough` بعد از صفت می‌آید (`sweet enough`، `hot enough`)، و `quite` بسته به لهجه از «نسبتاً» تا «کاملاً» نوسان دارد. شنونده از `too` شکایت یا هشدار می‌شنود؛ از `very` فقط تأکید.
+
+در سرویس، `The tea is too hot right now` مشتری را محافظت می‌کند؛ `The tea is very hot` فقط توصیف است. اگر رضا در جلسه بگوید `The morning rush was too slow` ممکن است متناقض به نظر برسد — «بیش از حد کند» شکایت است، نه تعریف سرعت پایین معمولی؛ آنجا `quite slow` یا `slower than usual` دقیق‌تر است.
 
 ```text
-a nice big Italian restaurant
+She ordered quickly. The service was quite slow today.
+This brew is too strong for children, but mild enough for most guests.
 ```
 
-> حفظ کل قاعده لازم نیست؛ فقط بدانید «عدد/اندازه قبل از رنگ/مبدأ» طبیعی‌تر است: ~~a red big car~~ → `a big red car`
+## مقایسه: بهتر، بهترین، به اندازهٔ
 
----
+وقتی دو چای روی میز است، **Comparative** (تفضیلی) وارد می‌شود: صفت کوتاه معمولاً `-er` (`stronger`، `milder`، `faster`)، صفت بلند `more…` (`more expensive`، `more popular`). برای سه یا بیشتر در یک گروه، **Superlative** (عالی): `-est` / `most` (`the strongest`، `the most popular on our menu`).
 
-## ۳. Adverb (قید) و -ly
+برابری با `as…as` است: `Green tea is as healthy as black tea for many people.` / `Our evening service is as busy as the morning rush.` نامنظم‌ها را باید جدا حفظ کرد: `good/better/best`، `bad/worse/worst`، `far/farther|further`.
 
-بسیاری از قیدها: **Adjective + `-ly`**
+شنونده از comparative انتخاب نسبی می‌فهمد («این از آن تندتر است»)؛ از superlative رتبه در گروه («این پرطرفدارترین است»). دام‌ها: دو بار علامت تفضیل (`more stronger`)، قاطی عالی (`the most best`)، گذاشتن قید به‌جای صفت بعد از `be` (`The tea is strongly` ✗)، و فراموش کردن `the` قبل از superlative وقتی منظور «بهترین در مجموعه» است.
 
-| Adjective | Adverb |
-|-----------|--------|
-| `quick` | `quickly` |
-| `careful` | `carefully` |
-| `slow` | `slowly` |
-
-**جایگاه رایج:** بعد از Verb یا قبل از Verb اصلی
+در جلسهٔ تیم، رضا می‌تواند بگوید `Weekend sales were better than last month, but Tuesday is still our worst day.` گردشگر وقتی می‌شنود `This one is milder than that one` تصمیم می‌گیرد؛ وقتی فقط `good` می‌شنود، هنوز بین دو فنجان معلق است.
 
 ```text
-She speaks slowly.
-He carefully opened the door.
+Black tea is stronger than green tea.
+This blend is the most popular on our menu.
+Our evening service is better than the morning rush.
 ```
 
-### ۳.۱. استثناها (بدون -ly)
+با همین جمله‌ها رضا هم به گردشگر کمک می‌کند هم در جلسهٔ تیم می‌گوید کدام محصول بهتر می‌فروشد. خروجی فصل: چند جمله دربارهٔ دو چای و دو سبک سرویس با حداقل یک comparative، یک superlative، و یک تنظیم شدت با `too` یا `enough`.
 
-```text
-fast, hard, late, early, well, daily
-```
+فصل بعد کل صحنه را از سلام تا پرداخت و شکایت به‌صورت یک مسیر کاربردی می‌بندد.
 
-```text
-He works hard.   (نه ~~hardly~~ = «به‌سختی/تقریباً نه»)
-She plays well.
-```
-
----
-
-## ۴. very / too / enough / quite
-
-| کلمه | معنا | مثال |
-|------|------|------|
-| `very` | خیلی (خنثی/تأکید) | `very hot` |
-| `too` | بیش از حد (منفی/مشکل) | `too expensive` (نمی‌خرم) |
-| `enough` | به‌اندازهٔ کافی | `old enough`, `enough money` |
-| `quite` | نسبتاً/کاملاً (بسته به لهجه) | `quite good` |
-
-```text
-The soup is too salty. I can't eat it.
-You're old enough to decide.
-We don't have enough time.
-```
-
-**جایگاه `enough`:**
-
-- قبل از Noun: `enough + noun` → `enough space`
-- بعد از Adjective/Adverb: `adjective + enough` → `strong enough`
-
----
-
-## ۵. Comparative و Superlative
-
-### ۵.۱. Short Adjectives (کوتاه — معمولاً ۱–۲ هجا)
-
-| Comparative | Superlative |
-|-------------|-------------|
-| `-er` | `-est` |
-| `tall → taller → tallest` | |
-| `big → bigger → biggest` (حرف آخر دوبل) | |
-
-### ۵.۲. Long Adjectives (بلند — ۳+ هجا)
-
-`more / most + adjective`
-
-```text
-more expensive → most expensive
-more interesting → most interesting
-```
-
-### ۵.۳. ساخت جملهٔ مقایسه
-
-```text
-Tehran is bigger than Shiraz.
-This is the most useful book in the list.
-```
-
----
-
-## ۶. as ... as (برابری)
-
-```text
-She is as tall as her brother.
-This hotel isn't as expensive as that one.
-```
-
-**منفی:** `not as/so ... as`
-
----
-
-## ۷. Irregular: good / better / best
-
-| Adjective/Adverb | Comparative | Superlative |
-|------------------|-------------|-------------|
-| `good` / `well` | `better` | `best` |
-| `bad` / `badly` | `worse` | `worst` |
-| `far` | `farther/further` | `farthest/furthest` |
-| `little` | `less` | `least` |
-| `many/much` | `more` | `most` |
-
-```text
-This coffee is better than yesterday's.
-She runs well, but he runs better.
-That's the worst film I've seen this year.
-```
-
----
-
-## ۸. Modifying Nouns (تقویت اسم)
-
-### ۸.۱. Adjective + Noun
-
-```text
-a heavy bag
-fresh bread
-```
-
-### ۸.۲. Adverb + Adjective
-
-```text
-a very heavy bag
-extremely important
-```
-
-### ۸.۳. Noun + Noun (Compound)
-
-```text
-a coffee cup
-a bus stop
-```
-
----
-
-## ۹. اشتباهات موقعیت
-
-| اشتباه | درست | توضیح |
-|--------|------|-------|
-| ~~She speaks good English~~ | `She speaks English well.` | `good` = صفت؛ `well` = قید |
-| ~~a car red~~ | `a red car` | صفت قبل از اسم |
-| ~~more easier~~ | `easier` | یکی از `-er` یا `more` |
-| ~~enough old~~ | `old enough` | enough بعد از صفت |
-| ~~very too hot~~ | `too hot` یا `very hot` | معمولاً یکی |
-| ~~the most best~~ | `the best` | Superlative نامنظم |
-
----
-
-## ۱۰. تمرین‌ها
-
-### لایه ۱ — Recognition
-
-صفت (Adj) یا قید (Adv)؟
-
-1. She is a ___ (careful / carefully) driver.
-2. He answered ___ (polite / politely).
-
-<details>
-<summary>پاسخ</summary>
-
-1. `careful` (قبل از Noun)
-2. `politely` (بعد از Verb)
-
-</details>
-
-### لایه ۲ — Controlled Practice
-
-Comparative/Superlative بسازید: `hot`, `beautiful`, `good`, `bad`
-
-<details>
-<summary>پاسخ</summary>
-
-`hotter/hottest`, `more beautiful/most beautiful`, `better/best`, `worse/worst`
-
-</details>
-
-### لایه ۳ — Free Production
-
-۵ جمله دربارهٔ شهر یا محلهٔ خود بنویسید: حداقل ۲ Comparative، ۱ `as...as`، ۱ `too` یا `enough`.
-
----
-
-## ۱۱. جمع‌بندی
-
-- Adjective قبل از Noun یا بعد از Linking Verb؛ Adverb فعل/صفت/قید را تعدیل می‌کند.
-- ترتیب صفت: Opinion → Size → Age → ... → Noun.
-- `-ly` برای بسیاری از قیدها؛ استثنا: `well`, `fast`, `hard`.
-- `very/too/enough/quite` شدت و «کافی/زیاد» را مشخص می‌کنند.
-- Comparative: `-er/more`؛ Superlative: `-est/most`؛ نامنظم: `good→better→best`.
-
-فصل بعد **Functional English** برای موقعیت‌های واقعی (خرید، سفر، کار) را با عبارت‌های آماده تمرین می‌کند.
+**قبلی:** [فصل ۹ — Modalها: توانایی، الزام و پیشنهاد](09-modals-ability-obligation-advice.md) | **بعدی:** [فصل ۱۱ — موقعیت‌های روزمره و انگلیسی کاربردی](11-everyday-situations-and-functional-english.md)

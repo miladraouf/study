@@ -26,143 +26,31 @@
  }
 </style>
 
-
 # ۶. اکوسystem: Reactor، RxJava، Mutiny و Flow
 
-**هدف یادگیری:** کتابخانه‌های اصلی Java Reactive را بشناسید؛ بدانید Spring WebFlux پیش‌فرض **Project Reactor** است؛ Quarkus با **Mutiny**؛ و همه از **Reactive Streams** برای interop استفاده می‌کنند؛ دلیل تمرکز این دوره روی Reactor را بفهمید.
+**هدف یادگیری:** کتابخانه‌های اصلی واکنش‌گرای جاوا را بشناسید، بدانید وب‌فلاکس پیش‌فرض رآکتور است و کوارکوس با میوتینی، و همه از جریان واکنش‌گرا برای همکاری استفاده می‌کنند.
 
-**پیش‌نیاز:** [فصل ۵](05-reactive-streams-specification.md) — Publisher/Subscriber/Subscription.
+**پیش‌نیاز:** [فصل ۵](05-reactive-streams-specification.md).
 
-**خروجی پایان فصل:** می‌توانید برای stack خود انتخاب اولیه کنید و adapter بین `Flow.Publisher` و `Flux` را در سطح مفهوم توضیح دهید.
-
----
-
-## ۶.۱ لایه‌ها
-
-```text
-┌─────────────────────────────────────┐
-│  Spring WebFlux / R2DBC / Gateway     │
-├─────────────────────────────────────┤
-│  Project Reactor (Mono / Flux)        │  ← این دوره
-├─────────────────────────────────────┤
-│  Reactive Streams API (RS spec)       │
-├─────────────────────────────────────┤
-│  JDK Flow (java.util.concurrent.Flow)│
-└─────────────────────────────────────┘
-```
+**خروجی پایان فصل:** برای پشتهٔ خود انتخاب اولیه می‌کنید و آداپتر بین ناشر Flow و فلاکس را مفهومی توضیح می‌دهید.
 
 ---
 
-## ۶.۲ Project Reactor
+## ۶.۱ لایه‌ها از قرارداد مشترک تا فریم‌ورک بالا می‌روند
 
-- **`Mono<T>`:** ۰..۱ عنصر (+ complete/error).
-- **`Flux<T>`:** ۰..N عنصر.
-- backpressure، scheduler، operator غنی.
-- **Spring** (WebFlux، Security reactive، Data R2DBC) native Reactor است.
+بالا وب‌فلاکس و R2DBC و درگاه. بعد هستهٔ رآکتور با مونو و فلاکس که تمرکز این دوره است. بعد API مشخصات جریان واکنش‌گرا. پایین رابط‌های Flow در JDK بدون عملگر و زمان اجرا. مونو صفر یا یک عنصر به‌علاوهٔ تکمیل یا خطا. فلاکس صفر تا ان. فشار معکوس، زمان‌بند، عملگر غنی. اسپرینگ وب‌فلاکس و امنیت واکنش‌گرا و دادهٔ R2DBC بومی رآکتورند. وابستگی `reactor-core`. مسیر رسمی بوت ۳ واکنش‌گرا، مستندات و تأییدگر گام، یکپارچگی میکرومتر و نتتی رآکتور، و نگاشت مستقیم مونو و فلاکس به کلاینت وب و R2DBC دلیل تمرکز دوره است.
 
-```java
-// وابستگی (Maven) — فصل ۷ جزئیات
-// io.projectreactor:reactor-core
-```
+RxJava سه با مشاهده‌پذیر و جریان‌پذیر آگاه از فشار معکوس، اکوسیستم اندروید و کتابخانه‌های قدیمی‌تر JVM، و پل از طریق جریان واکنش‌گرا. یکپارچگی اسپرینگ عالی برای رآکتور و غیررسمی برای RxJava. میوتینی با یونی صفر تا یک و چندی صفر تا ان برای کوارکوس طراحی شده و اشتراک برای مبتدی ساده‌تر است. زیر پوسته جریان واکنش‌گرا و همکاری با رآکتور ممکن است. Flow فقط رابط مشخصات است برای کتابخانه‌ای که نمی‌خواهد رآکتور را تحمیل کند مثل درایور سطح پایین. `Flux.from(jdkPub)` بعد map و اشتراک.
 
----
+## ۶.۲ در یک خط لوله یک مدل ذهنی نگه دارید
 
-## ۶.۳ RxJava 3
+هر پیاده‌سازی که ناشر مشخصات یا Flow را پیاده کند با `Flux.from` وارد خط لوله می‌شود. پل فقط در مرزها. مخلوط کردن `block` بدون زمان‌بند مشخص، دو پشتهٔ واکنش‌گرا در یک ریزسرویس بدون راهنما، و نادیده گرفتن جریان‌پذیر وقتی منبع سریع است دام‌اند. نگاشت تقریبی مونو با تک یا شاید، فلاکس با مشاهده‌پذیر یا جریان‌پذیر، یونی و چندی. فقط مشابه است نه معنای دقیق یکسان. شروع‌کنندهٔ وب‌فلاکس خودش هسته و نتتی را می‌آورد. در جاوای خالص بدون اسپرینگ فقط هسته کافی است.
 
-- مدل **Observable** / **Flowable** (Flowable = backpressure-aware).
-- اکوسystem Android و بسیاری از کتابخانه‌های JVM قدیمی‌تر.
-- با Reactor via **`ReactiveStreams`** bridge قابل اتصال است (تبدیل Publisher).
+فروشگاه اسپرینگ را با رآکتور یکدست نگه دارید. اگر صف کافکا ناشر مشخصات داد فقط در مرز به فلاکس تبدیل کنید نه این‌که وسط خط لوله RxJava قاطی شود.
 
-| | Reactor | RxJava 3 |
-|---|---------|----------|
-| Spring integration | عالی | غیررسمی / adapter |
-| نام type | Mono/Flux | Single/Maybe/Observable/Flowable |
-| یادگیری در enterprise Java | پیش‌فرض جدید | legacy + Android |
+## ۶.۳ جمع‌بندی
 
----
-
-## ۶.۴ Mutiny (Quarkus)
-
-- API دوگانه: **`Uni`** (۰..۱) و **`Multi`** (۰..N).
-- برای **Quarkus** ergonomic طراحی شده؛ subscribe ساده‌تر برای مبتدی.
-- زیر hood Reactive Streams؛ interop با Reactor ممکن است.
-
----
-
-## ۶.۵ JDK Flow
-
-- فقط **interface**های spec؛ operator و runtime ندارد.
-- برای API library که نمی‌خواهد Reactor را force کند (مثلاً driver سطح پایین).
-
-```java
-Flow.Publisher<T> jdkPub = ...;
-Flux.from(jdkPub).map(...).subscribe(...);
-```
-
----
-
-## ۶.۶ Interoperability
-
-هر implementation که `org.reactivestreams.Publisher` (یا Flow) را implement کند:
-
-```java
-// Reactor
-Flux.from(publisherFromRxOrKafka)
-   .flatMap(this::process)
-   .subscribe();
-```
-
-**قانون طلایی:** در یک pipeline یک مدل mental (ترجیحاً Reactor در Spring) نگه دارید؛ bridge فقط در مرزها.
-
----
-
-## ۶.۷ چرا این دوره Reactor-centric است
-
-1. مسیر رسمی **Spring Boot 3+** reactive.
-2. مستندات و **StepVerifier** برای آموزش.
-3. **Micrometer / Reactor Netty** یکپارچگی observability.
-4. مفاهیم `Mono`/`Flux` مستقیم به WebClient و R2DBC map می‌شوند.
-
-RxJava/Mutiny را «هم‌معنا در سطح spec» بدانید؛ syntax را هنگام نیاز از جدول migration می‌خواند.
-
----
-
-## ۶.۸ اشتباهات رایج
-
-- مخلوط کردن **`block()`** RxJava/Reactor در runtime بدون scheduler مشخص.
-- دو stack reactive در یک microservice بدون guideline.
-- نادیده گرفتن **Flowable** در RxJava وقتی source سریع است (backpressure).
-
----
-
-## ۶.۹ جمع‌بندی
-
-Reactor انتخاب پیش‌فرض دوره است؛ spec مشترک وابستگی را کم می‌کند. فصل بعد setup و اولین pipeline را می‌سازیم.
-
----
-
-## ۶.۱۰ نگاشت تقریبی نوع‌ها
-
-| Reactor | RxJava 3 | Mutiny |
-|---------|----------|--------|
-| `Mono` | `Single` / `Maybe` | `Uni` |
-| `Flux` | `Observable` / `Flowable` | `Multi` |
-
-فقط analog است — semantics دقیقاً یکی نیست (مثلاً `Maybe` empty vs error).
-
----
-
-## ۶.۱۱ وابستگی transitive
-
-`spring-boot-starter-webflux` خود **`reactor-core`** و **reactor-netty** را می‌آورد. در پروژهٔ pure Java بدون Spring فقط `reactor-core` کافی است (فصل ۷).
-
----
-
-## ۶.۱۲ چک‌لیست
-
-- [ ] می‌دانم Spring WebFlux روی Reactor است.
-- [ ] تفاوت Flow (JDK) و Flux (Reactor) را بیان می‌کنم.
-- [ ] bridge Publisher را در مرز سرویس توجیه می‌کنم.
+رآکتور انتخاب پیش‌فرض دوره است. مشخصات مشترک وابستگی را کم می‌کند. فصل بعد راه‌اندازی و اولین خط لوله را می‌سازد.
 
 ---
 

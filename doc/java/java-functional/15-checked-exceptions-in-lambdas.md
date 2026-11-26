@@ -28,129 +28,33 @@
 
 # ۱۵. Checked Exception داخل Lambda: الگوها و محدودیت‌ها
 
-**هدف یادگیری:** محدودیت SAMهای `java.util.function` نسبت به Checked Exception را بشناسید و الگوهای امن Wrapper / FI سفارشی را به‌کار ببرید.
+**هدف یادگیری:** محدودیت متدهای تک‌انتزاعی `java.util.function` نسبت به استثنای بررسی‌شونده را بشناسید و پوشش امن یا رابط سفارشی را به کار ببرید.
 
-**پیش‌نیاز:** فصل‌های ۳، ۸، ۱۱؛ آشنایی با Checked در برابر Unchecked.
+**پیش‌نیاز:** فصل‌های ۳، ۸، ۱۱؛ آشنایی با بررسی‌شونده در برابر بررسی‌نشده.
 
-**خروجی پایان فصل:** می‌توانید یک `Function` با IO را بدون قورت خاموش Exception به Pipeline وصل کنید و بین Wrapping و SAM سفارشی انتخاب کنید.
+**خروجی پایان فصل:** خواندن فایل رسید را بدون قورت خاموش استثنا به خط لوله وصل می‌کنید و بین پیچیدن و متد سفارشی انتخاب می‌کنید.
 
 ---
 
-## ۱. ریشهٔ محدودیت
+## ۱۵.۱ `apply` استثنا اعلام نمی‌کند پس خواندن فایل مستقیم کامپایل نمی‌شود
 
-امضای استاندارد:
+امضای استاندارد `R apply(T t)` بدون `throws` است. پس `Function<Path, String> read = path -> Files.readString(path)` به‌خاطر `IOException` کامپایل نمی‌شود. `Callable` و بسیاری متدهای سفارشی `throws Exception` دارند. خانوادهٔ `java.util.function` عمداً ساده و بدون بررسی‌شونده مانده. رسید سفارش اگر روی دیسک باشد، لامبدای استاندارد نمی‌تواند همان قطع را اعلام کند.
 
-```java
-R apply(T t); // بدون throws
-```
+الگوی اول گرفتن داخل لامبدا است. `readString` را در try بگذارید و `IOException` را به `UncheckedIOException` بپیچید. مناسب است وقتی در مرز جریان یا مجموعه هستید و بررسی‌نشده کردن قرارداد لایهٔ بالاتر قابل‌قبول است. `UncheckedIOException` برای ورودی‌خروجی رسمی JDK است. برای بقیه اغلب `RuntimeException` با Cause یا استثنای دامنه. Cause را نگه دارید. فصل استثناها گفت بدون Cause حقیقت گم می‌شود.
 
-پس این Compile نمی‌شود:
+الگوی دوم رابط با `throws` است. `IoFunction<T, R>` متد `R apply(T t) throws IOException` دارد. API خودتان `withPath` همان را صدا می‌زند و استثنا را اعلام می‌کند. وقتی از جریان JDK رد می‌شوید باز هم به آداپتر نیاز دارید. الگوی سوم همان آداپتر است. `unchecked` یک `IoFunction` می‌گیرد و `Function` برمی‌گرداند که داخلش می‌گیرد و `UncheckedIOException` می‌سازد. `list.stream().map(unchecked(Files::readString))` اگر امضا بخورد کار می‌کند. کتابخانه‌هایی شبیه این ایده دارند. خودتان هم می‌توانید کوچک نگه دارید. هر فایل رسید در لوله یا خوانده می‌شود یا استثنای بررسی‌نشده با Cause بالا می‌رود. سکوت نیست.
 
-```java
-Function<Path, String> read = path -> Files.readString(path); // IOException
-```
+## ۱۵.۲ نتیجهٔ صریح شکست را پنهان نمی‌کند و قورت دادن بدترین گزینه است
 
-`Callable` و بسیاری SAMهای سفارشی `throws Exception` دارند؛ خانوادهٔ `java.util.function` عمداً ساده و بدون Checked مانده‌اند.
+الگوی چهارم به‌جای پرتاب، موفقیت و شکست را در نوع برمی‌گرداند، بدون وابستگی اجباری به کتابخانه. یک `sealed interface Result<T>` با `Ok` و `Err`. تابع مسیر را می‌خواند و یا `Ok` برمی‌گرداند یا `Err` با همان استثنا. خط لوله صریح‌تر می‌شود. مصرف‌کننده باید خطا را رسیدگی کند و مخفی نمی‌شود. برای دسته‌ای از رسیدها که بعضی فایل‌ها نیستند، جمع شدن خطاها در نوع بهتر از ترکیدن وسط `map` است، به شرطی که کسی `Err` را دور نریزد.
 
-## ۲. الگوی ۱: try/catch داخل Lambda
+این‌ها را نکنید. `catch (Exception e) { return null; }` بدون لاگ و سیگنال. پرتاب یواشکی در کد تجاری بدون توافق تیم، با بازتاب یا حقهٔ جنریک که استثنا را دور می‌زند. بلعیدن در `forEach` و فرض این‌که لوله موفق بوده. برای کار با استثنا در Executor، `submit(() -> Files.readString(path))` اگر return داشته باشد `Callable` استنباط می‌شود. `execute(() -> { … })` روی `Runnable` است و `IOException` باید گرفته شود. تفاوت دقیق امضا را در سربارهای `submit` ببینید. کار پس‌زمینهٔ خواندن رسید اگر به `execute` برود و استثنا را نگیرد، کامپایل نمی‌شود. اگر به `submit` برود، خطا داخل `Future` می‌ماند تا کسی `get` کند.
 
-```java
-Function<Path, String> read = path -> {
-    try {
-        return Files.readString(path);
-    } catch (IOException e) {
-        throw new UncheckedIOException(e);
-    }
-};
-```
+## ۱۵.۳ جمع‌بندی
 
-مناسب وقتی:
+رابط‌های استاندارد استثنای بررسی‌شونده پرتاب نمی‌کنند. یا به بررسی‌نشده بپیچید، یا متد تک‌انتزاعی با `throws`، یا نوع نتیجه. سکوت کردن استثنا بدترین گزینه است.
 
-- در مرز Stream/Collection هستید؛
-- Unchecked کردن قرارداد لایهٔ بالاتر قابل‌قبول است.
-
-`UncheckedIOException` برای IO رسمی JDK است؛ برای بقیه اغلب `RuntimeException` با Cause یا Exception دامنه.
-
-## ۳. الگوی ۲: Functional Interface با throws
-
-```java
-@FunctionalInterface
-public interface IoFunction<T, R> {
-    R apply(T t) throws IOException;
-}
-```
-
-استفاده در API خودتان:
-
-```java
-public <R> R withPath(Path p, IoFunction<Path, R> f) throws IOException {
-    return f.apply(p);
-}
-```
-
-وقتی از Stream JDK رد می‌شوید، باز هم به آداپتر نیاز دارید.
-
-## ۴. الگوی ۳: آداپتر به Function استاندارد
-
-```java
-public static <T, R> Function<T, R> unchecked(IoFunction<T, R> f) {
-    return t -> {
-        try {
-            return f.apply(t);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    };
-}
-
-list.stream().map(unchecked(Files::readString)); // اگر Signature بخورد
-```
-
-کتابخانه‌هایی شبیه این ایده دارند؛ خودتان هم می‌توانید کوچک نگه دارید.
-
-## ۵. الگوی ۴: نتیجه به‌صورت Either / Try
-
-به‌جای پرتاب، موفقیت/شکست را در تایپ برگردانید (بدون وابستگی اجباری به Library):
-
-```java
-sealed interface Result<T> {
-    record Ok<T>(T value) implements Result<T> {}
-    record Err<T>(Exception error) implements Result<T> {}
-}
-
-Function<Path, Result<String>> read = path -> {
-    try {
-        return new Result.Ok<>(Files.readString(path));
-    } catch (IOException e) {
-        return new Result.Err<>(e);
-    }
-};
-```
-
-Pipeline صریح‌تر می‌شود؛ مصرف‌کننده باید Err را handle کند — مخفی نمی‌شود.
-
-## ۶. آنچه نباید بکنید
-
-- `catch (Exception e) { return null; }` بدون لاگ و سیگنال؛
-- Sneaky Throws در کد تجاری بدون توافق تیم (با Reflection یا trick جنریک Exception را دور بزنند)؛
-- بلعیدن در `forEach` و فرض اینکه Pipeline «موفق» بوده.
-
-## ۷. Runnable در برابر Callable
-
-برای کار با Exception در Executor:
-
-```java
-executor.submit(() -> Files.readString(path)); // Callable استنباط می‌شود اگر return داشته باشد
-executor.execute(() -> { … }); // Runnable — IOException باید catch شود
-```
-
-تفاوت دقیق Signature را در Overloadهای `submit` ببینید.
-
-## ۸. جمع‌بندی
-
-- FIهای استاندارد Checked پرتاب نمی‌کنند.
-- یا Wrap به Unchecked، یا SAM با throws، یا Result Type.
-- سکوت کردن Exception بدترین گزینه است.
+فصل بعد همین قلاب‌ها را در API پردازش سفارش چنان می‌چیند که نام پارامتر قرارداد باشد و دو سربار نزدیک به هم گیج نکنند.
 
 ---
 

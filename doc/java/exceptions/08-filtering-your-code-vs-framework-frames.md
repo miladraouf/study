@@ -28,106 +28,35 @@
 
 # ۸. فیلتر ذهنی: کد من در برابر Framework و Library
 
-**هدف یادگیری:** فریم‌های Stack را در چند سطل ذهنی بریزید تا ۹۰٪ خطوط را عمداً نادیده بگیرید و روی ۱۰٪ مفید تمرکز کنید.
+**هدف یادگیری:** فریم‌های پشته را در چند سطل ذهنی بریزید تا بیشتر خط‌ها را عمداً نادیده بگیرید و روی بخش مفید تمرکز کنید.
 
 **پیش‌نیاز:** [فصل ۷](07-hunting-in-noisy-terminal-logs.md)
 
-**خروجی پایان فصل:** روی یک Trace اسپرینگی، سه فریم Application را علامت می‌زنید و بقیه را به‌عنوان نویز کنار می‌گذارید.
+**خروجی پایان فصل:** روی Trace اسپرینگی ثبت سفارش، سه فریم اپلیکیشن را علامت می‌زنید و بقیه را نویز مسیر می‌گذارید.
 
 ---
 
-## ۱. چهار سطل فریم
+## ۸.۱ چشم باید روی پکیج شما قفل شود نه روی هر `at`
 
-| سطل | مثال پکیج | رفتار شما |
-|-----|-----------|-----------|
-| **A — Application** | `com.yourcompany...`، گاهی `com.example...` | اولویت باز کردن |
-| **B — Library دامنه** | درایور DB، کلاینت HTTP، Kafka client | وقتی Root Cause آنجاست بخوانید |
-| **C — Framework** | `org.springframework...`، `jakarta.servlet...` | معمولاً نویز مسیر |
-| **D — JDK / Container** | `java.base/...`، `org.apache.catalina...`، `jdk.internal.reflect...` | تقریباً همیشه نادیده |
+چهار سطل کافی است. سطل اپلیکیشن پکیج شرکت شماست، گاهی `com.example`. اولویت باز کردن همان است. سطل کتابخانهٔ دامنه درایور پایگاه، کلاینت HTTP، و کلاینت پیام است. وقتی علت ریشه آن‌جاست بخوانید. سطل چارچوب `org.springframework` و `jakarta.servlet` است و معمولاً نویز مسیر است. سطل JDK و ظرف `java.base`، `org.apache.catalina`، و `jdk.internal.reflect` است و تقریباً همیشه نادیده گرفته می‌شود. هدف این است که چشم روی سطل اول بماند و سطل دوم را فقط وقتی پیام علت ریشه به آن اشاره دارد باز کنید.
 
-هدف: چشم فقط روی سطل A قفل شود؛ B را وقتی پیام Root Cause به آن اشاره دارد بخوانید.
+تا وقتی فرضیه ندارید این الگوها را رد کنید. `org.springframework`. `org.apache.catalina` و `tomcat`. `org.hibernate` و `org.apache.ibatis`، جز برای فهم لایهٔ SQL. `net.sf.cglib` و `javassist` و `bytebuddy`. `jdk.internal.reflect` و `sun.reflect` و `java.lang.reflect`. نام‌های `$$EnhancerBySpringCGLIB$$` و `$$SpringCGLIB$$` و `$Proxy`. این‌ها می‌گویند از چه مسیری آمده. به‌ندرت می‌گویند چرا منطقاً غلط بوده. `DispatcherServlet` مقصر تهی بودن نام سفارش نیست.
 
-## ۲. الگوهای پکیج که باید «رد» کنید (تا وقتی فرضیه ندارید)
+از بالای Trace، یا بالای آخرین Cause، به پایین بیایید. اولین خط `at` با پکیج شما نامزد اصلی است. اگر آن خط فقط یک نگاشت یا ابزار یک‌خطی است، صداکنندهٔ بعدی اپلیکیشن را هم ببینید. اگر هیچ فریم اپلیکیشن نیست، خطا داخل کتابخانه یا فیلتر سراسری است. پیام و تنظیمات را جدی بگیرید نه صد خط Valve را.
 
-- `org.springframework.*`
-- `org.apache.catalina.*` / `tomcat.*`
-- `org.hibernate.*` / `org.apache.ibatis.*` (جز برای فهم SQL لایه)
-- `net.sf.cglib.*` / `javassist` / `bytebuddy`
-- `jdk.internal.reflect` / `sun.reflect` / `java.lang.reflect`
-- `$$EnhancerBySpringCGLIB$$` / `$$SpringCGLIB$$` / `$Proxy`
+## ۸.۲ سه فریم شما مسیر را می‌سازند و پراکسی هنوز کد شماست
 
-این‌ها می‌گویند «از چه مسیری آمده»؛ به‌ندرت «چرا منطقاً غلط بوده».
+یک بلوک این‌طور خوانده می‌شود. بیرون `NestedServletException: Request processing failed` از `FrameworkServlet.processRequest` است و سطل چارچوب است. نادیده. `Caused by: NullPointerException` در `com.acme.order.PricingService.discount` خط ۳۳ ستاره است. بازش کنید. `OrderService.place` خط ۵۱ مسیر است. `OrderController.create` خط ۲۸ ورود API است. `jdk.proxy2.$Proxy158.create` و `InvocableHandlerMethod.doInvoke` نادیده. جمله این است. NPE در `PricingService.discount:33` هنگام ایجاد سفارش از `OrderController`. تخفیف فنجان روی نام یا قیمت تهی افتاده. اسپرینگ فقط درخواست را به متد رسانده.
 
-## ۳. چطور اولین فریم Application را انتخاب کنیم؟
+مقصر ظاهراً چارچوب است وقتی پیام از پیکربندی غلط می‌گوید، مثل `NoSuchBeanDefinition` یا نگاشت تکراری، یا اصلاً فریم اپلیکیشن در Trace نیست، یا خطا هنگام شروع است نه هنگام درخواست. آن وقت فریم‌های اسپرینگ معنی‌دار می‌شوند. باز هم پیام و Cause را اول بخوانید نه صد خط Valve. اگر دیدید `OrderService$$SpringCGLIB$$0.place`، همان `OrderService` شماست که پراکسی شده، برای تراکنش یا کش. فایل سورس همان کلاس را باز کنید. شمارهٔ خط معمولاً به متد واقعی نزدیک است.
 
-از **بالای** Trace (یا بالای آخرین Cause) به پایین:
+اگر چند فریم `com.acme` هست، بالاترین فریم معنی‌دار در Cause درست را باز کنید. اگر فقط اسپرینگ و JDK است، پیکربندی یا اتصال بدنه یا فیلتر. اگر ریشه در درایور MySQL است، SQL و شما و قید، بعد مخزن شما. اگر فقط `$Proxy` است، یک فریم پایین یا بالا اینترفیس واقعی را نشان می‌دهد. در این Trace فقط `Order.cancel` خط ۸۰ را اول باز کنید. `IllegalStateException: cannot cancel`. بعد در صورت نیاز `OrderService.cancel` خط ۱۲۰ برای زمینهٔ فراخوانی. `OrderController.cancel` خط ۶۶ ورود است. `org.springframework.web` و `org.apache.catalina` را باز نکنید. لغو سفارش در حالت غلط داخل موجودیت تصمیم گرفته شده نه داخل تامکت.
 
-1. اولین خط `at` با پکیج شما → نامزد اصلی.
-2. اگر آن خط فقط یک Mapper/Util یک‌خطی است، Caller بعدی Application را هم ببینید.
-3. اگر هیچ فریم Application نیست → خطا داخل Library یا فیلتر سراسری؛ پیام و تنظیمات را جدی بگیرید.
+## ۸.۳ جمع‌بندی
 
-## ۴. مثال علامت‌گذاری
+خواندن Trace یعنی فیلتر کردن. پکیج خودتان ستاره است. چارچوب معمولاً صحنه است نه قاتل. جزئیات نویز اسپرینگ در فصل ۱۱ است.
 
-```text
-org.springframework.web.util.NestedServletException: Request processing failed
-	at org.springframework.web.servlet.FrameworkServlet.processRequest(...)          ← C نادیده
-Caused by: java.lang.NullPointerException
-	at com.acme.order.PricingService.discount(PricingService.java:33)               ← A ★ باز کن
-	at com.acme.order.OrderService.place(OrderService.java:51)                      ← A مسیر
-	at com.acme.web.OrderController.create(OrderController.java:28)                 ← A ورود API
-	at jdk.proxy2.$Proxy158.create(...)                                             ← D نادیده
-	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(...) ← C نادیده
-```
-
-جملهٔ تشخیص: NPE در `PricingService.discount:33` هنگام ایجاد سفارش از `OrderController`.
-
-## ۵. وقتی مقصر «ظاهراً» Framework است
-
-نشانه‌ها:
-
-- پیام: misconfiguration، `NoSuchBeanDefinition`، Mapping تکراری؛
-- فریم Application اصلاً در Trace نیست؛
-- خطا هنگام Startup نه هنگام Request.
-
-آن وقت فریم‌های Spring معنی‌دار می‌شوند — اما باز هم پیام و Cause را اول بخوانید، نه صد خط Valve.
-
-## ۶. Proxy و کلاس تولیدشده
-
-اگر دیدید:
-
-```text
-at com.acme.order.OrderService$$SpringCGLIB$$0.place(...)
-```
-
-همان `OrderService` شماست که Proxy شده (Transaction، Cache، …). فایل سورس همان کلاس را باز کنید؛ شماره خط معمولاً به متد واقعی نزدیک است.
-
-## ۷. جدول تصمیم یک‌نگاهی
-
-| چه می‌بینید | چه کار کنید |
-|-------------|-------------|
-| چند فریم `com.acme` | بالاترینِ meaningful در Cause درست |
-| فقط Spring + JDK | Config / Binding / Filter |
-| Root در درایور MySQL | SQL، Schema، Constraint؛ بعد Repo شما |
-| فقط `$Proxy` | یک فریم پایین/بالا برای اینترفیس واقعی |
-
-## ۸. تمرین
-
-در Trace زیر فقط خطوطی که باید باز شوند را فهرست کنید:
-
-```text
-java.lang.IllegalStateException: cannot cancel
-	at com.acme.order.Order.cancel(Order.java:80)
-	at com.acme.order.OrderService.cancel(OrderService.java:120)
-	at com.acme.web.OrderController.cancel(OrderController.java:66)
-	at org.springframework.web...
-	at org.apache.catalina...
-```
-
-پاسخ: `Order.cancel:80` اول؛ سپس در صورت نیاز `OrderService.cancel` برای Context فراخوانی.
-
-## ۹. جمع‌بندی
-
-خواندن Trace یعنی فیلتر کردن. پکیج خودتان ستاره است؛ Framework معمولاً صحنه است نه قاتل. جزئیات نویز اسپرینگ در فصل ۱۱.
+فصل بعد با دیدن نام کلاس در خط اول، پیش از باز کردن فایل، فرضیهٔ اول را می‌سازد. تهی، قید، مهلت، و کلاس گم‌شده هر کدام سوال جدا دارند.
 
 ---
 

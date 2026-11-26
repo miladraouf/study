@@ -28,122 +28,35 @@
 
 # ۶. Predicate و BiPredicate: فیلتر، ترکیب و نفی
 
-**هدف یادگیری:** `Predicate<T>` و `BiPredicate<T,U>` را در فیلتر، اعتبارسنجی و ترکیب منطقی مسلط به‌کار ببرید.
+**هدف یادگیری:** `Predicate<T>` و `BiPredicate<T,U>` را در فیلتر، اعتبارسنجی، و ترکیب منطقی به کار ببرید.
 
 **پیش‌نیاز:** [فصل ۵](05-java-util-function-package-map.md).
 
-**خروجی پایان فصل:** می‌توانید چند شرط را با `and` / `or` / `negate` ترکیب کنید، Short-circuit را توضیح دهید، و `removeIf` / `filter` را درست بنویسید.
+**خروجی پایان فصل:** چند شرط سفارش را با `and` و `or` و `negate` ترکیب می‌کنید، اتصال کوتاه را توضیح می‌دهید، و `removeIf` و `filter` را درست می‌نویسید.
 
 ---
 
-## ۱. قرارداد
+## ۶.۱ `test` قلب شرط است و ترکیب مثل عملگر منطقی زود برمی‌گردد
 
-```java
-@FunctionalInterface
-public interface Predicate<T> {
-    boolean test(T t);
+`Predicate<T>` یک متد انتزاعی `boolean test(T t)` دارد. متدهای پیش‌فرض `and` و `or` و `negate` روی `Predicate<? super T>` کار می‌کنند. `isEqual` ایستا است. `not` از جاوا ۱۱ ایستا است و یک Predicate را نفی می‌کند. `BiPredicate<T,U>` همان ایده با `boolean test(T t, U u)` و همان سه ترکیب است. برای خط سفارش، یک ورودی یعنی «این سفارش بماند». دو ورودی یعنی «این کاربر این مجوز را دارد».
 
-    default Predicate<T> and(Predicate<? super T> other) { … }
-    default Predicate<T> or(Predicate<? super T> other) { … }
-    default Predicate<T> negate() { … }
-    static <T> Predicate<T> isEqual(Object targetRef) { … }
-    static <T> Predicate<T> not(Predicate<? super T> target) { … } // Java 11+
-}
-```
+`nonBlank` یعنی رشته نه null باشد نه خالی. `positive` یعنی عدد نه null باشد و بزرگ‌تر از صفر. فهرست `"Ada"` و `""` و `"  "` و `"Lin"` اگر `removeIf(Predicate.not(nonBlank))` شود فقط غیرخالی می‌ماند. به تعریف دقت کنید. ساده‌تر برای حذف خالی‌ها خود شرط حذف است، `s == null || s.isBlank()`. در جریان، `orders.stream().filter(Order::isPaid).filter(o -> o.amount().compareTo(min) >= 0).toList()` اول پرداخت‌شده را نگه می‌دارد و بعد سقف مبلغ را. دو فیلتر پشت‌سرهم دو Predicate جدا هستند و ترکیب‌شان را خودتان با `and` هم می‌توانید یک‌جا کنید.
 
-`BiPredicate<T,U>` همان ایده با `boolean test(T t, U u)` و `and` / `or` / `negate`.
+`paid` یعنی `Order::isPaid`. `heavy` یعنی مبلغ از هزار بزرگ‌تر یا مساوی. `paid.and(heavy)` هر دو را می‌خواهد. `paid.or(heavy)` یکی را. `paid.negate()` پرداخت‌نشده است. اتصال کوتاه مثل `&&` و `||` است. اگر `paid` در `and` false باشد، `heavy` صدا زده نمی‌شود. برای شرط گران، ورودی‌خروجی یا شبکه، ترتیب مهم است. ارزان و ردکننده را اول بگذارید. `User::isActive` ارزان است. `checkRemoteAcl` گران است. `active.and(allowed)` اگر کاربر غیرفعال باشد اصلاً به شبکه نمی‌رود. برای مشتری ۴۲، «سفارش وجود دارد» را پیش از «موجودی را از انبار بپرس» بگذارید.
 
-## ۲. مثال‌های پایه
+## ۶.۲ برابری و رابطهٔ دو شیء و قاعده‌ای که پیام خطا می‌خواهد Predicate تنها نیست
 
-```java
-Predicate<String> nonBlank = s -> s != null && !s.isBlank();
-Predicate<Integer> positive = n -> n != null && n > 0;
+`Predicate.isEqual("admin")` فقط همان رشته را true می‌کند. `Predicate.not(isAdmin)` از جاوا ۱۱ نفی‌اش است. `isEqual(null)` فقط برای null مقدار true می‌دهد و در بعضی بافت‌ها جایگزین خوانای `Objects::isNull` است. `BiPredicate<String, String> starts = String::startsWith` رابطهٔ دو رشته است. `BiPredicate<User, Permission> has = authService::hasPermission` و `has.test(user, Permission.REFUND)` یعنی این کاربر مجوز بازپرداخت را دارد. کاربرد رایج Map با کلید و مقدار است، یا رابطه بین دو تجمیع. سفارش و مجوز بازپرداخت دو ورودی‌اند نه یک فیلد.
 
-List<String> names = new ArrayList<>(List.of("Ada", "", "  ", "Lin"));
-names.removeIf(Predicate.not(nonBlank)); // فقط غیرخالی می‌ماند — دقت به تعریف
-```
+الگوی ساده بدون چارچوب این است که `OrderRules.BASIC` بگوید سفارش و شناسه‌اش تهی نیستند، و `REFUNDABLE` همان را با `Order::isPaid` و «هنوز بازپرداخت نشده» `and` کند. برای پیام خطای جدا به‌ازای هر قاعده، یک Predicate تنها کافی نیست. یا چند آزمون جدا، یا نوع سفارشی اعتبارسنجی. فصل ۱۱ و ۱۶. اگر فقط `REFUNDABLE.test` false شود نمی‌دانید شناسه تهی بوده یا پرداخت نشده یا قبلاً برگردانده شده.
 
-ساده‌تر برای حذف خالی‌ها:
+دام‌ها این‌هاست. خود Predicate باید سیاست null را مشخص کند. `filter` اگر در جریان مقدار null باشد آن را به `test` می‌دهد. Predicate با اثر جانبی از نظر نوع مجاز است و از نظر قرارداد ذهنی نه. اثر جانبی مال Consumer یا متد صریح است. پارامتر `and` از نوع `Predicate<? super T>` است. این PECS است و جزئیات در فصل ۱۴.
 
-```java
-names.removeIf(s -> s == null || s.isBlank());
-```
+## ۶.۳ جمع‌بندی
 
-در Stream:
+`test` قلب Predicate است. ترکیب با `and` و `or` و `negate` است. ترتیب به‌خاطر اتصال کوتاه مهم است. `BiPredicate` برای رابطهٔ دو ورودی است. معادل نوع اولیه `IntPredicate` و مانند آن است.
 
-```java
-orders.stream()
-      .filter(Order::isPaid)
-      .filter(o -> o.amount().compareTo(min) >= 0)
-      .toList();
-```
-
-## ۳. ترکیب با `and` / `or` / `negate`
-
-```java
-Predicate<Order> paid = Order::isPaid;
-Predicate<Order> heavy = o -> o.amount().compareTo(new BigDecimal("1000")) >= 0;
-
-Predicate<Order> paidAndHeavy = paid.and(heavy);
-Predicate<Order> paidOrHeavy = paid.or(heavy);
-Predicate<Order> notPaid = paid.negate();
-```
-
-**Short-circuit:** مثل `&&` / `||`؛ اگر `paid` در `and` برابر false باشد، `heavy` صدا زده نمی‌شود. برای شرط‌های گران (IO، شبکه) ترتیب مهم است — ارزان و ردکننده را اول بگذارید.
-
-```java
-Predicate<User> active = User::isActive;          // ارزان
-Predicate<User> allowed = this::checkRemoteAcl;   // گران
-Predicate<User> canEnter = active.and(allowed);
-```
-
-## ۴. `isEqual` و `not`
-
-```java
-Predicate<String> isAdmin = Predicate.isEqual("admin");
-Predicate<String> notAdmin = Predicate.not(isAdmin); // Java 11
-```
-
-`isEqual(null)` یک Predicate می‌سازد که فقط برای `null` true است — جایگزین خوانا برای `Objects::isNull` در برخی Contextها.
-
-## ۵. BiPredicate
-
-```java
-BiPredicate<String, String> starts = String::startsWith;
-BiPredicate<User, Permission> has = authService::hasPermission;
-
-if (has.test(user, Permission.REFUND)) { … }
-```
-
-کاربرد رایج: `Map` و کلید/مقدار؛ یا تست رابطه بین دو Aggregate.
-
-## ۶. اعتبارسنجی ترکیبی
-
-الگوی ساده بدون Framework:
-
-```java
-public final class OrderRules {
-    public static final Predicate<Order> BASIC =
-            o -> o != null && o.id() != null;
-
-    public static final Predicate<Order> REFUNDABLE =
-            BASIC.and(Order::isPaid).and(o -> !o.isRefunded());
-}
-```
-
-برای پیام خطای جدا per-rule، یک Predicate تنها کافی نیست — یا چند تست جدا، یا تایپ سفارشی Validation (فصل ۱۱ و ۱۶).
-
-## ۷. دام‌ها
-
-1. **Null داخل `test`:** خود Predicate باید سیاست null را مشخص کند؛ `filter` مقدار null را به `test` می‌دهد اگر در Stream باشد.
-2. **Predicate با اثر جانبی:** از نظر تایپ مجاز است، از نظر قرارداد ذهنی نه — برای اثر جانبی `Consumer` یا متد صریح.
-3. **ترکیب و Generics:** پارامتر `and` از `Predicate<? super T>` است (PECS) — جزئیات در فصل ۱۴.
-
-## ۸. جمع‌بندی
-
-- `test` قلب Predicate است؛ Composition با `and` / `or` / `negate`.
-- ترتیب در `and`/`or` به‌خاطر Short-circuit مهم است.
-- `BiPredicate` برای رابطهٔ دو ورودی؛ Primitive معادل: `IntPredicate` و … .
+فصل بعد تبدیل را از شرط جدا می‌کند. مبلغ سفارش به عدد، و این‌که `andThen` و `compose` جهت همان لوله را عوض می‌کنند.
 
 ---
 

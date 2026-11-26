@@ -28,125 +28,31 @@
 
 # ۱۶. طراحی API با Functional Interface
 
-**هدف یادگیری:** هوک، Strategy و Template Method را با FI طوری طراحی کنید که خوانا، ایمن از نظر Type، و سخت برای سوءاستفاده باشد.
+**هدف یادگیری:** قلاب و راهبرد و متد قالب را با رابط تابعی طوری طراحی کنید که خوانا باشد، از نظر نوع ایمن باشد، و سوءاستفاده‌اش سخت باشد.
 
 **پیش‌نیاز:** فصل‌های ۱۱، ۱۴، ۱۵.
 
-**خروجی پایان فصل:** می‌توانید یک API پردازش با Filter/Map/Sink طراحی کنید، قرارداد Side-Effect را مستند کنید، و بین Overloadهای Consumer/Function تصمیم بگیرید.
+**خروجی پایان فصل:** یک API پردازش با فیلتر و نگاشت و خروجی طراحی می‌کنید، قرارداد اثر جانبی را مستند می‌کنید، و بین سربار Consumer و Function تصمیم می‌گیرید.
 
 ---
 
-## ۱. اصل: الگوریتم ثابت، رفتار متغیر
+## ۱۶.۱ الگوریتم ثابت می‌ماند و رفتار از پارامتر می‌آید
 
-```java
-public final class OrderProcessor {
-    public void process(List<Order> orders,
-                        Predicate<? super Order> filter,
-                        Function<? super Order, ? extends Event> mapper,
-                        Consumer<? super Event> sink) {
-        Objects.requireNonNull(filter);
-        Objects.requireNonNull(mapper);
-        Objects.requireNonNull(sink);
-        for (Order o : orders) {
-            if (filter.test(o)) {
-                sink.accept(mapper.apply(o));
-            }
-        }
-    }
-}
-```
+`OrderProcessor.process` فهرست سفارش، یک `Predicate<? super Order>`، یک `Function` از سفارش به رویداد، و یک `Consumer` رویداد می‌گیرد. هر سه را `requireNonNull` می‌کند. برای هر سفارش اگر فیلتر بگذرد، نگاشت را اعمال می‌کند و به خروجی می‌دهد. فراخوان `processor.process(orders, Order::isPaid, EventFactory::from, bus::publish)` است. سفارش پرداخت‌شدهٔ مشتری ۴۲ به رویداد تبدیل می‌شود و روی گذرگاه می‌رود. سفارش پرداخت‌نشده اصلاً به نگاشت نمی‌رسد. این راهبرد است بدون کلاس‌های انفجاری برای هر ترکیب.
 
-فراخوان:
+نام پارامتر قرارداد است. به‌جای `f1` و `f2` بگویید `filter`، `mapper`، `handler`، `onSuccess`، `onError`، `factory`. Javadoc بگوید null مجاز است یا نه، باید thread-safe باشد یا نه، استثنا از بازخوانی بالا می‌رود یا نه، و ترتیب صدا زدن تضمین شده است یا نه. اگر دو نقش نزدیک دارید نام متد را عوض کنید نه فقط نوع را. `forEachRemaining(Consumer)` را با یک سربار `Function` هم‌زمان نگذارید. گیج‌کننده است. `onEach(Consumer)` و `mapEach(Function)` نقش را در نام جدا می‌کنند. استنباط لامبدا وقتی دو سربار نزدیک باشند همان خطای فصل ۱۳ را می‌سازد.
 
-```java
-processor.process(orders, Order::isPaid, EventFactory::from, bus::publish);
-```
+سازندهٔ مشخصات کار می‌تواند فیلتر پیش‌فرض `x -> true` و پردازشگر پیش‌فرض خالی داشته باشد و هر `filter` و `handler` نمونه را برگرداند تا زنجیره شود. مراقب سازندهٔ تغییرپذیر و اشتراک بین نخ‌ها باشید. اگر همان `JobSpec` را دو درخواست عوض کنند، فیلتر مشتری ۴۲ روی درخواست بعدی می‌نشیند. یک `Consumer<Context>` که همه‌چیز را از زمینه می‌خواند در نهایت شیء خدا می‌شود. پارامتر صریح یا چند قلاب کوچک بهتر است.
 
-## ۲. نام پارامتر = قرارداد
+## ۱۶.۲ برگرداندن رفتار از API ترکیب بیرونی را زنده نگه می‌دارد
 
-به‌جای `f1`, `f2`:
+کارخانه‌ای که سیاست برمی‌گرداند عالی است. `byAmount(boolean asc)` مقایسه‌گر مبلغ را می‌سازد و اگر صعودی نبود `reversed` برمی‌گرداند. ترکیب بیرونی مثل `thenComparing` باید زنده بماند. API خوب هم ارجاع به متد را طبیعی می‌پذیرد هم لامبدا را. گیرندهٔ ساده ارجاع است. منطق کوتاه لامبدا است. منطق سنگین متد نام‌دار به‌علاوهٔ ارجاع. اگر نوع هدف مبهم است سربار را کمتر کنید. نسخهٔ اولیه را در API عمومی فقط وقتی بگذارید که پروفایل یا قرارداد عددی دارید. وگرنه `Function` ساده‌تر است و بعداً می‌توانید سربار اضافه کنید. `ToIntFunction` برای تعداد فنجان در مسیر داغ است نه برای اولین نسخهٔ سرویس سفارش.
 
-- `filter`, `mapper`, `handler`, `onSuccess`, `onError`, `factory`
+## ۱۶.۳ جمع‌بندی
 
-Javadoc بگوید:
+پارامتر تابعی راهبرد است بدون کلاس انفجاری. نام، سند، null، نخ، و استثنا را قرارداد کنید. سربار را روی نقش بگذارید نه فقط روی نوع نزدیک به هم.
 
-- آیا `null` مجاز است؟
-- آیا باید Thread-Safe باشد؟
-- آیا Exception از Callback به بالا می‌رود؟
-- ترتیب صدا زدن تضمین شده یا نه؟
-
-## ۳. Overload آگاهانه
-
-```java
-void forEachRemaining(Consumer<? super T> action);
-// نه هم‌زمان:
-// void forEachRemaining(Function<? super T, ?> f); // گیج‌کننده
-```
-
-اگر دو نقش نزدیک دارید، نام متد را عوض کنید نه فقط Type را:
-
-```java
-void onEach(Consumer<T> consumer);
-<R> List<R> mapEach(Function<T, R> mapper);
-```
-
-## ۴. Builder با FI
-
-```java
-public final class JobSpec {
-    private Predicate<Item> filter = x -> true;
-    private Consumer<Item> handler = x -> {};
-
-    public JobSpec filter(Predicate<? super Item> filter) {
-        this.filter = Objects.requireNonNull(filter);
-        return this;
-    }
-
-    public JobSpec handler(Consumer<? super Item> handler) {
-        this.handler = Objects.requireNonNull(handler);
-        return this;
-    }
-}
-```
-
-مراقب Mutable Builder و اشتراک بین Threadها باشید.
-
-## ۵. اجتناب از «God Consumer»
-
-یک `Consumer<Context>` که همه چیز را از Context می‌خواند، در نهایت به شیء خدا تبدیل می‌شود. بهتر است پارامترها صریح یا چند هوک کوچک باشند.
-
-## ۶. بازگرداندن FI از API
-
-Factoryهایی که Policy برمی‌گردانند عالی‌اند:
-
-```java
-public static Comparator<Order> byAmount(boolean asc) {
-    Comparator<Order> c = Comparator.comparing(Order::amount);
-    return asc ? c : c.reversed();
-}
-```
-
-ترکیب‌پذیری بیرونی را حفظ کنید (`thenComparing`).
-
-## ۷. سازگاری با Lambda و Method Reference
-
-API خوب هر دو را طبیعی می‌پذیرد:
-
-- Getter ساده → Method Reference؛
-- منطق کوتاه → Lambda؛
-- منطق سنگین → متد نام‌دار + Reference.
-
-اگر Target Type مبهم است، Overload کمتر کنید.
-
-## ۸. نسخهٔ Primitive در API عمومی
-
-فقط وقتی Profiling یا قرارداد عددی دارید `ToIntFunction` را در API عمومی بگذارید؛ وگرنه `Function` ساده‌تر است و بعداً می‌توانید Overload اضافه کنید.
-
-## ۹. جمع‌بندی
-
-- FI پارامتر = Strategy بدون کلاس‌های انفجاری.
-- نام، Javadoc، null، Thread، Exception را قرارداد کنید.
-- Overload روی نقش، نه فقط روی Type نزدیک به هم.
+فصل بعد نشان می‌دهد این لامبدا روی دیسک کلاس ناشناس دائمی نیست. `invokedynamic` نمونه را هنگام پیوند می‌سازد، و هزینهٔ واقعی گرفتن متغیر و جعبه کردن است نه خود وجود لامبدا.
 
 ---
 

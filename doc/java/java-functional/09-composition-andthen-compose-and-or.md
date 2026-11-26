@@ -28,124 +28,37 @@
 
 # ۹. Composition: `andThen`، `compose`، `and`، `or`، `negate`
 
-**هدف یادگیری:** رفتارهای کوچک را بدون کلاس جدید به Pipeline خوانا تبدیل کنید و محدودیت‌های Composition را بشناسید.
+**هدف یادگیری:** رفتارهای کوچک را بدون کلاس تازه به خط لولهٔ خوانا تبدیل کنید و محدودیت ترکیب را بشناسید.
 
 **پیش‌نیاز:** فصل‌های [۶](06-predicate-and-bipredicate.md)، [۷](07-function-bifunction-operators.md)، [۸](08-consumer-biconsumer-supplier.md).
 
-**خروجی پایان فصل:** می‌توانید یک سیاست چندمرحله‌ای را با ترکیب Predicate/Function/Consumer بنویسید و نقطهٔ شکست Exception در زنجیره را پیش‌بینی کنید.
+**خروجی پایان فصل:** سیاست چندمرحله‌ای سفارش را با ترکیب Predicate و Function و Consumer می‌نویسید و می‌گویید استثنا در کدام حلقهٔ زنجیره بقیه را قطع می‌کند.
 
 ---
 
-## ۱. چرا Composition؟
+## ۹.۱ واحد نام‌دار را ترکیب کنید نه یک لامبدای صدخطی را
 
-به‌جای یک Lambda صدخطی، واحدهای نام‌دار بسازید و ترکیب کنید:
+به‌جای یک لامبدای بلند، قطعه‌های نام‌دار بسازید. `isPaid.and(notRefunded).and(withinWindow)` قاعدهٔ سفارش است. `enrich.andThen(tax).andThen(render)` از سفارش به رسید می‌رسد. `persist.andThen(notify)` رسید را ذخیره می‌کند و اگر زنده ماند خبر می‌دهد. مزیت این است که هر قطعه جدا تست می‌شود، دوباره به کار می‌رود، و خواندن شبیه جمله است. سفارش مشتری ۴۲ اگر پرداخت نشده باشد اصلاً به پنجرهٔ زمانی نمی‌رسد، چون `and` اتصال کوتاه دارد.
 
-```java
-Predicate<Order> rule = isPaid.and(notRefunded).and(withinWindow);
-Function<Order, Receipt> pipeline = enrich.andThen(tax).andThen(render);
-Consumer<Receipt> sink = persist.andThen(notify);
-```
+Predicate منطق بولی را با `and` و `or` و `negate` و اتصال کوتاه می‌سازد. Function زنجیرهٔ نگاشت را با `andThen` و `compose` می‌سازد. Consumer زنجیرهٔ اثر جانبی را فقط با `andThen` می‌سازد. BiFunction بعد از `apply` دوآرگومانی، یک Function روی نتیجه می‌گذارد. Supplier ترکیب داخلی استاندارد در خود رابط ندارد. معمولاً با `() -> f.apply(s.get())` یا متد کمکی خودتان ترکیب می‌شود. شناسهٔ تازه را نمی‌شود با `andThen` روی خود Supplier چسباند مگر خودتان لوله را بنویسید.
 
-مزیت: تست واحد روی هر قطعه، بازاستفاده، و خواندن مثل جمله.
+از ورودی تا اثر این مسیر است. `EventRules::valid` رویداد خام را می‌آزماید. `mapper::toDomain` به رویداد دامنه تبدیل می‌کند. `bus::publish` منتشر می‌کند. `handle` اگر معتبر نبود برمی‌گردد وگرنه تبدیل را اعمال می‌کند و منتشر می‌کند. فشرده‌تر، یک Consumer که همان اگر را داخل خود دارد، گاهی زیاده‌روی است. ترکیب وقتی می‌درخشد که قطعات در چند مسیر دوباره استفاده شوند. برای یک مسیر خطی یک‌بارمصرف، متد خصوصی شفاف‌تر است. یک بار مالیات سفارش را حساب کردن لازم نیست سه تابع زنجیر شود اگر فقط همین متد آن را می‌خواند.
 
-## ۲. جدول مرجع سریع
+## ۹.۲ شکست مرحلهٔ اول مرحلهٔ بعد را اجرا نمی‌کند
 
-| تایپ | متدها | معنی |
-|------|--------|------|
-| `Predicate` | `and`, `or`, `negate` | منطق بولین با Short-circuit |
-| `Function` | `andThen`, `compose` | زنجیرهٔ نگاشت |
-| `Consumer` | `andThen` | زنجیرهٔ اثر جانبی |
-| `BiFunction` | `andThen` | بعد از `apply` دوآرگومانی، یک Function روی نتیجه |
+اگر `a.andThen(b)` باشد و `a.accept` پرتاب کند، `b` اجرا نمی‌شود. برای «هر دو را حتماً تلاش کن» باید خودتان `try/finally` بنویسید. متد پیش‌فرض چنین ضمانتی ندارد. همین منطق برای `Function.andThen` است. شکست مرحلهٔ اول یعنی عدم اجرای بعد. ذخیرهٔ رسید اگر بترکد، اعلان «ذخیره شد» نباید برود. اگر باید حتی بعد از خطای اعلان هم متریک شکست نوشته شود، آن را داخل ترکیب پیش‌فرض فرض نکنید.
 
-`Supplier` ترکیب داخلی استاندارد در خود Interface ندارد؛ معمولاً با `() -> f.apply(s.get())` یا متد کمکی خودتان ترکیب می‌شود.
+شرط گران را آخر بگذارید. `cheapNullCheck.and(cheapLocalFlag).and(expensiveRemoteCall)`. اتصال کوتاه دوست شماست. برعکس نوشتن یعنی هزینهٔ بی‌دلیل. موجودی انبار را بعد از «سفارش null نیست» بپرسید نه قبل.
 
-## ۳. الگوی عملی: از ورودی تا اثر
+`compose` را وقتی استفاده کنید که تابع بیرونی را از قبل دارید و می‌خواهید پیش‌پردازش وصل کنید. `Integer::parseInt` و `parse.compose(Object::toString)` هر شیء را اول به رشته و بعد به عدد می‌برد. اگر تیم با `compose` گیج می‌شود، `obj -> parse.apply(obj.toString())` را بنویسید، یا `Object::toString` را با `andThen` روی یک Function ورودی جدا کنید. مبلغ متنی سفارش اگر از شیء بیاید، همین پیش‌پردازش است. جهت را در تیم یکی کنید.
 
-```java
-Predicate<RawEvent> valid = EventRules::valid;
-Function<RawEvent, DomainEvent> toDomain = mapper::toDomain;
-Consumer<DomainEvent> publish = bus::publish;
+ترکیب با ارجاع نام‌دار گاهی به تبدیل نیاز دارد. `MoneyOps::tax` را به `UnaryOperator<BigDecimal>` تبدیل کنید و `andThen(MoneyOps::round)` بزنید. تبدیل گاهی برای کمک به استنباط لازم است. جایگزین تمیز متد `MoneyOps.priced()` است که همان ترکیب را برمی‌گرداند. کنترل جریان پیچیده، اگر و وگرنه چندشاخه و حلقه و بازگشت زودرس غنی، مال متد معمولی است نه زنجیره. تراکنش و قفل را داخل لامبدا قاطی نکنید مگر هوک صریح API. استثنای بررسی‌شونده را متدهای تک‌انتزاعی استاندارد پرتاب نمی‌کنند. فصل ۱۵.
 
-void handle(RawEvent raw) {
-    if (!valid.test(raw)) return;
-    publish.accept(toDomain.apply(raw));
-}
-```
+## ۹.۳ جمع‌بندی
 
-فشرده‌تر (گاهی زیاده‌روی):
+ترکیب یعنی واحد کوچک به‌علاوهٔ متد پیش‌فرض JDK. اتصال کوتاه و توقف با استثنا را در طراحی لحاظ کنید. خوانایی از زنجیرهٔ طولانی بدون نام مهم‌تر است.
 
-```java
-Consumer<RawEvent> handle = raw -> {
-    if (valid.test(raw)) publish.accept(toDomain.apply(raw));
-};
-```
-
-Composition وقتی می‌درخشد که قطعات در چند مسیر دوباره استفاده شوند؛ برای یک مسیر خطی یک‌بارمصرف، متد خصوصی شفاف‌تر است.
-
-## ۴. Exception در زنجیره
-
-```java
-Consumer<T> a = …;
-Consumer<T> b = …;
-Consumer<T> both = a.andThen(b);
-```
-
-اگر `a.accept` پرتاب کند، `b` اجرا نمی‌شود. برای «هر دو را حتماً تلاش کن» باید خودتان `try/finally` بنویسید — Default Method چنین ضمانتی ندارد.
-
-همین منطق برای `Function.andThen`: شکست مرحلهٔ اول = عدم اجرای بعد.
-
-## ۵. ترتیب Predicateهای گران
-
-```java
-Predicate<User> can = cheapNullCheck
-        .and(cheapLocalFlag)
-        .and(expensiveRemoteCall);
-```
-
-Short-circuit دوست شماست؛ برعکس نوشتن یعنی هزینهٔ بی‌دلیل.
-
-## ۶. `compose` را کی استفاده کنیم؟
-
-وقتی از قبل «تابع بیرونی» را دارید و می‌خواهید پیش‌پردازش وصل کنید:
-
-```java
-Function<String, Integer> parse = Integer::parseInt;
-Function<Object, Integer> parseAny = parse.compose(Object::toString);
-```
-
-اگر تیم با `compose` گیج می‌شود، بنویسید:
-
-```java
-Function<Object, Integer> parseAny = obj -> parse.apply(obj.toString());
-```
-
-یا `Object::toString` را `andThen` روی یک Function ورودی جدا کنید.
-
-## ۷. ترکیب با Method Reference نام‌دار
-
-```java
-final class MoneyOps {
-    static BigDecimal tax(BigDecimal net) { … }
-    static BigDecimal round(BigDecimal v) { … }
-}
-
-Function<BigDecimal, BigDecimal> priced =
-        ((UnaryOperator<BigDecimal>) MoneyOps::tax).andThen(MoneyOps::round);
-```
-
-Cast گاهی برای کمک به Inference لازم است؛ جایگزین تمیز: متد `MoneyOps.priced()` که همان Composition را برمی‌گرداند.
-
-## ۸. محدودیت‌ها — چه چیزی Composition نیست
-
-- کنترل جریان پیچیده (`if/else` چندشاخه، حلقه، early return غنی) → متد معمولی.
-- مدیریت Transaction / Lock → جنبه‌های جدا؛ داخل Lambda قاطی نکنید مگر هوک صریح API.
-- Checked Exception → SAMهای استاندارد نمی‌ترکند؛ فصل ۱۵.
-
-## ۹. جمع‌بندی
-
-- Composition = واحدهای کوچک + Default Methodهای JDK.
-- Short-circuit و توقف با Exception را در طراحی لحاظ کنید.
-- خوانایی > زنجیرهٔ طولانی بدون نام.
+فصل بعد می‌گوید کی همین لوله روی `Integer` در حلقهٔ داغ جعبه می‌سازد و کی `mapToInt` نوع را روی عدد خام نگه می‌دارد.
 
 ---
 

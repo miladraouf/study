@@ -26,127 +26,29 @@
  }
 </style>
 
-
 # ۲۴. Virtual threads (رشته‌های مجازی) در برابر Reactive
 
-**هدف یادگیری:** مدل ذهنی virtual threads در JDK (Project Loom)؛ چه زمانی Spring MVC کلاسیک با virtual threads کافی است؛ چه زمانی Reactive هنوز برنده است (streaming، backpressure، fan-out اتصال idle)؛ معماری hybrid (ترکیبی)؛ چک‌لیست تصمیم.
+**هدف یادگیری:** مدل ذهنی نخ مجازی در JDK، کی MVC کلاسیک با نخ مجازی کافی است، کی واکنش‌گرا هنوز برنده است، معماری ترکیبی، چک‌لیست تصمیم.
 
-**پیش‌نیاز:** [فصل ۲۳](23-observability-and-debugging.md)؛ [فصل ۴](04-why-reactive-and-when-not-to.md) — چرا Reactive.
+**پیش‌نیاز:** [فصل ۲۳](23-observability-and-debugging.md)؛ [فصل ۴](04-why-reactive-and-when-not-to.md).
 
-**خروجی پایان فصل:** برای پروژهٔ جدید با معیار روشن بین MVC+virtual threads، WebFlux، یا ترکیب هر دو انتخاب می‌کنید.
-
----
-
-## ۲۴.۱ Virtual thread — مدل ذهنی
-
-Virtual thread (رشتهٔ مجازی) Thread سبک JVM است که روی **carrier thread** (Platform thread) mount/unmount می‌شود.
-
-```java
-try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-    executor.submit(() -> {
-        String body = httpClient.send(request, BodyHandlers.ofString()).body();
-        return parse(body);
-    });
-}
-```
-
-وقتی I/O block می‌کند، carrier آزاد می‌شود → **هزاران** request concurrent با کد **blocking/imperative** (امری).
-
-| Platform thread | Virtual thread |
-|-----------------|----------------|
-| ~۱ MiB stack معمول | سبک |
-| تعداد محدود pool | مقیاس بالا |
-| block = اشغال thread | block = unmount |
+**خروجی پایان فصل:** برای پروژهٔ جدید با معیار روشن بین MVC و نخ مجازی، وب‌فلاکس، یا ترکیب هر دو انتخاب می‌کنید.
 
 ---
 
-## ۲۴.۲ Spring MVC + virtual threads
+## ۲۴.۱ نخ مجازی کد مسدود را مقیاس می‌دهد نه جبر عملگر را
 
-Spring Boot 3.2+:
+نخ مجازی نخ سبک JVM است که روی نخ حامل سوار و پیاده می‌شود. مجری یک نخ مجازی برای هر کار، ارسال HTTP مسدود، تجزیه. وقتی ورودی‌خروجی مسدود می‌شود حامل آزاد می‌شود. هزاران درخواست هم‌زمان با کد امری مسدود. پشتهٔ سبک در برابر حدود یک مگابایت معمول. تعداد محدود استخر در برابر مقیاس بالا. مسدود اشغال نخ در برابر پیاده‌شدن. بوت ۳.۲ با threads.virtual.enabled کنترلر سنتی JDBC را مسدود صدا می‌زند و برای تیمی که JPA و کد همگام دارد مهاجرت به واکنش‌گرا اجباری نیست. فروشگاه CRUD موجودی با JPA ممکن است همین‌جا بماند.
 
-```yaml
-spring:
-  threads:
-    virtual:
-      enabled: true
-```
+Loom کافی است برای REST با JDBC و تأخیر متوسط، اتصال هم‌زمان بالا بدون جریان پیچیده به کلاینت، تیم کوچک و هزینهٔ یادگیری واکنش‌گرا بالا، اکوسیستم مسدود بدون جایگزین. واکنش‌گرا هنوز برنده است وقتی فشار معکوس سر تا ته، جریان بزرگ SSE، ترکیب هزار ناشر، پخش به اتصال‌های بیکار زیاد با حلقهٔ رویداد کم‌نخ، خط لولهٔ تابعی. داشبورد زندهٔ متریک از چند منبع ادغام خواناتر و کنترل فشار بهتر است. پردازنده روی نخ مجازی هنوز حامل را می‌گیرد. سنجاق با synchronized طولانی یا کد بومی. میلیون نخ ردپای حافظه بیشتر از حلقهٔ رویداد.
 
-Controller سنتی:
+## ۲۴.۲ لبه واکنش‌گرا و هسته مسدود با مرز روشن
 
-```java
-@GetMapping("/users/{id}")
-public User get(@PathVariable UUID id) {
-    return jdbcUserRepository.findById(id); // blocking JDBC OK
-}
-```
+اینترنت به درگاه. یک شاخه MVC با نخ مجازی و JDBC دامنهٔ اصلی. شاخهٔ دیگر لبهٔ وب‌فلاکس برای SSE و تجمیع BFF با کلاینت وب به ریزسرویس. لبه واکنش‌گرا برای تجمیع و مهلت و نرخ. هسته مسدود با نخ مجازی و JPA. پیام مصرف‌کنندهٔ همگام در نخ مجازی در برابر کافکا رآکتور در سرویس جریان. قرارداد: block فقط پشت درگاه داخلی نه روی حلقهٔ نتتی بیرونی. اگر کل پشته ورودی‌خروجی غیرمسدود دارید وب‌فلاکس قوی. اگر JDBC فله دارید و تیم واکنش‌گرا ندارید MVC و نخ مجازی. اگر کلاینت جریان با کنترل نرخ می‌خواهد واکنش‌گرا. اگر هر دو دارید لبه و هسته را جدا کنید نه این‌که block را وسط فلاکس قاطی کنید.
 
-برای تیم‌هایی که JDBC، JPA و کد sync دارند، **مهاجرت به Reactive اجباری نیست**.
+## ۲۴.۳ جمع‌بندی
 
----
-
-## ۲۴.۳ کجا Loom «کافی» است؟
-
-- CRUD REST با JDBC/JPA و latency متوسط.
-- تعداد connection هم‌زمان بالا ولی **بدون** streaming پیچیده به client.
-- تیم کوچک و هزینهٔ یادگیری Reactive بالا.
-- اکوسystem blocking (SDK قدیمی) بدون جایگزین reactive.
-
----
-
-## ۲۴.۴ کجا Reactive هنوز برنده است؟
-
-| نیاز | Reactive | Virtual threads |
-|------|----------|-----------------|
-| **Backpressure** end-to-end | `Flux`، demand مشتری | ندارد — TCP buffer |
-| **Streaming** بزرگ (NDJSON، SSE) | طبیعی | ممکن ولی Servlet buffer |
-| **ترکیب** هزار Publisher/event | Operator algebra | manual |
-| **Fan-out** بسیار idle connection | event loop کم‌Thread | virtual threads زیاد — OK ولی RAM |
-| **Functional pipeline** transform | `map`/`flatMap` chain | imperative |
-
-مثال: dashboard realtime با `Flux<Metric>` از چند منبع merge — Reactive خواناتر و کنترل فشار بهتر.
-
----
-
-## ۲۴.۵ محدودیت‌های virtual threads
-
-- **CPU-bound** روی virtual thread هنوز carrier را می‌گیرد — `parallelStream` سنگین یا crypto بدون pool مناسب.
-- **Pinning** (سنجاق): `synchronized` طولانی یا native code ممکن است carrier را block کند (JDK بهبود یافته ولی watch کنید).
-- **Pinning به memory:** میلیون thread → footprint (ردپای حافظه) بیشتر از event loop.
-
----
-
-## ۲۴.۶ معماری hybrid (ترکیبی)
-
-```text
-                    ┌─ MVC + VT + JDBC (core domain)
-Internet ──► Gateway ─┤
-                    └─ WebFlux edge (SSE, BFF aggregation reactive)
-                              │
-                         WebClient → microservice
-```
-
-- **Edge** reactive برای aggregation و timeout/rate.
-- **Core** blocking با virtual threads و JPA.
-- **پیام:** Kafka sync consumer در VT vs Reactor Kafka در سرویس stream.
-
-قرارداد: مرز واضح — `block()` فقط پشت gateway داخلی، نه روی Netty loop بیرونی.
-
----
-
-## ۲۴.۷ چک‌لیست تصمیم
-
-1. آیا **کل** stack I/O non-blocking دارید (R2DBC، reactive client)؟ → WebFlux قوی.
-2. آیا JDBC/JPA bulk دارید و تیم Reactive ندارید؟ → MVC + virtual threads.
-3. آیا client **stream** با rate control می‌خواهد؟ → Reactive.
-4. آیا فقط «many concurrent blocking HTTP» است؟ → virtual threads کافی.
-5. آیا latency tail و observability Operator-level لازم است؟ → Reactive + Micrometer.
-6. آیا SDK فقط blocking است؟ → VT یا `boundedElastic` محدود، نه کل stack Flux.
-
----
-
-## ۲۴.۸ جمع‌بندی
-
-Virtual threads **ساده‌سازی blocking**؛ Reactive **مدل دادهٔ جریانی و backpressure**. رقبا نیستند — overlap دارند. انتخاب بر اساس شکل بار، تیم و ecosystem است؛ hybrid در سازمان‌های بزرگ رایج است.
+نخ مجازی مقیاس مسدود است. واکنش‌گرا جبر جریان و فشار معکوس است. یکی جای دیگری را کامل نمی‌گیرد. فصل بعد درونی عملگر و همجوشی را برای عملکرد عمیق می‌کند.
 
 ---
 

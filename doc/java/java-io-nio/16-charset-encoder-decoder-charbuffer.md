@@ -28,123 +28,35 @@
 
 # ۱۶. Charset Encoder/Decoder و CharBuffer
 
-`String.getBytes("UTF-8")` برای کار ساده کافی است؛ وقتی Stream ناقص، خطای Encoding، یا تبدیل جریانی دارید، باید `CharsetEncoder` / `CharsetDecoder` و `CharBuffer` را بشناسید.
+`String.getBytes("UTF-8")` برای کار ساده کافی است. وقتی جریان ناقص، خطای رمزگذاری، یا تبدیل جریانی دارید، باید رمزگذار و رمزگشا و `CharBuffer` را بشناسید.
 
-**هدف یادگیری:** `Charset.forName`، ساخت Encoder/Decoder، `CodingErrorAction`، `encode`/`decode` با Bufferها، ورودی malformed، و Decoding افزایشی برای Stream را درست به کار ببرید.
+**هدف یادگیری:** ساخت مجموعهٔ نویسه و رمزگذار و رمزگشا، اقدام خطای رمزگذاری، `encode` و `decode` با میانگیر، ورودی بدشکل، و رمزگشایی افزایشی برای جریان را درست به کار ببرید.
 
-**پیش‌نیاز:** [فصل ۱۵ — FileChannel](15-filechannel-transfer-scatter-gather.md) و مبانی بایت/کاراکتر در [فصل ۳](03-bytes-vs-characters-and-charset.md).
+**پیش‌نیاز:** [فصل ۱۵](15-filechannel-transfer-scatter-gather.md) و مبانی بایت و کاراکتر در [فصل ۳](03-bytes-vs-characters-and-charset.md).
 
-**خروجی پایان فصل:** متن را با Encoder به بایت و برعکس تبدیل می‌کنید، رفتار REPLACE/REPORT را تنظیم می‌کنید، و یک تکهٔ UTF-8 ناقص را Incremental Decode می‌کنید.
+**خروجی پایان فصل:** متن را با رمزگذار به بایت و برعکس تبدیل می‌کنید، رفتار جایگزینی یا گزارش را تنظیم می‌کنید، و تکهٔ UTF-8 ناقص را افزایشی رمزگشایی می‌کنید.
 
 ---
 
-## ۱۶.۱ Charset، Encoder و Decoder
+## ۱۶.۱ میان‌بر برای کار ساده است و کنترل برای جریان
 
-```java
-Charset utf8 = StandardCharsets.UTF_8;          // ترجیح برای UTF-8
-Charset cs = Charset.forName("Windows-1256"); // نام رسمی IANA/Java
+`StandardCharsets.UTF_8` ثابت امن بدون استثنای نام است. `Charset.forName("Windows-1256")` اگر مجموعه نباشد `UnsupportedCharsetException` می‌دهد. از مجموعه `newEncoder` و `newDecoder`. `CharBuffer` همان مدل اندیس را برای `char` دارد. تخصیص، پیچیدن رشته یا آرایه، برگرداندن، پاک‌اندیس. میان‌بر `encode` و `decode` روی مجموعه خروجی آمادهٔ خواندن می‌سازد. برای کنترل خطا و حالت جریانی نمونهٔ رمزگذار را نگه دارید. نام فارسی مشتری ۴۲ را با UTF-8 صریح بنویسید نه با مجموعهٔ پیش‌فرض پلتفرم.
 
-CharsetEncoder enc = utf8.newEncoder();
-CharsetDecoder dec = utf8.newDecoder();
-```
+وقتی بایت یا کاراکتر غیرقابل‌نگاشت است، `REPORT` استثنای بدشکل یا غیرقابل‌نگاشت می‌دهد، پیش‌فرض بسیاری رمزگذارها. `REPLACE` با جایگزین مثل علامت سؤال عوض می‌کند. `IGNORE` خاموش حذف می‌کند. روی رمزگشا UTF-8 جایگزینی برای ورودی بدشکل و غیرقابل‌نگاشت. روی رمزگذار ASCII گزارش برای غیرقابل‌نگاشت. برای دادهٔ غیرقابل‌اعتماد شبکه اغلب جایگزینی یا گزارش آگاهانه. نادیده گرفتن فقط وقتی عمداً نویز را دور می‌ریزید. لاگ سفارش خراب را بی‌صدا قورت ندهید مگر سیاست صریح داشته باشید.
 
-`StandardCharsets` ثابت‌های امن و بدون Exception نام دارد. `forName` اگر Charset نباشد `UnsupportedCharsetException` می‌دهد.
+سطح پایین `encode` با `endOfInput`، نتیجهٔ رمزگذار، اگر خطا `throwException`، بعد `flush` و `flip`. نتیجه می‌تواند سرریز خروجی کوچک، زیرریز ورودی تمام یا ناقص، یا خطا باشد. در حلقهٔ جریانی سرریز را با بزرگ یا خالی کردن خروجی و زیرریز را با خواندن بایت بیشتر مدیریت می‌کنید.
 
-## ۱۶.۲ CharBuffer در کنار ByteBuffer
+## ۱۶.۲ نقطهٔ کد چندبایتی ممکن است وسط بسته قطع شود
 
-`CharBuffer` همان مدل اندیس Buffer را برای `char` دارد: `allocate`، `wrap(String)` / `wrap(char[])`، `flip`، `clear`.
+رمزگشا حالت داخلی دارد. نباید برای هر تکه رمزگشای تازه بسازید اگر می‌خواهید مرز چندبایتی درست شود. بایت ورودی را `flip` کنید، `decode` با `endOfInput=false`، بعد `compact` باقی‌ماندهٔ ناقص برای دور بعد. وقتی جریان تمام شد با `true` رمزگشایی کنید، `flush`، `flip` کاراکتر. این همان الگوی افزایشی است که `InputStreamReader` پشت صحنه انجام می‌دهد. سوکت که نام چای را تکه‌تکه می‌فرستد نباید نیمهٔ UTF-8 را با رمزگشای تازه بشکند.
 
-```java
-CharBuffer chars = CharBuffer.wrap("سلام NIO");
-ByteBuffer bytes = StandardCharsets.UTF_8.encode(chars); // میان‌بر؛ خروجی آمادهٔ خواندن است
-CharBuffer back = StandardCharsets.UTF_8.decode(bytes);
-```
+برای فایل متنی روزمره خوانندهٔ میانگیر با UTF-8 یا `InputStreamReader` کافی است. رمزگذار و رمزگشای صریح وقتی لازم است که با میانگیر بایت و کانال کار می‌کنید، باید خطای رمزگذاری را سیاست‌گذاری کنید، پروتکل باینری مخلوط با متن دارید، یا رمزگشایی را بین چند خواندن نگه می‌دارید. دام‌ها این‌هاست. مجموعهٔ پیش‌فرض پلتفرم به‌جای UTF-8. رمزگشای تازه برای هر تکه. نادیده گرفتن `flush` در پایان جریانی. فرض بی‌خطا بودن `encode` روی ASCII با متن فارسی. مخلوط نمای کاراکتر UTF-16 خام با فایل UTF-8.
 
-میان‌برهای `Charset.encode`/`decode` داخلی Encoder/Decoder می‌سازند؛ برای کنترل خطا و حالت جریانی، نمونهٔ Encoder را نگه دارید.
+## ۱۶.۳ جمع‌بندی
 
-## ۱۶.۳ CodingErrorAction
+متن روزمره را با خواننده و UTF-8 بنویسید. وقتی کانال و تکه و سیاست خطا دارید، رمزگذار را نگه دارید و افزایشی کار کنید. تمرین: رشتهٔ فارسی را رمز کنید، یک بایت وسط را خراب کنید، یک‌بار گزارش و یک‌بار جایگزینی، بعد دو تکهٔ ناقص را با یک رمزگشا بچسبانید.
 
-وقتی بایت/کاراکتر غیرقابل‌نگاشت است:
-
-| Action | رفتار |
-|--------|--------|
-| `REPORT` | `MalformedInputException` / `UnmappableCharacterException` (پیش‌فرض بسیاری Encoderها) |
-| `REPLACE` | جایگزینی با بایت/کاراکتر جایگزین (مثلاً `?`) |
-| `IGNORE` | حذف خاموش |
-
-```java
-CharsetDecoder dec = StandardCharsets.UTF_8.newDecoder()
-        .onMalformedInput(CodingErrorAction.REPLACE)
-        .onUnmappableCharacter(CodingErrorAction.REPLACE);
-
-CharsetEncoder enc = StandardCharsets.US_ASCII.newEncoder()
-        .onUnmappableCharacter(CodingErrorAction.REPORT);
-```
-
-برای دادهٔ غیرقابل‌اعتماد شبکه اغلب REPLACE یا REPORT آگاهانه؛ IGNORE را فقط وقتی عمداً می‌خواهید نویز را دور بریزید.
-
-## ۱۶.۴ encode / decode سطح پایین با CoderResult
-
-```java
-CharsetEncoder enc = StandardCharsets.UTF_8.newEncoder();
-CharBuffer in = CharBuffer.wrap("Hello");
-ByteBuffer out = ByteBuffer.allocate(32);
-
-CoderResult cr = enc.encode(in, out, true); // true = endOfInput
-if (cr.isError()) {
-    cr.throwException();
-}
-enc.flush(out);
-out.flip();
-```
-
-`CoderResult` می‌تواند `OVERFLOW` (بافر خروجی کوچک)، `UNDERFLOW` (ورودی تمام یا ناقص)، یا Error باشد. در حلقهٔ جریانی OVERFLOW را با بزرگ‌کردن/خالی‌کردن خروجی و UNDERFLOW را با خواندن بایت بیشتر مدیریت می‌کنید.
-
-## ۱۶.۵ Malformed input و UTF-8 ناقص
-
-یک Code Point چندبایتی ممکن است وسط Packet قطع شود. Decoder حالت داخلی دارد؛ نباید برای هر تکه Decoder جدید بسازید اگر می‌خواهید مرز multibyte درست شود.
-
-```java
-CharsetDecoder dec = StandardCharsets.UTF_8.newDecoder()
-        .onMalformedInput(CodingErrorAction.REPORT);
-
-ByteBuffer incoming = ByteBuffer.allocate(256);
-CharBuffer decoded = CharBuffer.allocate(256);
-
-// فرض: چند بار از Socket خوانده‌اید و به incoming put کرده‌اید
-incoming.flip();
-CoderResult r = dec.decode(incoming, decoded, false); // هنوز endOfInput نیست
-incoming.compact(); // باقی‌ماندهٔ بایت ناقص برای دور بعد
-
-// وقتی Stream تمام شد:
-incoming.flip();
-dec.decode(incoming, decoded, true);
-dec.flush(decoded);
-decoded.flip();
-```
-
-این همان الگوی Incremental Decoding برای Stream است که `InputStreamReader` پشت صحنه انجام می‌دهد.
-
-## ۱۶.۶ چه وقت از Reader ساده استفاده کنیم؟
-
-برای فایل متنی روزمره: `Files.newBufferedReader(path, UTF_8)` یا `InputStreamReader` کافی است. Encoder/Decoder صریح وقتی لازم است که:
-
-- با `ByteBuffer` / Channel کار می‌کنید؛
-- باید خطای Encoding را سیاست‌گذاری کنید؛
-- پروتکل باینری مخلوط با متن دارید؛
-- Decoding را بین چند خواندن نگه می‌دارید.
-
-## ۱۶.۷ دام‌های رایج
-
-1. **استفاده از Charset پیش‌فرض پلتفرم** به‌جای UTF-8 صریح.
-2. **Decoder جدید برای هر Chunk** و شکستن کاراکتر چندبایتی.
-3. **نادیده گرفتن `flush`** در پایان Encode/Decode جریانی.
-4. **فرض اینکه `encode(String)` همیشه بدون خطا است** روی Charset محدود مثل US-ASCII با متن فارسی.
-5. **مخلوط کردن `asCharBuffer` (UTF-16 خام) با UTF-8 فایل.**
-
-## ۱۶.۸ تمرین کوتاه
-
-رشتهٔ فارسی را با UTF-8 Encode کنید؛ عمداً یک بایت وسط Sequence را خراب کنید؛ یک‌بار با REPORT و یک‌بار با REPLACE Decode کنید و تفاوت Exception/خروجی را ببینید. سپس دو Chunk ناقص UTF-8 را با یک Decoder جریانی به هم بچسبانید.
+فصل بعد فایل را به حافظه می‌نگارد تا دسترسی شبیه آرایه شود نه لزوماً خواندن ترتیبی کانال.
 
 ---
 

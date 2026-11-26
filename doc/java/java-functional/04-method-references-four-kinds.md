@@ -28,166 +28,39 @@
 
 # ۴. Method Reference: چهار شکل و معیار انتخاب
 
-**هدف یادگیری:** چهار شکل Method Reference را بشناسید، معادل Lambda هر کدام را بنویسید، و تصمیم بگیرید کجا Reference خواناتر از Lambda است.
+**هدف یادگیری:** چهار شکل ارجاع به متد را بشناسید، معادل لامبدای هر کدام را بنویسید، و تصمیم بگیرید کجا ارجاع از لامبدا خواناتر است.
 
 **پیش‌نیاز:** [فصل ۳](03-lambda-syntax-target-typing-and-capture.md).
 
-**خروجی پایان فصل:** می‌توانید هر Method Reference را به Lambda برگردانید و برعکس، و برای یک خط Stream بگویید کدام شکل درست است.
+**خروجی پایان فصل:** هر `::` را به لامبدا برمی‌گردانید و برعکس، و برای یک خط جریان سفارش می‌گویید کدام شکل درست است.
 
 ---
 
-## ۱. ایده
+## ۴.۱ اگر بدنه فقط یک فراخوانی است پارامترها را تکرار نکنید
 
-وقتی بدنهٔ Lambda فقط یک متد موجود را صدا می‌زند، می‌توانید به‌جای تکرار پارامترها، به خود متد ارجاع دهید:
+`list.forEach(s -> System.out.println(s))` همان `list.forEach(System.out::println)` است. نحو کلی `Qualifier::methodName` است. این قابلیت تازهٔ زمان اجرا نیست. کوتاه‌نوشت لامبدایی است که فقط یک متد را صدا می‌زند. امضا باید با متد تک‌انتزاعی جور باشد. تعداد پارامتر، نوع، مقدار برگشتی، و استثنا.
 
-```java
-list.forEach(s -> System.out.println(s));
-list.forEach(System.out::println);
-```
+شکل اول متد ایستا است. `ClassName::staticMethod`. `Function<String, Integer>` هم `s -> Integer.parseInt(s)` است هم `Integer::parseInt`. پارامترهای رابط همان آرگومان‌های متد ایستا می‌شوند. کد سفارش متنی اگر به عدد تبدیل شود همین شکل است.
 
-نحو کلی: `Qualifier::methodName`
+شکل دوم متد نمونه روی یک شیء مشخص است. `instance::instanceMethod`. `String prefix = "ID-"` و بعد `s -> prefix.concat(s)` معادل `prefix::concat` است. شیء گرفته می‌شود و متد روی همان نمونه اجرا می‌شود. اولین پارامتر رابط اولین آرگومان متد است، بعد از گیرندهٔ ثابت. پیشوند شناسهٔ سفارش روی همان رشتهٔ `ID-` می‌چسبد نه روی هر رشتهٔ تازه‌ای که از پارامتر بیاید.
 
-## ۲. چهار شکل استاندارد
+شکل سوم متد نمونه روی نوع است و گیرنده خودش پارامتر است. `ClassName::instanceMethod`. `s -> s.length()` معادل `String::length` است. `(a, b) -> a.startsWith(b)` معادل `String::startsWith` روی `BiPredicate<String, String>` است. این‌جا اولین پارامتر رابط همان گیرنده است، یعنی `this` متد، و بقیه آرگومان‌ها. شکل چهارم سازنده است. `ClassName::new`. `() -> new ArrayList<>()` معادل `ArrayList::new` روی `Supplier<List<String>>` است. `n -> new int[n]` معادل `int[]::new` است. `Person::new` سازندهٔ `Person(String)` را به `Function<String, Person>` وصل می‌کند. برای جنریک، `ArrayList::new` از نوع هدف استنباط می‌شود و اغلب لازم نیست `ArrayList<String>::new` بنویسید چون بافت نوع را می‌آورد.
 
-### ۲.۱ ارجاع به متد Static
+تبدیل سریع این است. `StaticClass::m` یعنی آرگومان‌ها را به متد ایستا بده. `obj::m` یعنی همان شیء متد را با آرگومان‌ها صدا بزند. `Type::m` یعنی پارامتر اول گیرنده باشد و بقیه آرگومان. `Type::new` یعنی `new Type` با همان آرگومان‌ها. `Type[]::new` یعنی آرایه به طول پارامتر.
 
-```text
-ClassName::staticMethod
-```
+## ۴.۲ ارجاع وقتی نام متد قصد را می‌گوید بهتر است و وقتی منطق اطراف دارید لامبدا
 
-```java
-Function<String, Integer> f1 = s -> Integer.parseInt(s);
-Function<String, Integer> f2 = Integer::parseInt;
-```
+ارجاع را ترجیح دهید وقتی بدنه فقط یک فراخوانی است، نام متد قصد را کامل می‌رساند مثل `String::isBlank` یا `User::getId`، و می‌خواهید نویز پارامتر را حذف کنید. لامبدا را ترجیح دهید وقتی قبل یا بعد از فراخوانی منطق اضافه دارید، وقتی تبدیل یا بررسی null یا ترتیب آرگومان غیرمستقیم لازم است، و وقتی ارجاع مبهم می‌شود چون چند سربار هست و استنباط می‌شکند. `map.computeIfAbsent(key, k -> new ArrayList<>())` اغلب واضح‌تر است و گاهی `ArrayList::new` هم درست است. برای فهرست خطوط سفارش، `OrderLine::sku` خواناست اگر فقط شناسهٔ کالا را می‌خواهید. اگر باید تهی را به رشتهٔ خالی تبدیل کنید، لامبدا بماند.
 
-پارامترهای SAM همان آرگومان‌های متد Static می‌شوند.
+دام عوض کردن شکل دوم و سوم است. `Predicate<String> p = String::isEmpty` درست است چون متد نمونه روی نوع است، یعنی `x -> x.isEmpty()`. `String s = "x"` و `Predicate<String> wrong = s::isEmpty` آن شکل نیست. `s::isEmpty` معادل `() -> s.isEmpty()` است. برای این شکل `Supplier<Boolean> b = s::isEmpty` درست است. `System.out::println` خواناست و اثر جانبی دارد. در خط لولهٔ موازی جریان باید به ایمنی نخ فکر کنید. اگر سازنده `IOException` پرتاب کند، فقط متدهای تک‌انتزاعی که همان استثنا را اجازه می‌دهند نوع هدف می‌شوند وگرنه خطای کامپایل است. `this::cleanup` و در سناریوی متد پیش‌فرض یا ارث پیچیده `Outer.super::cleanup` کمتر روزمره‌اند و بیشتر در پیاده‌سازی رابط با واگذاری دیده می‌شوند.
 
-### ۲.۲ ارجاع به متد Instance روی شیء مشخص
+معادل‌ها این‌هاست. `files.forEach(File::delete)` یعنی `f -> f.delete()`. `(String a, String b) -> a.compareToIgnoreCase(b)` یعنی `String::compareToIgnoreCase`. `() -> new HashMap<String, Long>()` یعنی `HashMap::new`. `user -> user.getEmail()` یعنی `User::getEmail`.
 
-```text
-instance::instanceMethod
-```
+## ۴.۳ جمع‌بندی
 
-```java
-String prefix = "ID-";
-Function<String, String> f1 = s -> prefix.concat(s);
-Function<String, String> f2 = prefix::concat;
-```
+چهار شکل ایستا، نمونه روی شیء، نمونه روی نوع، و سازنده است. ارجاع کوتاه‌نوشت لامبدای تک‌فراخوانی است نه قابلیت جدا در زمان اجرا. وقتی قصد در نام متد است ارجاع. وقتی منطق اطراف دارید لامبدا.
 
-شیء Capture می‌شود؛ متد روی همان Instance اجرا می‌شود. اولین پارامتر SAM → اولین آرگومان متد (بعد از Receiver ثابت).
-
-### ۲.۳ ارجاع به متد Instance روی نوع (Receiver به‌عنوان پارامتر)
-
-```text
-ClassName::instanceMethod
-```
-
-```java
-Function<String, Integer> f1 = s -> s.length();
-Function<String, Integer> f2 = String::length;
-
-BiPredicate<String, String> p1 = (a, b) -> a.startsWith(b);
-BiPredicate<String, String> p2 = String::startsWith;
-```
-
-اینجا **اولین پارامتر SAM = Receiver** (`this` متد)، بقیه = آرگومان‌ها.
-
-### ۲.۴ ارجاع به سازنده (Constructor Reference)
-
-```text
-ClassName::new
-```
-
-```java
-Supplier<List<String>> s1 = () -> new ArrayList<>();
-Supplier<List<String>> s2 = ArrayList::new;
-
-Function<Integer, int[]> arr1 = n -> new int[n];
-Function<Integer, int[]> arr2 = int[]::new;
-
-Function<String, Person> p = Person::new; // سازندهٔ Person(String)
-```
-
-برای Generic: `ArrayList::new` با Target Type استنباط می‌شود؛ گاهی به `ArrayList<String>::new` نیاز نیست چون از Context می‌آید.
-
-## ۳. جدول تبدیل سریع
-
-| Method Reference | معادل Lambda تقریبی |
-|------------------|---------------------|
-| `StaticClass::m` | `(a,b,…) -> StaticClass.m(a,b,…)` |
-| `obj::m` | `(a,b,…) -> obj.m(a,b,…)` |
-| `Type::m` | `(recv, a,…) -> recv.m(a,…)` |
-| `Type::new` | `(a,…) -> new Type(a,…)` |
-| `Type[]::new` | `n -> new Type[n]` |
-
-Signature باید با SAM سازگار باشد (تعداد پارامتر، Type، Return، Exception).
-
-## ۴. کی Method Reference بهتر است؟
-
-**ترجیح Reference:**
-
-- بدنه فقط یک فراخوانی است؛
-- نام متد قصد را کامل می‌رساند (`String::isBlank`, `User::getId`)؛
-- می‌خواهید نویز پارامترها را حذف کنید.
-
-**ترجیح Lambda:**
-
-- قبل/بعد فراخوانی منطق اضافه دارید (`s -> log(s) || keep(s)` — مثال مفهومی)؛
-- نیاز به Cast، null-check، یا ترتیب آرگومان غیرمستقیم؛
-- Reference مبهم می‌شود (چند Overload؛ Inference شکست می‌خورد).
-
-```java
-// مبهم یا گیج‌کننده؟ Lambda واضح‌تر است
-map.computeIfAbsent(key, k -> new ArrayList<>());
-// گاهی OK: map.computeIfAbsent(key, ArrayList::new);
-```
-
-## ۵. دام‌های رایج
-
-### ۵.۱ اشتباه گرفتن شکل ۲ و ۳
-
-```java
-Predicate<String> p = String::isEmpty; // OK: Type::instanceMethod
-String s = "x";
-Predicate<String> wrong = s::isEmpty;  // Supplierگونه؟ در واقع () -> s.isEmpty() با SAM بدون پارامتر
-Supplier<Boolean> b = s::isEmpty;      // درست برای این شکل
-```
-
-`s::isEmpty` معادل `() -> s.isEmpty()` است نه `x -> x.isEmpty()`.
-
-### ۵.۲副作用 پنهان در نام «زیبا»
-
-`System.out::println` خوانا است اما اثر جانبی دارد؛ در Pipeline موازی Stream باید حواستان به Thread-Safety باشد.
-
-### ۵.۳ سازنده و Checked Exception
-
-اگر سازنده `IOException` پرتاب کند، فقط SAMهایی که همان Exception را اجازه می‌دهند Target Type می‌شوند — وگرنه Compile error.
-
-## ۶. ارجاع به متد روی `super` و `this`
-
-```java
-Runnable r1 = this::cleanup;
-Runnable r2 = Outer.super::cleanup; // در سناریوی default method / ارث‌بری پیچیده
-```
-
-کمتر روزمره است؛ بیشتر در پیاده‌سازی Interface با Delegation دیده می‌شود.
-
-## ۷. تمرین کوتاه
-
-معادل را بنویسید:
-
-1. `files.forEach(File::delete)` → ؟
-2. `(String a, String b) -> a.compareToIgnoreCase(b)` → ؟
-3. `() -> new HashMap<String, Long>()` → ؟
-4. `user -> user.getEmail()` → ؟
-
-پاسخ: ۱) `f -> f.delete()` ۲) `String::compareToIgnoreCase` ۳) `HashMap::new` ۴) `User::getEmail`
-
-## ۸. جمع‌بندی
-
-- چهار شکل: Static، Instance روی شیء، Instance روی نوع، Constructor.
-- Reference کوتاه‌نوشت Lambda تک‌فراخوانی است، نه قابلیت جدید Runtime جدا.
-- وقتی Intent در نام متد است Reference؛ وقتی منطق اطراف دارید Lambda.
+فصل بعد واژگان مشترک این رفتارها را روی نقشهٔ `java.util.function` می‌چیند تا برای شرط و تبدیل و اثر جانبی نوع آماده داشته باشید نه رابط تازه.
 
 ---
 

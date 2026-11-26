@@ -28,171 +28,37 @@
 
 # ۱۰. NIO.2 روزمره: Path و Files
 
-**هدف یادگیری:** کارهای روزمرهٔ فایل را با `java.nio.file.Path` و `Files` انجام دهید: ساخت مسیر، خواندن/نوشتن متن و بایت، کپی/جابه‌جایی، و پیمایش Directory.
+**هدف یادگیری:** کارهای روزمرهٔ فایل را با `Path` و `Files` انجام دهید. ساخت مسیر، خواندن و نوشتن متن و بایت، کپی و جابه‌جایی، و پیمایش پوشه.
 
-**پیش‌نیاز:** [فصل ۹ — Buffering و Filter](09-buffering-filters-and-printing.md)؛ محدودیت‌های `File` از [فصل ۸](08-classic-file-api-and-limits.md).
+**پیش‌نیاز:** [فصل ۹](09-buffering-filters-and-printing.md)؛ محدودیت‌های `File` از [فصل ۸](08-classic-file-api-and-limits.md).
 
-**خروجی پایان فصل:** یک ابزار کوچک می‌نویسید که Directory بسازد، فایل UTF-8 بخواند/بنویسد، با `walk` فایل‌ها را پیدا کند، و با `StandardOpenOption` / `StandardCopyOption` کپی امن انجام دهد.
+**خروجی پایان فصل:** ابزاری می‌نویسید که پوشه بسازد، فایل UTF-8 بخواند و بنویسد، با `walk` فایل پیدا کند، و با گزینه‌های باز و کپی امن کپی کند.
 
 ---
 
-## ۱۰.۱ ساخت Path: `Paths.get` و `Path.of`
+## ۱۰.۱ مسیر تغییرناپذیر است و اجزایش را سیستم‌عامل جدا می‌کند
 
-از جاوا ۱۱ ترجیح با `Path.of` است؛ `Paths.get` معادل قدیمی‌تر است.
+از جاوا ۱۱ ترجیح با `Path.of` است. `Paths.get` معادل قدیمی‌تر است. `Path.of("data", "logs", "app.log")` و `Paths.get("data/logs/app.log")` و روی ویندوز اجزای `C:` و کاربران. مسیر تغییرناپذیر است و متدها مسیر تازه برمی‌گردانند. `base.resolve("src/Main.java")` فرزند را زیر پروژه می‌گذارد. `relativize` از والد فرزند به فایل دیگر می‌رسد. `a/../b/./c` با `normalize` می‌شود `b/c`. اگر آرگومان `resolve` مطلق باشد معمولاً جایگزین پایه می‌شود. رفتار را تست کنید. `relativize` هر دو را نسبی یا هر دو را مطلق هم‌ریشه می‌خواهد وگرنه ممکن است استثنا بخورد. `normalize` نقطه و نقطه نقطه را ساده می‌کند ولی پیوند نمادین را حل نمی‌کند. برای آن `toRealPath` که ورودی‌خروجی دارد و پیوند را دنبال می‌کند. مسیر ورودی کاربر برای رسید را نرمال کنید پیش از این‌که زیر پوشهٔ داده حل شود.
 
-```java
-Path p1 = Path.of("data", "logs", "app.log");
-Path p2 = Paths.get("data/logs/app.log");
-Path abs = Path.of("C:", "Users", "me", "file.txt"); // اجزا؛ جداکننده OS اعمال می‌شود
-```
+`Files.writeString` با UTF-8 یادداشت می‌نویسد و `readString` همان را می‌خواند. `readAllBytes` و `write` برای باینری کوچک. برای فایل بزرگ کل محتوا را در حافظه نریزید. `newBufferedReader` و `newBufferedWriter` با `CREATE` و `TRUNCATE_EXISTING`، خط را بخوانید، بزرگ بنویسید، خط تازه. خروجی شبانه را این‌طور خط‌به‌خط ببرید نه با `readAllBytes` چند گیگابایتی که `OutOfMemoryError` می‌دهد.
 
-`Path` Immutable (تغییرناپذیر) است؛ متدها Path جدید برمی‌گردانند.
+## ۱۰.۲ گزینهٔ باز قرارداد نوشتن را صریح می‌کند
 
-## ۱۰.۲ resolve، relativize، normalize
+`CREATE` اگر نبود می‌سازد. `CREATE_NEW` فقط اگر نبود وگرنه شکست. `APPEND` انتها می‌نویسد. `TRUNCATE_EXISTING` اول خالی می‌کند. `WRITE` و `READ` حالت دسترسی‌اند. `DELETE_ON_CLOSE` بعد از بستن حذف می‌کند، موقت. `SYNC` و `DSYNC` خالی کردن به دیسک را سخت‌گیر می‌کنند. `writeString` روی `audit.log` با `CREATE` و `APPEND` رویداد را ته فایل می‌چسباند. ممیزی سفارش مشتری ۴۲ را این‌طور اضافه کنید نه با باز کردن و بازنویسی کل فایل.
 
-```java
-Path base = Path.of("project");
-Path child = base.resolve("src/Main.java");     // project/src/Main.java
-Path other = Path.of("project/src/Util.java");
-Path rel = child.getParent().relativize(other); // Util.java
+`createDirectories` روی والد مقصد، بعد `copy` با `REPLACE_EXISTING`. `move` با جایگزینی و `ATOMIC_MOVE` که ممکن است روی همهٔ فایل‌سیستم‌ها پشتیبانی نشود و بین دیسک‌ها `AtomicMoveNotSupportedException` بدهد. برای تغییر نام داخل یک حجم ایده‌آل است. `delete` اگر نباشد استثنا می‌دهد. `deleteIfExists` بولی برمی‌گرداند. `createDirectories` روی `var/log/app` والدین را هم می‌سازد. `exists` و `isDirectory` و `isRegularFile` و `isReadable` را با `LinkOption.NOFOLLOW_LINKS` می‌توانید روی پیوند کنترل کنید.
 
-Path messy = Path.of("a/../b/./c");
-Path clean = messy.normalize();                 // b/c
-```
+## ۱۰.۳ پیمایش را ببندید وگرنه توصیف‌گر پوشه نشت می‌کند
 
-- `resolve`: اگر آرگومان مطلق باشد، معمولاً جایگزین پایه می‌شود (رفتار را تست کنید).
-- `relativize`: هر دو باید نسبی یا هر دو مطلق هم‌ریشه باشند؛ وگرنه ممکن است Exception بخورید.
-- `normalize`: `.` و `..` را ساده می‌کند ولی Symlink را Resolve نمی‌کند — برای آن `toRealPath()`.
+`newDirectoryStream(root, "*.java")` فقط جاواهای همان سطح را می‌دهد. `walk(root, 3)` تا عمق سه، فایل معمولی با پسوند md را چاپ می‌کند. `find` با پیش‌بین روی ویژگی و نامی که با `Test` شروع می‌شود. `walk` و `find` را در try-with-resources ببندید تا Handle پوشه روی درخت بزرگ نشت نکند. جست‌وجوی همهٔ رسیدهای متنی فروشگاه را این‌طور ببندید نه با بازگشت دستی روی `File` بدون بستن.
 
-```java
-Path real = Path.of("link-or-path").toRealPath(); // I/O؛ Symlinkها را دنبال می‌کند
-```
+الگوی روزمره این است. مسیر را با `Path.of` بسازید و اگر ورودی کاربر است نرمال کنید. برای متن `readString` یا `writeString` یا خوانندهٔ میانگیر با UTF-8. برای کپی و جابه‌جایی `copy` و `move` با گزینهٔ صریح. برای درخت `walk` یا `find`. خطا را با `IOException` مدیریت کنید. پیام و نوع از `boolean` کلاسیک بهتر است. جزئیات ویژگی و دیده‌بان و امنیت مسیر در فصل‌های بعد است. دام‌ها این‌هاست. نبستن `walk`. `relativize` بین نسبی و مطلق. فرض پشتیبانی همیشگی حرکت اتمی روی شبکه. `readAllBytes` روی چند گیگابایت. پیمایش مسیر با `resolve(userInput)` بدون اعتبارسنجی که در [فصل ۲۱](21-security-temp-files-and-leak-prevention.md) می‌آید.
 
-## ۱۰.۳ خواندن و نوشتن متن و بایت
+## ۱۰.۴ جمع‌بندی
 
-```java
-Path path = Path.of("notes.txt");
+کد تازه با `Path` و `Files` است. متن را با UTF-8 صریح بنویسید. کپی و جابه‌جایی را با گزینه بگویید چه می‌خواهید. پیمایش را مثل جریان ببندید.
 
-Files.writeString(path, "سلام\nخط ۲\n", StandardCharsets.UTF_8);
-String all = Files.readString(path, StandardCharsets.UTF_8);
-
-byte[] bytes = Files.readAllBytes(Path.of("blob.bin"));
-Files.write(Path.of("blob-copy.bin"), bytes);
-```
-
-برای فایل بزرگ، کل محتوا را در حافظه نریزید:
-
-```java
-try (BufferedReader br = Files.newBufferedReader(path, StandardCharsets.UTF_8);
-     BufferedWriter bw = Files.newBufferedWriter(
-             Path.of("out.txt"),
-             StandardCharsets.UTF_8,
-             StandardOpenOption.CREATE,
-             StandardOpenOption.TRUNCATE_EXISTING)) {
-    String line;
-    while ((line = br.readLine()) != null) {
-        bw.write(line.toUpperCase(Locale.ROOT));
-        bw.newLine();
-    }
-}
-```
-
-## ۱۰.۴ StandardOpenOption
-
-| Option | معنی |
-|--------|------|
-| `CREATE` | اگر نبود بساز |
-| `CREATE_NEW` | فقط اگر نبود؛ وگرنه fail |
-| `APPEND` | انتها بنویس |
-| `TRUNCATE_EXISTING` | اول خالی کن |
-| `WRITE` / `READ` | حالت دسترسی |
-| `DELETE_ON_CLOSE` | بعد از بستن حذف (موقت) |
-| `SYNC` / `DSYNC` | سخت‌گیری Flush به دیسک |
-
-```java
-Files.writeString(
-        Path.of("audit.log"),
-        "event\n",
-        StandardCharsets.UTF_8,
-        StandardOpenOption.CREATE,
-        StandardOpenOption.APPEND);
-```
-
-## ۱۰.۵ کپی، جابه‌جایی، حذف
-
-```java
-Path src = Path.of("a.txt");
-Path dst = Path.of("backup/a.txt");
-Files.createDirectories(dst.getParent());
-
-Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING);
-Files.move(src, Path.of("archive/a.txt"),
-        StandardCopyOption.REPLACE_EXISTING,
-        StandardCopyOption.ATOMIC_MOVE); // ممکن است روی همهٔ FSها پشتیبانی نشود
-
-Files.delete(Path.of("temp.txt"));           // نبود → Exception
-boolean gone = Files.deleteIfExists(Path.of("temp.txt"));
-```
-
-`ATOMIC_MOVE` یا بین دیسک‌ها ممکن است `AtomicMoveNotSupportedException` بدهد — برای Rename داخل یک Volume ایده‌آل است.
-
-## ۱۰.۶ createDirectories و بررسی نوع
-
-```java
-Files.createDirectories(Path.of("var/log/app")); // والدین هم
-
-Path p = Path.of("var/log/app");
-boolean exists = Files.exists(p);
-boolean isDir = Files.isDirectory(p);
-boolean isRegular = Files.isRegularFile(p);
-boolean readable = Files.isReadable(p);
-```
-
-`exists` با `LinkOption.NOFOLLOW_LINKS` رفتار روی Symlink را کنترل می‌کند.
-
-## ۱۰.۷ list، walk، find
-
-```java
-Path root = Path.of("project");
-
-try (DirectoryStream<Path> ds = Files.newDirectoryStream(root, "*.java")) {
-    for (Path p : ds) {
-        System.out.println(p);
-    }
-}
-
-try (Stream<Path> walk = Files.walk(root, 3)) { // عمق حداکثر ۳
-    walk.filter(Files::isRegularFile)
-        .filter(p -> p.toString().endsWith(".md"))
-        .forEach(System.out::println);
-}
-
-try (Stream<Path> found = Files.find(root, Integer.MAX_VALUE,
-        (path, attrs) -> attrs.isRegularFile()
-                && path.getFileName().toString().startsWith("Test"))) {
-    found.forEach(System.out::println);
-}
-```
-
-`walk`/`find` را در try-with-resources ببندید تا Directory Handleها نشت نکنند.
-
-## ۱۰.۸ الگوی روزمره پیشنهادی
-
-1. مسیر را با `Path.of` بساز و `normalize` کن اگر ورودی کاربر است.
-2. برای متن: `readString`/`writeString` یا `newBufferedReader` + UTF-8.
-3. برای کپی/جابه‌جایی: `Files.copy`/`move` با Option صریح.
-4. برای درخت: `walk`/`find`، نه Recursion دستی روی `File`.
-5. خطا را با `IOException` مدیریت کن — پیام و نوع Exception از `boolean` کلاسیک بهتر است.
-
-جزئیات Attribute، WatchService و امنیت Path در فصل‌های پیشرفته‌تر می‌آید.
-
-## ۱۰.۹ دام‌های رایج
-
-- `Files.walk` را نبستن → نشت منبع روی Directoryهای بزرگ.
-- `relativize` بین مسیرهایی که یکی نسبی و یکی مطلق است.
-- فرض پشتیبانی همیشگی `ATOMIC_MOVE` روی همهٔ فایل‌سیستم‌ها و شبکه.
-- `readAllBytes` روی فایل چند گیگابایتی → `OutOfMemoryError`.
-- Path Traversal: `resolve(userInput)` بدون اعتبارسنجی — در [فصل ۲۱](21-security-temp-files-and-leak-prevention.md).
+فصل بعد همان بایت را typed می‌کند. عدد جادویی و نسخه و رشته با پیشوند طول، برای فایلی که متن خط‌محور نیست.
 
 ---
 

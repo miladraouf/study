@@ -26,179 +26,29 @@
  }
 </style>
 
-
 # ۱۵. ترکیب و شکستن جریان‌ها
 
-**هدف یادگیری:** Operatorهای ترکیب — `zip`، `zipWith`، `merge`، `mergeSequential`، `concat`، `combineLatest`، `withLatestFrom` — و `flatMapMany` را برای `Mono` → `Flux` به‌کار ببرید؛ مبانی `window`، `buffer` و `groupBy` را بدانید؛ و بفهمید **ترتیب** در کدام ترکیب حفظ می‌شود.
+**هدف یادگیری:** عملگرهای ترکیب zip و merge و concat و combineLatest و withLatestFrom و flatMapMany را به‌کار ببرید، مبانی window و buffer و groupBy را بدانید، و بفهمید ترتیب در کدام ترکیب حفظ می‌شود.
 
-**پیش‌نیاز:** [فصل ۱۴](14-schedulers-subscribeon-publishon.md)؛ [فصل ۹](09-transforming-operators.md) — `flatMap` / `concatMap`.
+**پیش‌نیاز:** [فصل ۱۴](14-schedulers-subscribeon-publishon.md)؛ [فصل ۹](09-transforming-operators.md).
 
-**خروجی پایان فصل:** برای دو stream مستقل روش merge در برابر zip را انتخاب می‌کنید؛ جریان را window/buffer/groupBy برای batch یا partition می‌شکنید.
-
----
-
-## ۱۵.۱ `concat` — پشت سر هم، ترتیب ثابت
-
-```java
-Flux<String> ab = Flux.concat(
-    Flux.just("a", "b"),
-    Flux.just("c")
-);
-// a, b, c — اولی complete بعد دومی
-```
-
-معادل `concatMap(x -> x)` روی `Flux<Flux<T>>`. **ترتیب کامل** بین منابع.
+**خروجی پایان فصل:** برای دو جریان مستقل merge در برابر zip را انتخاب می‌کنید؛ جریان را برای دسته یا پارتیشن می‌شکنید.
 
 ---
 
-## ۱۵.۲ `merge` — interleave هم‌زمان
+## ۱۵.۱ پشت‌سرهم ترتیب را حفظ می‌کند و ادغام درهم می‌کند
 
-```java
-Flux.merge(
-    Flux.interval(Duration.ofMillis(100)).map(i -> "A" + i).take(3),
-    Flux.interval(Duration.ofMillis(150)).map(i -> "B" + i).take(3)
-).subscribe(System.out::println);
-```
+concat دو فلاکس را پشت‌سرهم می‌چسباند. اولی تکمیل بعد دومی. ترتیب کامل بین منابع. merge دو فاصله با آهنگ متفاوت را درهم می‌کند. هم‌زمانی بله و ترتیب بین منبع حفظ نمی‌شود. mergeSequential داخلی‌ها مثل merge مشترک می‌شوند ولی خروجی به ترتیب نمایهٔ منبع ادغام می‌شود. وسط گذردهی و ترتیب. zip نام و سن را جفت می‌کند علی سی و سارا بیست‌وپنج. وقتی یکی کوتاه‌تر تمام شود zip تکمیل می‌شود و بقیهٔ بلند بریده می‌شود. مونو zip کاربر و پیکربندی برای نمای ترکیبی. درگاه فروشگاه کاربر و موجودی را این‌طور جفت می‌کند تا یکی بدون دیگری برنگردد.
 
-| | `concat` | `merge` |
-|---|----------|---------|
-| هم‌زمانی | خیر (sequential) | بله |
-| ترتیب بین source | حفظ | **interleave** |
+combineLatest هر بار یکی گسیل کند آخرین از همه را ترکیب می‌کند. قیمت و نرخ مالیات. مناسب حالت مشتق رابط. نامناسب ممیزی دقیق هر تیک اگر جفت‌های میانی را رد کند. withLatestFrom فقط وقتی اصلی گسیل کند آخرین کمکی را ضمیمه می‌کند. کلیک با آخرین موقعیت. برعکس combineLatest که هر طرف ماشه است. flatMapMany مونو شناسه را به کل فلاکس سفارش‌ها باز می‌کند. flatMap اولین مونو را می‌خواست.
 
----
+## ۱۵.۲ میانگیر و پنجره و گروه جریان را تکه می‌کنند
 
-## ۱۵.۳ `mergeSequential` — merge با ترتیب منطقی
+buffer سه‌تایی روی بازهٔ یک تا ده فهرست‌های سه قلمی می‌سازد. اندازه، مدت، یا مرز با فلاکس دیگر. هر میانگیر یک فهرست است پس اندازه و مدت را کران کنید. window سه‌تایی زیرجریان می‌سازد که با collectList دوباره فهرست می‌شود. برای پردازش تکه با تکمیل جدا. groupBy روی شناسهٔ حساب بعد reduce مبلغ. هر کلید یک فلاکس تو در تو داغ است و کلید زیاد حافظه می‌خورد. نیاز ترتیب کامل concat. درهمی هم‌زمان merge. جفت هم‌قدم zip. آخرین از همه combineLatest. اصلی به‌علاوهٔ عکس فوری کمکی withLatestFrom. مونو به فلاکس flatMapMany.
 
-innerها مثل merge subscribe می‌شوند ولی **خروجی** به ترتیب index source merge می‌شود — وسط بین throughput و ordering.
+## ۱۵.۳ جمع‌بندی
 
----
-
-## ۱۵.۴ `zip` / `zipWith` — جفت از هر stream
-
-```java
-Flux<String> names = Flux.just("Ali", "Sara");
-Flux<Integer> ages = Flux.just(30, 25);
-
-Flux<String> paired = Flux.zip(names, ages, (n, a) -> n + ":" + a);
-// Ali:30, Sara:25
-```
-
-وقتی یکی کوتاه‌تر تمام شود، zip **complete** — بقیهٔ stream بلند truncate.
-
-```java
-monoZip = Mono.zip(userMono, configMono, UserView::new);
-```
-
----
-
-## ۱۵.۵ `combineLatest` — آخرین از هر طرف
-
-هر time یکی emit کند، **آخرین** value از همهٔ sourceها combine می‌شود.
-
-```java
-Flux.combineLatest(
-    priceFlux,
-    taxRateFlux,
-    (p, r) -> p * (1 + r)
-);
-```
-
-مناسب: UI derived state؛ نامناسب: audit دقیق هر tick اگر combineLatest جفت‌های میانی skip کند.
-
----
-
-## ۱۵.۶ `withLatestFrom` — main + snapshot auxiliary
-
-```java
-clickFlux.withLatestFrom(positionFlux, (click, pos) -> click + "@" + pos);
-```
-
-فقط وقتی **main** (click) emit کند، آخرین `position` ضمیمه می‌شود — برعکس combineLatest که هر طرف trigger است.
-
----
-
-## ۱۵.۷ `flatMapMany` — `Mono` به `Flux`
-
-```java
-Mono<UserId> idMono = Mono.just(new UserId("1"));
-
-Flux<Order> orders = idMono.flatMapMany(id -> orderRepository.findByUser(id));
-```
-
-`flatMap` → `Mono<Order>` اولین؛ `flatMapMany` → کل `Flux<Order>`.
-
----
-
-## ۱۵.۸ `buffer` — دسته‌ای کردن
-
-```java
-Flux.range(1, 10)
-    .buffer(3)
-    .subscribe(list -> System.out.println(list));
-// [1,2,3], [4,5,6], ...
-```
-
-| overload | معنی |
-|----------|------|
-| `buffer(maxSize)` | n item |
-| `buffer(Duration)` | پنجرهٔ زمانی |
-| `buffer(boundaryFlux)` | هر signal مرز batch |
-
-> حافظه: هر buffer یک `List` — maxSize و duration را bound کنید.
-
----
-
-## ۱۵.۹ `window` — sub-stream
-
-```java
-Flux.range(1, 9)
-    .window(3)
-    .flatMap(win -> win.collectList())
-    .subscribe(System.out::println);
-```
-
-هر window یک `Flux` جدا — برای پردازش chunk با complete جدا.
-
----
-
-## ۱۵.۱۰ `groupBy` — partition keyed
-
-```java
-Flux<Transaction> tx = ...;
-
-tx.groupBy(Transaction::getAccountId)
-  .flatMap(group -> group.reduce(BigDecimal.ZERO, Transaction::amount))
-  .subscribe();
-```
-
-هر key یک **Hot** nested flux — `groupBy` inner را cache می‌کند؛ key cardinality بالا → memory.
-
----
-
-## ۱۵.۱۱ جدول انتخاب ترتیب
-
-| نیاز | Operator |
-|------|----------|
-| A تمام سپس B | `concat` |
-| سریع‌ترین interleave | `merge` |
-| interleave ولی ordered per source | `mergeSequential` |
-| tuple هر index | `zip` |
-| derived از latest | `combineLatest` / `withLatestFrom` |
-
----
-
-## ۱۵.۱۲ دام‌ها
-
-- `zip` با rate نامتعادل → starvation یک طرف
-- `merge` روی ordered log → reorder bug
-- `groupBy` با million key → OOM
-- `buffer` unbounded time بدون flush → latency
-
----
-
-## ۱۵.۱۳ جمع‌بندی
-
-ترکیب streamها قرارداد **زمان و ترتیب** جدید می‌سازد؛ قبل از merge از SLA ترتیب بپرسید؛ split (`window`/`groupBy`) برای scale-out منطقی است ولی state دارد.
+ترتیب را با concat یا zip بخرید. درهمی را با merge بپذیرید. دسته را با buffer کران‌دار بسازید. فصل بعد فشار امری را با سینک به ناشر وصل می‌کند.
 
 ---
 

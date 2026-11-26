@@ -26,203 +26,29 @@
  }
 </style>
 
-
 # ۲۷. الگوهای معماری Reactive
 
-**هدف یادگیری:** **Hexagonal Architecture** (معماری شش‌ضلعی) را با **Port** (درگاه) / **Adapter** (آداپتر) Reactive پیاده کنید؛ تفاوت **Saga** (ساگا) **Orchestration** (ارکستراسیون) و **Choreography** (هم‌آهنگی رویدادمحور) را در سیستم واکنشی بدانید؛ **CQRS** (جداسازی Command/Query) با **Read Model** (مدل خواند) streaming بسازید؛ در **API Gateway** (درگاه API) با `zip` تجمیع کنید؛ **Backpressure** را از مرز سرویس عبور دهید؛ و **Failure Domain** (دامنهٔ شکست) را طراحی کنید.
+**هدف یادگیری:** معماری شش‌ضلعی با درگاه و آداپتر واکنش‌گرا، فرق ساگا ارکستراسیون و هم‌آهنگی رویدادمحور، CQRS با مدل خواند جریانی، تجمیع در درگاه API با zip، عبور فشار معکوس از مرز سرویس، و طراحی دامنهٔ شکست.
 
-**پیش‌نیاز:** [فصل ۱۹](19-spring-webflux-nonblocking-request.md) — WebFlux؛ [فصل ۲۰](20-webclient-outbound-http.md) — WebClient؛ [فصل ۱۵](15-combining-and-splitting-streams.md) — `zip` / `merge`؛ [فصل ۲۲](22-resilience-timeout-retry-circuit-breaker.md) — Resilience؛ [فصل ۱۳](13-backpressure-strategies.md) — Backpressure.
+**پیش‌نیاز:** [فصل ۱۹](19-spring-webflux-nonblocking-request.md)؛ [فصل ۲۰](20-webclient-outbound-http.md)؛ [فصل ۱۵](15-combining-and-splitting-streams.md)؛ [فصل ۲۲](22-resilience-timeout-retry-circuit-breaker.md)؛ [فصل ۱۳](13-backpressure-strategies.md).
 
-**خروجی پایان فصل:** یک سرویس Reactive را در لایهٔ دامنه از Netty جدا می‌کنید؛ جریان رویداد برای CQRS و notification طراحی می‌کنید؛ aggregation چند سرویس را با timeout و partial failure مدیریت می‌کنید؛ و می‌دانید Backpressure در HTTP/Messaging چگونه (و چگونه نه) منتقل می‌شود.
-
----
-
-## ۲۷.۱ Hexagonal با Portهای Reactive
-
-**Hexagonal** یعنی دامنهٔ کسب‌وکار به **Port** وابسته است، نه به Framework:
-
-```text
-        ┌─────────────────────────────────┐
-        │         Domain (Core)           │
-        │  OrderService, policies         │
-        └───────────┬─────────────────────┘
-                    │ Port (interfaces)
-     ┌──────────────┼──────────────┐
-     ▼              ▼              ▼
- WebFlux        R2DBC Port    Messaging Port
- Adapter        Adapter       Adapter
-```
-
-Portهای Reactive معمولاً `Mono` / `Flux` برمی‌گردانند:
-
-```java
-public interface OrderRepository {
-    Mono<Order> save(Order order);
-    Flux<Order> findByCustomerId(String customerId);
-}
-
-public interface PaymentGatewayPort {
-    Mono<PaymentResult> charge(Money amount, String idempotencyKey);
-}
-```
-
-**Adapter** پیاده‌سازی را با WebClient، R2DBC، Kafka Reactive انجام می‌دهد. مزیت: تست دامنه با `StepVerifier` روی fake Port؛ تعویض infra بدون تغییر قوانین.
-
-**Anti-pattern:** Controller مستقیم `WebClient` صدا بزند — منطق orchestration به لایهٔ application service برود، Port فقط IO.
+**خروجی پایان فصل:** سرویس واکنش‌گرا را در لایهٔ دامنه از نتتی جدا می‌کنید؛ جریان رویداد برای CQRS طراحی می‌کنید؛ تجمیع چند سرویس را با مهلت و شکست جزئی مدیریت می‌کنید.
 
 ---
 
-## ۲۷.۲ Saga — Orchestration در برابر Choreography
+## ۲۷.۱ دامنه به درگاه وابسته است نه به فریم‌ورک
 
-تراکنش توزیع‌شده در Reactive معمولاً **۲PC** کلاسیک نیست؛ **Saga** compensating action دارد.
+هستهٔ سفارش و سیاست‌ها. درگاه‌ها مخزن سفارش با مونو ذخیره و فلاکس مشتری، درگاه پرداخت با مونو شارژ و کلید تکرارپذیری. آداپترها وب‌فلاکس و R2DBC و پیام. آزمون دامنه با تأییدگر گام روی درگاه جعلی. تعویض زیرساخت بدون تغییر قوانین. ضدالگو کنترلر مستقیم کلاینت وب. ارکستراسیون در سرویس کاربرد، درگاه فقط ورودی‌خروجی. ذخیرهٔ موجودی و شارژ سفارش مشتری ۴۲ پشت درگاه می‌مانند نه داخل کنترلر.
 
-| سبک | توضیح | Reactive |
-|-----|--------|----------|
-| **Orchestration** | یک coordinator ترتیب stepها را `flatMap` می‌کند | `Mono` زنجیره‌ای با `onErrorResume` → compensate |
-| **Choreography** | هر سرویس رویداد publish/consume می‌کند | `Flux` از broker، idempotent consumer |
+ساگا معمولاً دو فاز کلاسیک نیست. جبران دارد. ارکستراسیون هماهنگ‌کننده گام‌ها را flatMap می‌کند و در خطا جبران. هم‌آهنگی هر سرویس رویداد منتشر و مصرف می‌کند با فلاکس کارگزار و مصرف‌کنندهٔ بدون اثر از تکرار. رزرو موجودی بعد شارژ بعد تأیید ارسال و در خطا جبران. هم‌آهنگی وقتی جفت شدن سست و حجم رویداد بالاست ولی ترتیب و اشکال‌زدایی سخت‌تر است. مصرف‌کننده‌ها concatMap و کلید بدون اثر از تکرار و حذف تکرار لازم دارند.
 
-**Orchestration** (در یک سرویس):
+## ۲۷.۲ نوشتن یک‌بار و خواندن جریانی و تجمیع با مهلت
 
-```java
-return reserveInventory(order)
-    .flatMap(r -> chargePayment(order).map(p -> Tuples.of(r, p)))
-    .flatMap(t -> confirmShipment(order))
-    .onErrorResume(e -> compensate(order, e));
-```
+فرمان نوشتن مونو نتیجه بعد از ماندگاری. پرس‌وجو فلاکس مدل خواند از تصویر یا نمای مادی. مصرف رویدادها با concatMap اعمال روی مدل خواند و ادامه روی رویداد خراب. داشبورد با SSE از watchChanges. مدل خواند نهایتاً سازگار است. رابط باید تأخیر را نشان دهد. فشار معکوس روی SSE کلاینت کند میانگیر یا لغو اتصال. درگاه API چند سرویس را zip می‌کند با مهلت و resume جزئی تا یک پایین‌دست مرده کل پاسخ را نکشد. فشار معکوس از HTTP به پیام کامل عبور نمی‌کند مگر قرارداد صریح. دامنهٔ شکست را جدا کنید تا مدارشکن موجودی مدار پرداخت را باز نکند.
 
-**Choreography** (یادداشت): مناسب وقتی coupling loose و حجم رویداد بالاست؛ **ordering** و **debugging** سخت‌تر. Reactive به Choreography می‌خورد اگر consumerها `concatMap` / idempotency key / dedup داشته باشند.
+## ۲۷.۳ جمع‌بندی
 
-> Saga این مجموعه را کامل پوشش نمی‌دهد؛ برای الگوهای compensating و outbox به [message-brokers](../../network/message-brokers/00-README.md) مراجعه کنید.
-
----
-
-## ۲۷.۳ CQRS و Read Model با Streaming
-
-**CQRS:** Command side (write) و Query side (read) جدا. در Reactive:
-
-- **Write:** `Mono<Void>` یا `Mono<CommandResult>` پس از persist؛
-- **Read:** `Flux<ReadModel>` از projection یا materialized view.
-
-```java
-// Projection consumer — events → read store
-Flux<DomainEvent> events = eventStream.consume("orders");
-
-events.concatMap(this::applyToReadModel)
-    .onErrorContinue((e, ev) -> log.warn("skip bad event {}", ev, e))
-    .subscribe();
-```
-
-**Streaming read:** WebFlux `text/event-stream` یا WebSocket برای push به UI:
-
-```java
-@GetMapping(value = "/dashboard", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-public Flux<DashboardRow> stream() {
-    return readModelStore.watchChanges();
-}
-```
-
-مرزها:
-
-- Read model **eventually consistent** است — UI باید lag را نشان دهد؛
-- Backpressure روی SSE: client کند → buffer یا cancel connection.
-
----
-
-## ۲۷.۴ API Gateway — تجمیع با `zip`
-
-Gateway چند سرویس downstream را برای یک صفحه صدا می‌زند:
-
-```java
-public Mono<ProductPage> aggregate(String productId) {
-    Mono<Product> product = catalogClient.getProduct(productId)
-        .timeout(Duration.ofMillis(800));
-    Mono<Reviews> reviews = reviewClient.getReviews(productId)
-        .timeout(Duration.ofMillis(800));
-    Mono<Price> price = pricingClient.getPrice(productId)
-        .timeout(Duration.ofMillis(800));
-
-    return Mono.zip(product, reviews, price)
-        .map(t -> new ProductPage(t.getT1(), t.getT2(), t.getT3()))
-        .onErrorResume(e -> Mono.just(ProductPage.partial(e)));
-}
-```
-
-| الگو | وقتی |
-|------|------|
-| `Mono.zip` | همهٔ بخش‌ها لازم؛ کندترین سرویس latency کل را تعیین می‌کند |
-| `zipDelayError` | چند خطا را جمع کنید |
-| `merge` + cache | بخش‌ها مستقل stream شوند (progressive loading) |
-| Circuit Breaker (فصل ۲۲) | سرویس sick → fallback |
-
-**Parallel fan-out** روی Event Loop OK است اگر IO non-blocking باشد؛ Blocking client در Gateway ممنوع.
-
----
-
-## ۲۷.۵ Backpressure از مرز سرویس
-
-Backpressure در **in-process** `Flux` با `request(n)` کار می‌کند. **بین سرویس‌ها** معمولاً:
-
-| مرز | Backpressure واقعی |
-|-----|---------------------|
-| HTTP request/response | یک پاسخ؛ streaming با `APPLICATION_NDJSON` / SSE — محدود |
-| gRPC streaming | flow control در HTTP/2 |
-| Kafka / Rabbit reactive | prefetch / ack / credit |
-| TCP socket | buffer kernel |
-
-**طراحی عملی:**
-
-- consumer کند → **کاهش prefetch** messaging، **429/503** با Retry-After در HTTP، یا **drop** با metric؛
-- از «بی‌نهایت buffer» در Gateway بین سرویس‌ها پرهیز کنید — **bounded queue** + shed load.
-
-```java
-return upstreamFlux
-    .onBackpressureBuffer(10_000, BufferOverflowStrategy.DROP_LATEST)
-    .publishOn(Schedulers.parallel(), 256);
-```
-
-Document کنید: DROP برای analytics OK، برای billing NOK.
-
----
-
-## ۲۷.۶ Failure Domain و Bulkhead
-
-**Failure Domain:** گروهی از سرویس/Pool که شکست یکی نباید همه را زمین بزند.
-
-- **Scheduler جدا** برای CPU-heavy vs IO ([فصل ۱۴](14-schedulers-subscribeon-publishon.md))؛
-- **Connection pool** جدا برای read vs write DB؛
-- **Circuit breaker** per downstream (Resilience4j + Reactor)؛
-- **Timeout** per hop در `flatMap`، نه فقط global.
-
-```text
-Gateway ──breaker A──► Catalog
-        ──breaker B──► Reviews
-        ──breaker C──► Pricing
-```
-
-Reactive **cascade cancel:** اگر client disconnect کرد، `Subscription` cancel باید به WebClient downstream برسد (Spring معمولاً propagate می‌کند — در custom client تست کنید).
-
----
-
-## ۲۷.۷ مرز Context و Trace
-
-در معماری چند سرویس، **Context** (traceId، tenant) باید در Portها propagate شود — `WebClient` filter با `ContextView` (فصل ۱۸). بدون آن، log reactive شما orphan می‌ماند.
-
----
-
-## ۲۷.۸ چک‌لیست معماری
-
-- [ ] Domain فقط Port می‌بیند، نه `WebClient`
-- [ ] Saga: compensating action تست شده
-- [ ] CQRS: lag read model برای کاربر شفاف است
-- [ ] Gateway: timeout + fallback + breaker
-- [ ] Backpressure بین سرویس‌ها با prefetch/bound مشخص
-- [ ] Failure domain با pool/breaker جدا
-
----
-
-## ۲۷.۹ جمع‌بندی
-
-معماری Reactive همان اصول Hexagonal و distributed system است، با **Mono/Flux** به‌عنوان قرارداد non-blocking. Saga orchestration با `flatMap` و compensate؛ choreography با event stream. CQRS read side با `Flux` push می‌شود. Gateway با `zip` و resilience تجمیع می‌کند. Backpressure cross-service با buffer، prefetch و shed load — نه با فرض `request` end-to-end در HTTP ساده.
+درگاه دامنه را از آداپتر جدا می‌کند. ساگا جبران دارد. CQRS خواندن را جریانی می‌کند. تجمیع مهلت و شکست جزئی می‌خواهد. فصل بعد پیش‌واکشی و استخر و نشت را برای عملکرد می‌بندد.
 
 ---
 

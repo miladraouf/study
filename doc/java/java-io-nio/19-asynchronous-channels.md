@@ -28,190 +28,35 @@
 
 # ۱۹. Asynchronous Channelها (AIO)
 
-**هدف یادگیری:** مدل Asynchronous I/O (ورودی/خروجی ناهم‌زمان) در `java.nio.channels` را بفهمید؛ `AsynchronousFileChannel` و `AsynchronousSocketChannel` را با `CompletionHandler` و `Future` به کار ببرید؛ و بدانید AIO کجا از Selector و Blocking IO بهتر است و کجا نیست.
+**هدف یادگیری:** مدل ورودی‌خروجی ناهم‌زمان در کانال‌های NIO را بفهمید، کانال فایل و سوکت ناهم‌زمان را با تکمیل‌کننده و آینده به کار ببرید، و بدانید کجا از انتخاب‌گر و مسدود بهتر است و کجا نیست.
 
-**پیش‌نیاز:** [فصل ۱۸ — Non-blocking و Selector](18-nonblocking-selector.md)، Buffer در [فصل ۱۴](14-bytebuffer-and-typed-buffers.md)، و بستن منابع در [فصل ۵](05-exceptions-try-with-resources-and-closing.md).
+**پیش‌نیاز:** [فصل ۱۸](18-nonblocking-selector.md)، میانگیر در [فصل ۱۴](14-bytebuffer-and-typed-buffers.md)، بستن منابع در [فصل ۵](05-exceptions-try-with-resources-and-closing.md).
 
-**خروجی پایان فصل:** یک خواندن Asynchronous از فایل با هر دو سبک `Future` و `CompletionHandler` می‌نویسید؛ تفاوت Thread Pool Group، Selector و Blocking را روی کاغذ مقایسه می‌کنید؛ و برای سناریوی «هزاران عملیات فایل هم‌زمان» در برابر «چند Socket پرترافیک» انتخاب درست می‌کنید.
-
-**قبلی:** [فصل ۱۸](18-nonblocking-selector.md) | **بعدی:** [فصل ۲۰ — WatchService و Attribute](20-watchservice-attributes-atomic-ops.md)
+**خروجی پایان فصل:** خواندن ناهم‌زمان فایل با هر دو سبک می‌نویسید، فرق استخر گروه و انتخاب‌گر و مسدود را روی کاغذ مقایسه می‌کنید، و برای هزاران عملیات فایل هم‌زمان در برابر چند سوکت پرترافیک انتخاب درست می‌کنید.
 
 ---
 
-## ۱۹.۱ مدل ذهنی AIO
+## ۱۹.۱ عملیات را شروع می‌کنید و وقتی تمام شد خبر می‌گیرید
 
-در Blocking IO، Thread فراخواننده تا اتمام خواندن/نوشتن منتظر می‌ماند. در Non-blocking + Selector، یک یا چند Thread رویداد Ready بودن Channel را Poll می‌کنند. در **AIO (Asynchronous I/O)**:
+در مسدود، نخ فراخواننده تا اتمام منتظر می‌ماند. در غیرمسدود و انتخاب‌گر، نخ رویداد آمادگی را می‌پرسد. در ناهم‌زمان عملیات را شروع می‌کنید، کنترل برمی‌گردد، وقتی کار تمام شد آینده کامل می‌شود یا تکمیل‌کننده صدا زده می‌شود. پشت صحنه JVM و سیستم‌عامل کار را در نخ‌های داخلی پیش می‌برند. شما نخ برنامه را برای انتظار ورودی‌خروجی قفل نمی‌کنید. جادوی مقیاس بی‌نهایت نیست. هزینهٔ فراخوان برگشتی، مدیریت میانگیر، و پیچیدگی عمر دارد. انتخاب بر اساس الگوی بار است نه مد.
 
-1. عملیات را شروع می‌کنید (`read` / `write` / `connect` / `accept`).
-2. بلافاصله کنترل به برنامه برمی‌گردد.
-3. وقتی کار تمام شد، یا `Future` کامل می‌شود، یا `CompletionHandler` صدا زده می‌شود.
+`AsynchronousFileChannel` برای فایل‌هایی است که می‌خواهید چند عملیات هم‌پوشان بدون بلوکه کردن یک نخ برای هر خواندن. باز فقط‌خواندنی روی `data.bin`، تخصیص میانگیر، `read` از موقعیت صفر به آینده، بعد `get` که تا نتیجه بلوکه می‌شود، `flip`. موقعیت با پارامتر صریح است مثل فایل موقعیتی، نه مکان‌نما مشترک ساده. چند خواندن و نوشتن هم‌زمان روی موقعیت‌های مختلف مجاز است و هماهنگی ناحیهٔ مشترک با شماست. کانال را با try-with-resources ببندید. تکه‌های مختلف آرشیو سفارش را هم‌زمان این‌طور می‌خوانید.
 
-پشت صحنه، JVM و سیستم‌عامل (مثلاً IOCP در Windows، یا مکانیزم‌های مشابه روی سایر پلتفرم‌ها) کار را در Threadهای داخلی پیش می‌برند. شما Threadهای Application را برای انتظار IO قفل نمی‌کنید.
+آینده برای کد خطی و آزمایش وقتی می‌توانید در نقطهٔ مشخص منتظر بمانید. تکمیل‌کننده برای خط لولهٔ رویدادمحور بدون نخ منتظر. `completed` میانگیر را برمی‌گرداند و کانال را می‌بندد. `failed` خطا را چاپ می‌کند و می‌بندد. اگر داخل تکمیل کار پردازنده سنگین یا ورودی‌خروجی مسدود سنگین بگذارید، نخ‌های داخلی گروه را اشباع می‌کنید و کل ناهم‌زمان کند می‌شود. کار سنگین را به مجری خودتان ببرید. اگر بلافاصله روی همان نخ حساس `get` کنید عملاً دوباره مسدود شده‌اید مگر عمداً بخواهید.
 
-> AIO «جادوی مقیاس بی‌نهایت» نیست؛ هزینهٔ Callback، مدیریت Buffer، و پیچیدگی Lifecycle دارد. انتخاب بر اساس الگوی بار است نه مد روز.
+## ۱۹.۲ سوکت ناهم‌زمان زنجیرهٔ فراخوان برگشتی را زود پیچیده می‌کند
 
----
+سرور ناهم‌زمان می‌بندد و `accept` می‌گیرد. در تکمیل اتصال بعدی را دوباره می‌پذیرد و خواندن را با تکمیل‌کننده شروع می‌کند. اگر منفی ببندید، وگرنه برگردانید و بنویسید. برای پروتکل واقعی ماشین حالت لازم است. بسیاری تیم‌ها برای سرور شبکهٔ پرترافیک به انتخاب‌گر یا چارچوب متمایل می‌شوند. سوکت ناهم‌زمان در جاوا هست ولی پیش‌فرض صنعتی همهٔ سناریوها نیست. پژواک آموزشی سفارش روی درگاه نهصدونه را نشان می‌دهد نه معماری تولید.
 
-## ۱۹.۲ AsynchronousFileChannel
+عملیات روی گروه کانال ناهم‌زمان اجرا می‌شوند که به سرویس مجری وصل است. استخر چهار نخی، گروه با همان استخر، سوکت باز روی گروه. گروه پیش‌فرض JVM وقتی گروه صریح نسازید. اندازهٔ استخر را با تعداد عملیات هم‌زمان و کار داخل فراخوان برگشتی تنظیم کنید. خیلی کوچک صف طولانی، خیلی بزرگ تعویض زمینه. هنگام خاموشی کانال‌ها را ببندید بعد گروه و مجری را با ترتیب درست تا کار در حال اجرا آویزان نماند.
 
-`AsynchronousFileChannel` برای فایل‌هایی است که می‌خواهید چند عملیات هم‌پوشان انجام دهید بدون اینکه هر خواندن یک Thread را بلوکه کند.
+روزمره و ساده یعنی جریان و فایل و کانال مسدود. هزاران اتصال شبکه با کنترل دقیق یعنی انتخاب‌گر یا چارچوب. عملیات فایل ناهم‌زمان زیاد یعنی کانال فایل ناهم‌زمان را جدی بگیرید. کپی سادهٔ یک فایل یعنی `Files.copy` یا انتقال ساده‌تر و اغلب کافی است. بار کم و کد خطی یعنی مسدود خواناتر است. فراموش بستن بعد از آخرین فراخوان برگشتی، میانگیر مشترک بین چند عملیات هم‌زمان بدون همگام‌سازی، فرض ترتیب تکمیل همان ترتیب شروع، کار مسدود داخل تکمیل‌کننده، و نادیده گرفتن تفاوت پلتفرم دام‌اند.
 
-```java
-Path path = Path.of("data.bin");
-try (AsynchronousFileChannel ch = AsynchronousFileChannel.open(
-        path, StandardOpenOption.READ)) {
-    ByteBuffer buf = ByteBuffer.allocate(8192);
-    Future<Integer> fut = ch.read(buf, 0L);
-    int n = fut.get(); // بلوکه می‌شود تا نتیجه بیاید
-    buf.flip();
-    System.out.println("bytes=" + n);
-}
-```
+## ۱۹.۳ جمع‌بندی
 
-نکته‌ها:
+همیشه میانگیر، بستن منبع، و اندازهٔ گروه را صریح طراحی کنید. ناهم‌زمان برای فایل چندعملیاتی نقطهٔ قوت نسبی دارد. برای شبکهٔ پیچیده اغلب انتخاب‌گر یا چارچوب بالغ‌تر است.
 
-- موقعیت خواندن/نوشتن با **position** صریح است (مثل `RandomAccessFile` / `FileChannel` موقعیتی)، نه یک Cursor مشترک ساده.
-- چند `read`/`write` هم‌زمان روی Positionهای مختلف مجاز است؛ هماهنگی روی یک ناحیهٔ مشترک با شماست.
-- Channel را با `try-with-resources` ببندید تا Handle آزاد شود.
-
----
-
-## ۱۹.۳ CompletionHandler در برابر Future
-
-دو سبک تکمیل:
-
-| سبک | رفتار | مناسب برای |
-|------|--------|------------|
-| `Future<V>` | شروع عملیات → بعداً `get()` یا Poll | کد خطی، آزمایش، وقتی می‌توانید در نقطهٔ مشخص منتظر بمانید |
-| `CompletionHandler<V,A>` | Callback روی `completed` / `failed` | Pipeline رویدادمحور، زنجیرهٔ عملیات بدون Thread منتظر |
-
-```java
-Path path = Path.of("data.bin");
-AsynchronousFileChannel ch = AsynchronousFileChannel.open(path, StandardOpenOption.READ);
-ByteBuffer buf = ByteBuffer.allocate(4096);
-
-ch.read(buf, 0L, buf, new CompletionHandler<Integer, ByteBuffer>() {
-    @Override
-    public void completed(Integer result, ByteBuffer attachment) {
-        attachment.flip();
-        System.out.println("read=" + result);
-        try { ch.close(); } catch (IOException e) { /* log */ }
-    }
-
-    @Override
-    public void failed(Throwable exc, ByteBuffer attachment) {
-        exc.printStackTrace();
-        try { ch.close(); } catch (IOException e) { /* log */ }
-    }
-});
-```
-
-دام مهم: اگر داخل `completed` کار CPUسنگین یا Blocking IO سنگین بگذارید، Threadهای داخلی Group را اشباع می‌کنید و کل AIO کند می‌شود. کار سنگین را به Executor خودتان Offload کنید.
-
----
-
-## ۱۹.۴ AsynchronousSocketChannel و Server
-
-برای شبکه:
-
-- `AsynchronousServerSocketChannel` — `accept`
-- `AsynchronousSocketChannel` — `connect`، `read`، `write`
-
-```java
-AsynchronousServerSocketChannel server =
-        AsynchronousServerSocketChannel.open().bind(new InetSocketAddress(9090));
-
-server.accept(null, new CompletionHandler<AsynchronousSocketChannel, Void>() {
-    @Override
-    public void completed(AsynchronousSocketChannel client, Void att) {
-        server.accept(null, this); // قبول اتصال بعدی
-        ByteBuffer buf = ByteBuffer.allocate(1024);
-        client.read(buf, buf, new CompletionHandler<Integer, ByteBuffer>() {
-            @Override
-            public void completed(Integer n, ByteBuffer b) {
-                if (n < 0) {
-                    try { client.close(); } catch (IOException ignored) {}
-                    return;
-                }
-                b.flip();
-                client.write(b, b, this); // echo ساده؛ در عمل Handler جدا بنویسید
-            }
-            @Override
-            public void failed(Throwable exc, ByteBuffer b) {
-                try { client.close(); } catch (IOException ignored) {}
-            }
-        });
-    }
-    @Override
-    public void failed(Throwable exc, Void att) {
-        exc.printStackTrace();
-    }
-});
-```
-
-زنجیرهٔ Callback برای پروتکل واقعی سریع پیچیده می‌شود (State Machine). بسیاری تیم‌ها برای سرور شبکهٔ پرترافیک به Selector یا Framework (Netty و مشابه) متمایل می‌شوند؛ AIO Socket در جاوا وجود دارد ولی «پیش‌فرض صنعتی» برای همهٔ سناریوها نیست.
-
----
-
-## ۱۹.۵ Thread Pool و AsynchronousChannelGroup
-
-عملیات Asynchronous روی یک **AsynchronousChannelGroup** (گروه Channel ناهم‌زمان) اجرا می‌شوند که به یک `ExecutorService` وصل است.
-
-```java
-ExecutorService pool = Executors.newFixedThreadPool(4);
-AsynchronousChannelGroup group =
-        AsynchronousChannelGroup.withThreadPool(pool);
-
-AsynchronousSocketChannel socket =
-        AsynchronousSocketChannel.open(group);
-```
-
-- Group پیش‌فرض JVM برای وقتی است که Group صریح نسازید.
-- اندازهٔ Pool را با تعداد عملیات هم‌زمان و کار داخل Callback تنظیم کنید؛ خیلی کوچک → صف طولانی؛ خیلی بزرگ → Context Switch.
-- هنگام Shutdown: Channelها را ببندید، سپس Group / Executor را با ترتیب درست خاموش کنید تا کار در حال اجرا Hang نکند.
-
----
-
-## ۱۹.۶ مقایسه: Blocking، Selector، AIO
-
-| معیار | Blocking Stream/Channel | Selector + Non-blocking | AIO |
-|--------|-------------------------|-------------------------|-----|
-| مدل | یک Thread به‌ازای انتظار | یک Loop روی Ready Events | شروع و Callback/Future |
-| پیچیدگی کد | کم | متوسط تا بالا | بالا (Callback hell) |
-| فایل چندعملیاتی | Thread زیاد یا صف | Selector روی فایل معمولی مثل Socket نیست | نقطهٔ قوت نسبی |
-| سرور هزاران Socket | ضعیف (مگر Thread Pool محدود) | کلاسیک و بالغ | ممکن؛ اغلب Framework ارجح |
-| کنترل دقیق | ساده | خوب با SelectionKey | وابسته به Handler و Group |
-
-**چه وقت AIO کمک می‌کند:**
-
-- تعداد زیاد عملیات فایل هم‌زمان (خواندن تکه‌های مختلف، Pipeline پردازش) بدون اشغال یک Thread به‌ازای هر عملیات.
-- وقتی می‌خواهید API Future/Callback یکدست با بقیهٔ کد Asynchronous داشته باشید.
-
-**چه وقت معمولاً نه:**
-
-- کپی سادهٔ یک فایل → `Files.copy` یا `FileChannel.transferTo` ساده‌تر و اغلب کافی است.
-- سرور شبکهٔ پیچیده → Selector یا Framework اختصاصی معمولاً اکوسیستم و الگوی بالغ‌تری دارد.
-- بار کم و کد خطی → Blocking + `try-with-resources` خواناتر است.
-
----
-
-## ۱۹.۷ دام‌ها و اشتباهات رایج
-
-- فراموش کردن بستن Channel بعد از آخرین Callback → leak Handle.
-- استفاده از یک `ByteBuffer` مشترک بین چند عملیات هم‌زمان بدون همگام‌سازی.
-- فراخوانی `Future.get()` بلافاصله بعد از شروع روی همان Thread حساس → عملاً دوباره Blocking می‌شوید؛ فایدهٔ AIO از بین می‌رود مگر عمداً بخواهید.
-- فرض اینکه ترتیب تکمیل Callbackها همان ترتیب شروع است — لزوماً نیست.
-- کار Blocking داخل Handler روی Threadهای Group.
-- نادیده گرفتن تفاوت رفتار پلتفرم (جزئیات پیاده‌سازی AIO بین OSها فرق دارد).
-
----
-
-## ۱۹.۸ جمع‌بندی انتخاب
-
-1. روزمره و ساده → Stream / `Files` / Blocking Channel.
-2. هزاران اتصال شبکه با کنترل دقیق → Selector (فصل ۱۸) یا Framework.
-3. عملیات فایل ناهم‌زمان زیاد → `AsynchronousFileChannel` را جدی در نظر بگیرید.
-4. همیشه Buffer، بستن منبع، و اندازهٔ Group را صریح طراحی کنید.
+فصل بعد رویداد فایل‌سیستم را می‌بیند. پوشهٔ ورودی سفارش بدون پرسش مداوم دستی.
 
 ---
 

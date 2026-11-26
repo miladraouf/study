@@ -26,164 +26,31 @@
  }
 </style>
 
-
 # ۱۰. Subscription، Cold/Hot و Cancellation
 
-**هدف یادگیری:** تفاوت Publisher **Cold** (سرد) و **Hot** (داغ) را در timeline و منابع بفهمید؛ `ConnectableFlux` با `publish`، `refCount` و `autoConnect` را برای اشتراک‌گذاری upstream به‌کار ببرید؛ و با `Disposable`، `dispose` / `cancel` بدانید چه بر سر upstream و inner sequenceها می‌آید.
+**هدف یادگیری:** فرق ناشر سرد و داغ را در خط زمان و منابع بفهمید، فلاکس قابل‌اتصال را برای اشتراک‌گذاری بالادست به‌کار ببرید، و با دور انداختن بدانید چه بر سر بالادست و داخلی‌ها می‌آید.
 
-**پیش‌نیاز:** [فصل ۹](09-transforming-operators.md) — Operatorها؛ [فصل ۵](05-reactive-streams-specification.md) — `Subscription` و `request(n)`.
+**پیش‌نیاز:** [فصل ۹](09-transforming-operators.md)؛ [فصل ۵](05-reactive-streams-specification.md).
 
-**خروجی پایان فصل:** برای یک منبع داده تشخیص می‌دهید Cold است یا Hot؛ Connectable را درست connect می‌کنید؛ و هنگام cancel انتظار dispose شدن side effect و توقف تولید را دارید.
-
----
-
-## ۱۰.۱ Cold — یک sequence تازه به ازای هر Subscriber
-
-**Cold Publisher** برای هر `subscribe` منبع را **از نو** اجرا می‌کند؛ timeline مشترک ندارید.
-
-```java
-Flux<Integer> cold = Flux.defer(() -> {
-    System.out.println("source started");
-    return Flux.range(1, 3);
-});
-
-cold.subscribe(i -> System.out.println("A: " + i));
-cold.subscribe(i -> System.out.println("B: " + i));
-// "source started" دو بار — هر subscriber جدا
-```
-
-| Cold | Hot |
-|------|-----|
-| `Flux.just`، `fromIterable`، `defer`، بیشتر `Mono` | socket زنده، کلیک UI، ticker |
-| هر subscriber کل داده را (دوباره) می‌گیرد | subscriber دیررس فقط **از این به بعد** |
-| side effect ممکن است تکرار شود | یک timeline مشترک |
-
-> **مدل ذهنی:** Cold مثل **پخش فیلم روی demand**؛ Hot مثل **پخش زندهٔ رادیو**.
+**خروجی پایان فصل:** برای منبع تشخیص می‌دهید سرد است یا داغ، قابل‌اتصال را درست وصل می‌کنید، و هنگام لغو انتظار توقف تولید را دارید.
 
 ---
 
-## ۱۰.۲ Hot — timeline مشترک
+## ۱۰.۱ سرد هر مشترک را از نو اجرا می‌کند و داغ خط زمان مشترک دارد
 
-```java
-Flux<Long> hot = Flux.interval(Duration.ofMillis(100)).take(5);
-// subscriber اول: 0,1,2,3,4
-// subscriber دوم (نیمهٔ راه): شاید فقط 3,4
-```
+ناشر سرد برای هر اشتراک منبع را از نو اجرا می‌کند. defer چاپ شروع منبع و بازهٔ یک تا سه، دو اشتراک یعنی دو بار شروع. just و fromIterable و defer و بیشتر مونوها سردند. سوکت زنده و کلیک و تیکر داغ‌اند. مشترک دیررس فقط از این به بعد را می‌بیند. سرد مثل پخش فیلم روی تقاضا. داغ مثل رادیو زنده. دو داشبورد که هر کدام موجودی چای را جدا بپرسند منبع سردند و کار تکراری می‌سازند.
 
-بدون connect/multicast، interval از لحظهٔ subscribe شروع می‌شود — برای «broadcast واقعی» باید upstream را **یک بار** subscribe و به چند downstream پخش کنید.
+فاصله‌ای بدون چندپخشی از لحظهٔ اشتراک شروع می‌شود. برای پخش واقعی باید بالادست را یک‌بار مشترک شوید و به چند پایین‌دست بدهید. publish تا connect هیچ بالادستی اجرا نمی‌شود. دو مشترک بعد connect یک بالادست برای همه. دور انداختن اتصال قطع مشترک است. refCount بعد از n مشترک وصل می‌شود و آخرین دور انداختن قطع می‌کند. autoConnect شبیه است ولی اتصال دوباره سخت‌تر. refCount یک با مشترک موقت وصل و قطع پشت‌سرهم و فشار به منبع. برای تیکر پایدار autoConnect یک یا سینک فصل ۱۶. share همان publish با refCount است بدون بازپخش.
 
----
+## ۱۰.۲ لغو تولید را متوقف می‌کند و منبع را آزاد می‌خواهد
 
-## ۱۰.۳ `ConnectableFlux`: `publish`، `refCount`، `autoConnect`
+دور انداختن معادل لغو اشتراک در رآکتور است و داخلش cancel مشخصات را صدا می‌زند. روی آخرین اشتراک معمولاً کل زنجیره به بالادست پخش می‌شود. پایین‌دست دیگر درخواست نمی‌زند. flatMap داخلی‌ها را لغو می‌کند. concatMap داخلی فعلی را قطع می‌کند. منبع سرد اگر درست پیاده شده اتصال HTTP را آزاد می‌کند. قابل‌اتصال داغ تا وقتی اتصال زنده است ممکن است ادامه دهد. جریان بدنهٔ کلاینت وب را اگر دور نیندازید نشت اتصال دارید. اشتراک بدون نگه داشتن قابل‌دور‌انداختن در کار طولانی یعنی لغو ناممکن. using منبع را باز می‌کند، از آن می‌خواند، و در لغو یا تکمیل می‌بندد. الگوی مناسب سرد با منبع.
 
-```java
-ConnectableFlux<Long> connectable =
-    Flux.interval(Duration.ofSeconds(1))
-        .publish();
+چند مصرف‌کننده و یک‌بار خواندن پایگاه یعنی cache یا share یا publish با refCount. بازپخش برای تازه‌واردها replay یا cache با مدت. پل از فراخوان برگشتی سینک فصل ۱۶. اگر هر مشترک باید همهٔ داده را ببیند سرد یا بازپخش. اگر اثر جانبی مثل شارژ یک‌بار باید باشد داغ با یک مشترک یا بدون اثر از تکرار. در خاموشی سرویس دور بیندازید. قابل‌اتصال بدون connect یا refCount گیر نکند.
 
-connectable.subscribe(i -> System.out.println("sub1: " + i));
-connectable.subscribe(i -> System.out.println("sub2: " + i));
+## ۱۰.۳ جمع‌بندی
 
-Disposable connection = connectable.connect(); // یک upstream برای همه
-// ...
-connection.dispose(); // قطع مشترک
-```
-
-| API | رفتار |
-|-----|--------|
-| `publish()` | تا `connect()` هیچ upstream اجرا نمی‌شود |
-| `refCount(n)` | بعد از n subscriber، connect؛ آخرین dispose → disconnect |
-| `autoConnect(n)` | مثل refCount ولی reconnect خودکار سخت‌تر |
-
-```java
-Flux<Long> shared = Flux.interval(Duration.ofSeconds(1))
-    .publish()
-    .refCount(2); // وقتی دو subscriber باشد connect
-```
-
-> **دام:** `refCount(1)` + subscriber موقت → connect/disconnect پشت‌سرهم و فشار به منبع؛ برای ticker پایدار `autoConnect(1)` یا Sink (فصل ۱۶).
-
----
-
-## ۱۰.۴ `Disposable` و `cancel`
-
-```java
-Disposable d = Flux.interval(Duration.ofMillis(50))
-    .subscribe(
-        System.out::println,
-        err -> {},
-        () -> System.out.println("complete")
-    );
-
-d.dispose(); // درخواست cancel
-```
-
-- **`Disposable.dispose()`** معادل unsubscribe در Reactor.
-- **`Subscription.cancel()`** در سطح Reactive Streams (Reactor داخل dispose صدا می‌زند).
-
-برای `Mono` / `Flux` زنجیره‌ای، dispose روی **آخرین** subscribe handle معمولاً کل زنجیره را به upstream propagate می‌کند.
-
----
-
-## ۱۰.۵ وقتی cancel می‌زنید upstream چه می‌شود؟
-
-1. **سیگنال:** downstream دیگر `request` نمی‌زند؛ upstream باید تولید را متوقف کند.
-2. **Operatorهای async:** `flatMap` innerها را cancel می‌کند؛ `concatMap` inner فعلی را قطع می‌کند.
-3. **منبع Cold:** thread یا HTTP connection آزاد می‌شود اگر Operator درست پیاده شده باشد.
-4. **Hot connectable:** تا وقتی connection زنده است upstream ممکن است ادامه دهد — dispose connection لازم است.
-
-```java
-Flux<String> work = webClient.get()
-    .uri("/stream")
-    .retrieve()
-    .bodyToFlux(String.class);
-
-Disposable sub = work.subscribe();
-sub.dispose(); // باید connection بسته شود — در غیر این صورت leak
-```
-
-> **اشتباه رایج:** subscribe بدون نگه‌داشتن `Disposable` در job طولانی — cancel imposible (فصل ۱۲).
-
----
-
-## ۱۰.۶ `using` و پاک‌سازی منبع
-
-```java
-Flux.using(
-    () -> openResource(),
-    res -> Flux.fromIterable(read(res)),
-    res -> res.close()
-).subscribe(...);
-```
-
-با cancel یا complete، `close` فراخوانی می‌شود — الگوی مناسب Cold با resource.
-
----
-
-## ۱۰.۷ Cold به Hot تبدیل کنید؟
-
-| نیاز | راه |
-|------|-----|
-| چند consumer، یک بار خواندن DB | `cache()` / `share()` / `publish().refCount()` |
-| replay برای تازه‌واردها | `replay(n)` یا `cache(Duration)` |
-| bridge از callback | `Sinks` (فصل ۱۶) |
-
-`share()` = `publish().refCount()` — Hot سبک بدون replay.
-
----
-
-## ۱۰.۸ چک‌لیست Subscription
-
-- [ ] آیا هر subscriber باید **همه** داده را ببیند؟ → Cold یا replay
-- [ ] آیا side effect (insert، charge) **یک بار** باید باشد؟ → Hot + یک subscriber یا idempotent
-- [ ] `Disposable` را در shutdown سرویس dispose می‌کنید؟
-- [ ] Connectable بدون `connect` / `refCount` گیر نکرده؟
-
----
-
-## ۱۰.۹ جمع‌بندی
-
-Subscription قرارداد **زنده بودن** pipeline است؛ Cold/Hot تعیین می‌کند timeline و هزینهٔ duplicate work چیست؛ Cancellation بخشی از طراحی است نه «اختیاری».
+اشتراک قرارداد زنده بودن خط لوله است. سرد و داغ هزینهٔ کار تکراری را تعیین می‌کنند. لغو بخشی از طراحی است نه اختیاری. فصل بعد خطا را سیگنال درجه یک می‌کند و تلاش دوباره را اشتراک مجدد می‌داند.
 
 ---
 

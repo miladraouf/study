@@ -28,127 +28,37 @@
 
 # ۶. زنجیرهٔ Cause، Suppressed و «... N more»
 
-**هدف یادگیری:** وقتی چند بلوک Exception پشت‌سرهم می‌بینید، Root Cause را از Wrapper تشخیص دهید و معنی `Suppressed` و `... N more` را بدانید.
+**هدف یادگیری:** وقتی چند بلوک استثنا پشت سر هم می‌بینید، علت ریشه را از پوشش تشخیص دهید و معنی `Suppressed` و `... N more` را بدانید.
 
 **پیش‌نیاز:** [فصل ۵](05-stack-trace-anatomy-top-to-bottom.md)
 
-**خروجی پایان فصل:** در یک Trace با سه سطح `Caused by`، می‌گویید کدام را اول باید فهمید و کدام فقط ترجمهٔ لایه است.
+**خروجی پایان فصل:** در Trace ثبت سفارش با سه سطح `Caused by` می‌گویید کدام را اول بفهمید و کدام فقط ترجمهٔ لایه است.
 
 ---
 
-## ۱. Wrapper در برابر Root Cause
+## ۶.۱ بیرونی نام دامنه است و آخرین Cause اغلب دقیق‌ترین پیام است
 
-الگوی رایج در اپلیکیشن‌های واقعی:
+الگوی رایج این است. بالا `org.springframework.dao.DataIntegrityViolationException: could not execute statement` از گویش JPA هایبرنت. بعد `Caused by: org.hibernate.exception.ConstraintViolationException`. آخر `Caused by: java.sql.SQLIntegrityConstraintViolationException: Duplicate entry '42' for key 'uk_order_code'` از درایور. لایهٔ بیرونی ترجمهٔ چارچوب برای اپلیکیشن است. چه نوع خطای دامنه‌ای. لایهٔ میانی پل ORM است. آخرین `Caused by` علت ریشه است و اغلب دقیق‌ترین پیام را دارد. این‌جا ورود تکراری برای کلید کد سفارش. قانون عملی تقریباً همیشه این است. اول آخرین `Caused by` را بخوانید و بعد برای زمینه به بالا برگردید. مشتری ۴۲ دو بار با همان کد سفارش آمده. پیام اسپرینگ فقط می‌گوید دستور اجرا نشد. حقیقت در خط MySQL است.
 
-```text
-org.springframework.dao.DataIntegrityViolationException: could not execute statement
-	at org.springframework.orm.jpa.vendor.HibernateJpaDialect...
-	...
-Caused by: org.hibernate.exception.ConstraintViolationException: could not execute statement
-	at org.hibernate.exception.internal...
-	...
-Caused by: java.sql.SQLIntegrityConstraintViolationException: Duplicate entry '42' for key 'uk_order_code'
-	at com.mysql.cj.jdbc.exceptions...
-	...
-```
+استثنا وقتی است که آخرین Cause یک NPE عمومی داخل کتابخانه باشد و پیام لایهٔ بالا اطلاعات دامنه داشته باشد. هر دو را بخوانید، ولی محل اشکال را با فریم اپلیکیشن پیدا کنید. Cause این‌طور ساخته می‌شود. `catch (SQLException e)` و `throw new OrderPersistenceException("cannot save order " + order.getId(), e)`. آرگومان دوم همان Cause است. اگر فراموش شود و فقط پیام ساخته شود، در لاگ علت گم می‌شود و تکراری بودن یا مهلت دیده نمی‌شود. بدترین الگو همین است. پوشش بدون پیوند به شیء اصلی.
 
-خوانش درست:
+اسکن را این‌طور انجام دهید. کل بلوک را از اولین نام استثنا تا پیش از لاگ بعدی جدا کنید. همهٔ خط‌هایی که با `Caused by:` شروع می‌شوند را پیدا کنید. از آخرین Cause شروع کنید، نوع و پیام. فریم اپلیکیشن همان Cause، یا نزدیک‌ترین، را باز کنید. پیام لایه‌های بالاتر را فقط برای نام API و عملیات بخوانید. برای سفارش، عملیات «ذخیره» را از بالا می‌فهمید و قید `uk_order_code` را از پایین.
 
-| لایه | نقش |
-|------|-----|
-| بیرونی‌ترین (بالا) | ترجمهٔ Framework برای لایهٔ Application — «چه نوع خطای دامنه‌ای» |
-| میانی | پل ORM |
-| **آخرین `Caused by`** | **Root Cause** — اغلب دقیق‌ترین پیام (اینجا: Duplicate entry) |
+## ۶.۲ `... N more` حذف تکرار است و Suppressed خطای بغل است نه جایگزین
 
-قانون عملی تقریباً همیشه:
+`... 48 more` یعنی ۴۸ فریم بعدی عیناً با انتهای Trace سطح بالاتر مشترک است و برای کوتاهی تکرار نشده. این خطا نیست. فشرده‌سازی است. نقص اطلاعات نیست. فریم‌های مشترک را از بلوک بالاتر بخوانید. اگر `OrderRepo.save` خط ۵۵ را دیدید و بعد `... 48 more`، بقیهٔ مسیر تا کنترلر در بلوک `DataIntegrityViolationException` بالاست. لازم نیست خیال کنید درایور پشته را بریده.
 
-> اول **آخرین** `Caused by:` را بخوان؛ بعد برای Context به بالا برگرد.
+`Suppressed:` معمولاً از try-with-resources می‌آید یا از `addSuppressed` دستی. استثنای اصلی همان بالاست. Suppressed مشکل جانبی است، مثلاً بستن منبع. نادیده نگیرید، ولی اولی را اولویت بدهید مگر بستن وضعیت را فاسد کرده باشد. خواندن موجودی که `read failed` داده و بستن هم `close failed` داده، اول بفهمید خواندن چرا مرده. اگر بستن تراکنش را نیمه‌کاره رها کرده، آن وقت Suppressed خودش حادثه است.
 
-استثنا: وقتی آخرین Cause یک NPE عمومی داخل Library است و پیام لایهٔ بالا اطلاعات دامنه دارد — هر دو را بخوانید، اما محل باگ را با فریم Application بیابید.
+گاهی خود نوع بیرونی گمراه‌کننده است. `ExceptionInInitializerError` و زیرش `Caused by: IllegalStateException: missing env DB_URL` در `com.example.Config.<clinit>` خط ۱۲. علت ریشه داخل Cause است. `<clinit>` یعنی هنگام بار ایستای کلاس، پیش از این‌که اصلاً `POST /orders` به `place` برسد. مشابهش `InvocationTargetException` در بازتاب است. همیشه Cause درونی را باز کنید. متد بازتابی خودش شکست نخورده. متدی که بازتاب صدا زده شکست خورده.
 
-## ۲. چطور Cause ساخته می‌شود؟
+این نمونه را ببینید. `com.example.api.ApiException: payment failed` در `PaymentFacade.pay` خط ۲۰، و `Caused by: TimeoutException` در `BankClient.transfer` خط ۸۸. اول `BankClient.transfer` را باز کنید. مهلت واقعی آن‌جاست. بعد بپرسید چرا نما آن را به `ApiException` ترجمه کرده و آیا تلاش دوباره و مهلت درست تنظیم شده. فایل نما را برای حقیقت مهلت باز نکنید.
 
-```java
-try {
-    jdbc.insert(order);
-} catch (SQLException e) {
-    throw new OrderPersistenceException("cannot save order " + order.getId(), e);
-}
-```
+## ۶.۳ جمع‌بندی
 
-آرگومان دوم (`e`) همان Cause است. اگر فراموش شود:
+زنجیرهٔ Cause داستان کامل است. بیرونی ترجمه است و درونی حقیقت. `... N more` تکرار حذف‌شده است. `Suppressed` خطای جانبی است. ثبت سفارش با کد تکراری را از آخرین خط SQL بفهمید نه از نام استثنای اسپرینگ.
 
-```java
-throw new OrderPersistenceException("cannot save order"); // Cause گم شد!
-```
-
-در لاگ فقط پیام مبهم می‌ماند و Duplicate/Timeout دیده نمی‌شود.
-
-## ۳. چند سطح — الگوریتم اسکن
-
-```text
-① کل بلوک را از اولین نام Exception تا قبل از لاگ بعدی جدا کنید
-② همهٔ خطوطی که با Caused by: شروع می‌شوند را پیدا کنید
-③ از آخرین Cause شروع کنید: نوع + پیام
-④ فریم Application همان Cause (یا نزدیک‌ترین) را باز کنید
-⑤ پیام لایه‌های بالاتر را فقط برای نام API/عملیات بخوانید
-```
-
-## ۴. `... N more`
-
-```text
-Caused by: java.sql.SQLException: ...
-	at com.mysql.cj.jdbc...
-	at com.example.repo.OrderRepo.save(OrderRepo.java:55)
-	... 48 more
-```
-
-معنی: ۴۸ فریم بعدی **عیناً با انتهای Trace سطح بالاتر مشترک است** و برای کوتاهی تکرار نشده. این خطا نیست؛ فشرده‌سازی است.
-
-پس «نقص اطلاعات» نیست — فریم‌های مشترک را از بلوک بالاتر بخوانید.
-
-## ۵. Suppressed Exceptions
-
-```text
-java.io.IOException: read failed
-	at ...
-	Suppressed: java.io.IOException: close failed
-		at ...
-```
-
-معمولاً از try-with-resources یا اضافه کردن دستی `addSuppressed`. Exception اصلی همان بالاست؛ Suppressed مشکل جانبی (مثلاً بستن منبع) است — نادیده نگیرید، ولی اولی را اولویت بدهید مگر Close باعث فساد State شده باشد.
-
-## ۶. `ExceptionInInitializerError` و دوستان
-
-گاهی خودِ نوع بیرونی گمراه‌کننده است:
-
-```text
-java.lang.ExceptionInInitializerError
-Caused by: java.lang.IllegalStateException: missing env DB_URL
-	at com.example.Config.<clinit>(Config.java:12)
-```
-
-Root Cause داخل Cause است؛ `<clinit>` یعنی هنگام لود استاتیک کلاس.
-
-مشابه: `InvocationTargetException` در Reflection — همیشه Cause درونی را باز کنید.
-
-## ۷. نمونهٔ تمرین
-
-```text
-com.example.api.ApiException: payment failed
-	at com.example.api.PaymentFacade.pay(PaymentFacade.java:20)
-	...
-Caused by: java.util.concurrent.TimeoutException
-	at com.example.bank.BankClient.transfer(BankClient.java:88)
-	...
-```
-
-سؤال: اول کدام فایل؟  
-پاسخ: `BankClient.transfer:88` (Timeout واقعی). سپس بپرسید چرا Facade آن را به `ApiException` ترجمه کرده و آیا Retry/Timeout درست تنظیم شده.
-
-## ۸. جمع‌بندی
-
-زنجیرهٔ Cause داستان کامل است. بیرونی = ترجمه؛ درونی = حقیقت. `... N more` تکرار حذف‌شده است؛ `Suppressed` خطاهای جانبی.
+فصل بعد همین خواندن را وقتی ترمینال پر از تکرار و لاگ INFO است به یک ترتیب ثابت تبدیل می‌کند.
 
 ---
 

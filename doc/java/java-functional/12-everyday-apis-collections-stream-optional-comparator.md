@@ -28,115 +28,33 @@
 
 # ۱۲. اتصال به APIهای روزمره: Collection، Stream، Optional، Comparator
 
-**هدف یادگیری:** ببینید تایپ‌های `java.util.function` دقیقاً کجای JDK روزمره می‌نشینند و الگوهای درست استفاده را تمرین کنید.
+**هدف یادگیری:** ببینید نوع‌های `java.util.function` دقیقاً کجای JDK روزمره می‌نشینند و الگوی درست استفاده را تمرین کنید.
 
-**پیش‌نیاز:** فصل‌های ۵–۹.
+**پیش‌نیاز:** فصل‌های ۵ تا ۹.
 
-**خروجی پایان فصل:** می‌توانید `removeIf`, `compute*`, `Optional.map`, `Comparator.comparing` و یک Pipeline Stream ساده را با تایپ درست بخوانید و بنویسید.
+**خروجی پایان فصل:** `removeIf` و `compute` و `Optional.map` و `Comparator.comparing` و یک خط لولهٔ ساده را با نوع درست می‌خوانید و برای فهرست سفارش باز می‌نویسید.
 
 ---
 
-## ۱. Collection و Map
+## ۱۲.۱ فهرست و نقشه همان چهار خانواده را می‌گیرند نه رابط تازه را
 
-| متد | تایپ تابعی |
-|-----|------------|
-| `Iterable.forEach` | `Consumer<? super T>` |
-| `Collection.removeIf` | `Predicate<? super E>` |
-| `List.replaceAll` | `UnaryOperator<E>` |
-| `Map.forEach` | `BiConsumer<? super K, ? super V>` |
-| `Map.compute` | `BiFunction<? super K, ? super V, ? extends V>` |
-| `Map.computeIfAbsent` | `Function<? super K, ? extends V>` |
-| `Map.merge` | `BiFunction<? super V, ? super V, ? extends V>` |
+`Iterable.forEach` یک `Consumer` می‌گیرد. `Collection.removeIf` یک `Predicate`. `List.replaceAll` یک `UnaryOperator`. `Map.forEach` یک `BiConsumer`. `Map.compute` یک `BiFunction` از کلید و مقدار فعلی به مقدار تازه. `computeIfAbsent` یک `Function` از کلید به مقدار. `merge` یک `BiFunction` از دو مقدار به مقدار ادغام‌شده. در عمل `computeIfAbsent(userId, id -> new ArrayList<>()).add(order)` اگر فهرست آن کاربر نبود می‌سازد و سفارش را اضافه می‌کند. `merge(sku, qty, Integer::sum)` موجودی را جمع می‌کند. `removeIf(Order::isCancelled)` لغوشده‌ها را برمی‌دارد. `replaceAll(String::strip)` فاصلهٔ کنار رشته را در جا عوض می‌کند. سفارش مشتری ۴۲ اگر لغو شده از فهرست بازها می‌رود بدون این‌که خودتان حلقه و حذف هم‌زمان بنویسید. حذف داخل حلقهٔ معمولی همان `ConcurrentModificationException` فصل‌های قبلی را بیدار می‌کند.
 
-```java
-map.computeIfAbsent(userId, id -> new ArrayList<>()).add(order);
-map.merge(sku, qty, Integer::sum);
-list.removeIf(Order::isCancelled);
-list.replaceAll(String::strip);
-```
+`Optional.map` یک Function است. `flatMap` تابعی است که خود Optional برمی‌گرداند تا تودرتو صاف شود. `filter` یک Predicate است. `ifPresent` یک Consumer. `ifPresentOrElse` یک Consumer به‌علاوهٔ یک Runnable برای حالت خالی. `orElseGet` یک Supplier. `orElseThrow` هم Supplier استثناست. زنجیرهٔ پیدا کردن کاربر، `map` به نمایه، `map` به ایمیل، `filter` که `@` داشته باشد، و `orElseGet` که اگر هیچ نبود `nobody@example.com` بسازد، فقط در نبودن مقدار پیش‌فرض را می‌سازد. دام این است که `optional.map(f).orElse(null)` را با زنجیرهٔ null قدیمی قاطی کنید. اگر به null معنادار نیاز دارید صریح باشید. ایمیل خالی سفارش با null برگشتی از `map` یکی نیست.
 
-## ۲. Optional
+## ۱۲.۲ جریان تبدیل می‌کند و مقایسه‌گر ترتیب بیرونی است
 
-| متد | تایپ |
-|-----|------|
-| `map` | `Function<? super T, ? extends U>` |
-| `flatMap` | `Function<? super T, ? extends Optional<? extends U>>` |
-| `filter` | `Predicate<? super T>` |
-| `ifPresent` | `Consumer<? super T>` |
-| `ifPresentOrElse` | `Consumer` + `Runnable` |
-| `orElseGet` | `Supplier<? extends T>` |
-| `orElseThrow` | `Supplier<? extends X>` |
+این فصل جریان را کامل یاد نمی‌دهد. فقط اتصال به رابط تابعی است. `users.stream().filter(User::isActive)` یک Predicate است. `map(User::email)` و `map(String::toLowerCase)` نگاشت‌اند، دومی می‌تواند عملگر یکانی هم خوانده شود. بعد `distinct` و `sorted(Comparator.naturalOrder())` و `toList`. `forEach(audit::seen)` مصرف‌کننده است و برای اثر جانبی. برای ساخت مجموعه از جمع‌کننده استفاده کنید نه از افزودن داخل `forEach`. `reduce` و `collect` و `anyMatch` هم روی Predicate و BinaryOperator و مانند آن سوارند. ایمیل کاربران فعال فروشگاه از همین لوله درمی‌آید. ذخیرهٔ ممیزی اگر داخل `map` باشد قرارداد ذهنی تبدیل را می‌شکند.
 
-```java
-String email = findUser(id)
-        .map(User::profile)
-        .map(Profile::email)
-        .filter(e -> e.contains("@"))
-        .orElseGet(() -> "nobody@example.com");
-```
+`Comparator<T>` یک متد تک‌انتزاعی `compare` دارد و متدهای پیش‌فرض غنی. `comparing(User::lastName)` یک Function از کاربر به کلید مرتب‌سازی می‌گیرد. `thenComparingInt(User::age)` سن را با تخصص int اضافه می‌کند. `reversed` جهت را برمی‌گرداند. `comparing(User::nickname, Comparator.nullsLast(String::compareToIgnoreCase))` تهی را آخر می‌گذارد. پل مستقیم به گیرنده است. `Comparable` یعنی من خودم ترتیب طبیعی‌ام را بلدم، `compareTo`. `Comparator` ترتیب بیرونی یا جایگزین است. برای لامبدا معمولاً مقایسه‌گر می‌سازید نه این‌که `Comparable` را با لامبدا پیاده کنید. سفارش‌ها را «جدیدتر اول» با مقایسه‌گر نام‌دار مرتب کنید، نه با عوض کردن `compareTo` موجودیت.
 
-دام: `optional.map(f).orElse(null)` را با زنجیرهٔ null قدیمی قاطی نکنید؛ اگر به null معنادار نیاز دارید صریح باشید.
+در سرویس، `orderRepo.findByAccount(id).stream().filter(OrderRules.OPEN).sorted(OrderRules.BY_CREATED_DESC).map(OrderMapper::toView).toList()` منطق دامنه را در ثابت‌های نام‌دار Predicate و Comparator نگه می‌دارد تا کنترلر لاغر بماند. فهرست باز مشتری ۴۲ از مخزن می‌آید، قاعدهٔ باز بودن فیلتر می‌کند، تاریخ نزولی مرتب می‌کند، و نما می‌سازد.
 
-## ۳. Stream (حد مصرف‌کننده)
+## ۱۲.۳ جمع‌بندی
 
-این فصل Stream را کامل آموزش نمی‌دهد؛ فقط اتصال به FI:
+تقریباً هر API مدرن JDK یک گوشه به `java.util.function` بند است. Optional برای نبود مقدار است. جریان برای مجموعه. مقایسه‌گر برای ترتیب. همه با همان واژگان. اثر جانبی را در `forEach` و `ifPresent` متمرکز کنید. تبدیل را در `map`.
 
-```java
-List<String> emails = users.stream()
-        .filter(User::isActive)          // Predicate
-        .map(User::email)                // Function
-        .map(String::toLowerCase)        // Function / UnaryOperator
-        .distinct()
-        .sorted(Comparator.naturalOrder())
-        .toList();
-
-users.stream().forEach(audit::seen);     // Consumer — ترجیحاً برای اثر جانبی؛ برای ساخت Collection از Collector
-```
-
-`reduce`, `collect`, `anyMatch` همگی روی Predicate / BinaryOperator / … سوارند.
-
-## ۴. Comparator به‌عنوان Functional Interface
-
-`Comparator<T>` یک SAM است (`compare`) با Default Methodهای غنی:
-
-```java
-Comparator<User> byLast = Comparator.comparing(User::lastName);
-Comparator<User> byLastThenAge =
-        byLast.thenComparingInt(User::age);
-Comparator<User> byLastDesc =
-        byLast.reversed();
-Comparator<User> nullsLast =
-        Comparator.comparing(User::nickname, Comparator.nullsLast(String::compareToIgnoreCase));
-```
-
-`comparing` یک `Function<? super T, ? extends U>` می‌گیرد — پل مستقیم به Method Referenceهای Getter.
-
-## ۵. `Comparator` در برابر `Comparable`
-
-- `Comparable` = «من خودم ترتیب طبیعیم را بلدم» (`compareTo`)؛
-- `Comparator` = «ترتیب بیرونی / جایگزین».
-
-برای Lambda معمولاً `Comparator` را می‌سازید نه اینکه `Comparable` را با Lambda پیاده کنید.
-
-## ۶. الگوی خوانا در سرویس
-
-```java
-public List<OrderView> listOpen(AccountId id) {
-    return orderRepo.findByAccount(id).stream()
-            .filter(OrderRules.OPEN)
-            .sorted(OrderRules.BY_CREATED_DESC)
-            .map(OrderMapper::toView)
-            .toList();
-}
-```
-
-منطق دامنه را در ثابت‌های `Predicate` / `Comparator` نام‌دار نگه دارید تا کنترلر لاغر بماند.
-
-## ۷. جمع‌بندی
-
-- تقریباً هر API مدرن JDK یک گوشه به `java.util.function` بند است.
-- Optional برای نبود مقدار؛ Stream برای مجموعه؛ Comparator برای ترتیب — همه با همان واژگان.
-- اثر جانبی را در `forEach`/`ifPresent` متمرکز کنید؛ تبدیل را در `map`.
+فصل بعد دام‌هایی را جمع می‌کند که این لوله‌ها را ناخوانا یا کند یا غیرقابل‌اشکال‌زدایی می‌کنند. لامبدای تو در تو، اثر جانبی پنهان، و نقطه‌ای که دیباگر روی آن نمی‌ایستد.
 
 ---
 

@@ -28,172 +28,37 @@
 
 # ۹. Buffering، Filter Stream و چاپ متنی
 
-**هدف یادگیری:** بفهمید چرا Buffering مهم است، الگوی Decorator (تزیین‌گر) در Filter Streamها چگونه کار می‌کند، و تفاوت `PrintStream` با `PrintWriter` را در عمل بدانید.
+**هدف یادگیری:** بفهمید چرا میانگیر کردن مهم است، الگوی تزئین در جریان‌های صافی چگونه کار می‌کند، و فرق `PrintStream` با `PrintWriter` را در عمل بدانید.
 
-**پیش‌نیاز:** [فصل ۸ — File کلاسیک](08-classic-file-api-and-limits.md)؛ سلسله‌مراتب Stream و Reader از فصل‌های ۶ و ۷.
+**پیش‌نیاز:** [فصل ۸](08-classic-file-api-and-limits.md)؛ سلسله‌مراتب جریان و خواننده از فصل‌های ۶ و ۷.
 
-**خروجی پایان فصل:** روی Streamهای فایل Buffer می‌گذارید، یک Pushback ساده می‌نویسید، و برای خروجی متنی بین `PrintStream` و `PrintWriter` آگاهانه انتخاب می‌کنید (از جمله wrapping روی `System.out`).
+**خروجی پایان فصل:** روی جریان فایل لاگ میانگیر می‌گذارید، یک پس‌راندن ساده می‌نویسید، و برای خروجی متنی بین `PrintStream` و `PrintWriter` آگاهانه انتخاب می‌کنید.
 
 ---
 
-## ۹.۱ چرا Buffering مهم است؟
+## ۹.۱ هر خواندن یک‌بایتی روی فایل خام فراخوانی هسته را تکرار می‌کند
 
-هر `read()`/`write()` کوچک روی `FileInputStream` خام می‌تواند به Syscall (فراخوانی هسته) و جابه‌جایی با Page Cache منجر شود. هزینهٔ ثابت هر فراخوانی بالاست؛ خواندن ۸۱۹۲ بایت یک‌جا معمولاً خیلی ارزان‌تر از ۸۱۹۲ بار خواندن یک‌بایتی است.
+هر `read` یا `write` کوچک روی `FileInputStream` خام می‌تواند به فراخوانی سیستم و جابه‌جایی با کش صفحه برسد. هزینهٔ ثابت هر فراخوانی بالاست. خواندن ۸۱۹۲ بایت یک‌جا معمولاً خیلی ارزان‌تر از ۸۱۹۲ بار خواندن یک‌بایتی است. حلقهٔ `while ((b = in.read()) != -1)` روی `big.bin` بدون میانگیر کند است. همان حلقه روی `BufferedInputStream` هنوز منطقاً بایت‌به‌بایت است ولی از میانگیر حافظه می‌خواند. حتی وقتی API شما بایت‌به‌بایت است، لایهٔ میانگیر تعداد ورودی‌خروجی واقعی را کم می‌کند. کپی شبانهٔ خروجی سفارش بدون این لایه، پردازنده را پشت فراخوانی سیستم نگه می‌دارد نه پشت کار مفید.
 
-```java
-// کند روی فایل بزرگ
-try (InputStream in = new FileInputStream("big.bin")) {
-    int b;
-    while ((b = in.read()) != -1) { /* ... */ }
-}
+اندازهٔ پیش‌فرض معمولاً ۸۱۹۲ بایت است و می‌توانید عوض کنید. شصت و چهار کیلوبایت برای فایل ترتیبی بزرگ گاهی بهتر است. `BufferedInputStream` دور `FileInputStream("video.bin")` و `BufferedOutputStream` دور کپی، بعد `transferTo` از جاوا ۹. میانگیر خیلی بزرگ حافظه بیشتر می‌خواهد و سود بعد از حدی کم می‌شود. پیش از این‌که طرف دیگر داده را ببیند، مثلاً روی سوکت، `flush` روی میانگیر خروجی لازم است. روی NIO.2 جریان `Files.newInputStream` را هم معمولاً با میانگیر بپیچید مگر خود API بافر داشته باشد. رسید مشتری ۴۲ اگر هنوز در میانگیر خروجی است و شما فکر می‌کنید روی دیسک است، فرآیند بعدی همان فایل را ناقص می‌بیند.
 
-// بهتر
-try (InputStream in = new BufferedInputStream(new FileInputStream("big.bin"))) {
-    int b;
-    while ((b = in.read()) != -1) { /* هنوز منطقاً بایت‌به‌بایت، ولی از بافر حافظه */ }
-}
-```
+## ۹.۲ صافی دور منبع می‌پیچد و ترتیب لایه‌ها معنی دارد
 
-حتی وقتی API شما بایت‌به‌بایت است، لایهٔ Buffer تعداد I/O واقعی را کم می‌کند.
+`FilterInputStream` و `FilterOutputStream` پایهٔ جریان‌هایی هستند که یک جریان دیگر را می‌پوشانند و رفتار اضافه می‌کنند. میانگیر، شمارش، پس‌راندن، چک‌سام. فایل، بعد میانگیر، بعد `DataInputStream`، بعد `readInt` برای عدد جادویی. معمولاً میانگیر نزدیک منبع است و بعد لایه‌های معنایی مثل داده یا رمز. برعکس کردن می‌تواند میانگیر را بی‌اثر یا غلط کند. رابط `InputStream` حفظ می‌شود و مسئولیت‌ها روی هم سوار می‌شوند بدون ارث‌بری انفجاری. این همان تزئین است.
 
-## ۹.۲ BufferedInputStream و BufferedOutputStream
+گاهی پارسر یک بایت را می‌خواند و می‌فهمد مال من نبود. باید برگرداند. `PushbackInputStream` با `unread` همین کار را می‌کند. میانگیر هشت‌بایتی، `read`، اگر `#` بود `unread` و مسیر دیگر. بیش از ظرفیت پس‌راندن استثنا می‌دهد. توضیح داخل فایل توکن سفارش اگر با `#` شروع شود، پارسر نباید آن بایت را برای همیشه خورده باشد. `CheckedInputStream` از `java.util.zip` همراه با `CRC32` موقع خواندن جمع را به‌روز می‌کند. خواندن تا ته به `nullOutputStream` و بعد `crc.getValue`. جزئیات ZIP خارج این فصل است. ایده این است که صافی می‌تواند اثر جانبی روی خواندن داشته باشد. صحت فایل پشتیبان سفارش را این‌طور می‌سنجید.
 
-اندازهٔ پیش‌فرض معمولاً ۸۱۹۲ بایت است؛ می‌توانید عوض کنید:
+## ۹.۳ چاپ بایت‌محور و چاپ کاراکترمحور هر دو خطا را قورت می‌دهند
 
-```java
-int bufSize = 64 * 1024; // 64 KiB — برای فایل ترتیبی بزرگ گاهی بهتر
-try (InputStream in = new BufferedInputStream(
-        new FileInputStream("video.bin"), bufSize);
-     OutputStream out = new BufferedOutputStream(
-             new FileOutputStream("copy.bin"), bufSize)) {
-    in.transferTo(out); // جاوا ۹+
-}
-```
+`PrintStream` واحدش بایت است و در سازنده‌های جدید مجموعهٔ نویسه می‌گیرد. پایهٔ `FilterOutputStream` است. `PrintWriter` کاراکتر است و پایهٔ `Writer`. هر دو معمولاً خطا را قورت می‌دهند و `checkError` دارند. کاربرد کلاسیک اولی `System.out` و `System.err` است. دومی فایل متنی و گزارش. `PrintStream` با میانگیر و UTF-8 روی `out.bin` و `println("hello")`. `PrintWriter` با نویسنده و UTF-8 و `autoFlush` روی `out.txt` و `println("سلام")`. برای متن خالص و مجموعهٔ نویسهٔ صریح، نویسنده معمولاً شفاف‌تر است. `PrintStream` وقتی لازم است با API بایتی یا خروجی استاندارد هم‌تراز بمانید.
 
-نکته‌ها:
+`autoFlush=true` یعنی بعد از `println`، یا `printf` با خط جدید، یا نوشتن آرایهٔ بایت در `PrintStream` ممکن است خالی شود. نه لزوماً بعد از هر `print`. پیچیدن روی `System.out` با `setOut` به فایل `console.log` و برگرداندن در `finally` خروجی را منحرف می‌کند. در کتابخانه بدون بازگردانی، بقیهٔ برنامه غافلگیر می‌شود. میانگیر روی خروجی استاندارد در سناریوی تعاملی ممکن است خروجی را دیر نشان دهد. برای خط فرمان تعاملی گاهی میانگیر کمتر یا خالی کردن صریح بهتر است. دو لایهٔ میانگیر تودرتو بدون دلیل معمولاً یکی کافی است. فراموش کردن خالی کردن پیش از خواندن پاسخ در پروتکل درخواست و پاسخ روی سوکت، اعتماد کامل به این‌که چاپ خطا را نشان می‌دهد، و اندازهٔ میانگیر خیلی کوچک روی شبکه با تأخیر بالا، دام‌های همین فصل‌اند. برای دادهٔ حیاتی `checkError` یا نویسندهٔ معمولی با استثنا.
 
-- Buffer خیلی بزرگ = حافظه بیشتر؛ سود بعد از حدی کم می‌شود.
-- قبل از اینکه طرف دیگر داده را ببیند (مثلاً Socket)، `flush()` روی `BufferedOutputStream` لازم است.
-- روی NIO.2، `Files.newInputStream` را هم معمولاً با Buffer بپیچید مگر خود API بافر داشته باشد.
+## ۹.۴ جمع‌بندی
 
-## ۹.۳ Filter Stream و الگوی Decorator
+میانگیر فراخوانی سیستم را کم می‌کند. صافی رفتار را بدون عوض کردن قرارداد جریان اضافه می‌کند. چاپ متنی را با مجموعهٔ نویسهٔ صریح بنویسید و بدانید خطا ممکن است قورت داده شود.
 
-`FilterInputStream` / `FilterOutputStream` پایهٔ Streamهایی هستند که یک Stream دیگر را **می‌پوشانند** و رفتار اضافه می‌کنند: Buffer، Count، Pushback، Digest، …
-
-```text
-FileInputStream
-    └─ BufferedInputStream
-         └─ DataInputStream
-```
-
-```java
-try (DataInputStream in = new DataInputStream(
-        new BufferedInputStream(
-                new FileInputStream("payload.bin")))) {
-    int magic = in.readInt();
-}
-```
-
-ترتیب مهم است: معمولاً **Buffer نزدیک منبع**، بعد لایه‌های معنایی (`Data*`، Cipher، …). برعکس کردن می‌تواند Buffer را بی‌اثر یا غلط کند.
-
-این همان Decorator است: رابط `InputStream` حفظ می‌شود؛ مسئولیت‌ها روی هم سوار می‌شوند بدون ارث‌بری انفجاری.
-
-## ۹.۴ PushbackInputStream
-
-گاهی Parser یک بایت را می‌خواند و می‌فهمد «مال من نبود» — باید برگرداند. `unread` دقیقاً همین کار را می‌کند:
-
-```java
-try (PushbackInputStream in = new PushbackInputStream(
-        new BufferedInputStream(new FileInputStream("tokens.txt")), 8)) {
-    int b = in.read();
-    if (b == '#') {
-        // شروع توضیح؛ یا unread و مسیر دیگر
-        in.unread(b);
-        // ...
-    }
-}
-```
-
-اندازهٔ Pushback Buffer را در سازنده بدهید؛ بیش از ظرفیت `unread` → Exception.
-
-## ۹.۵ CheckedInputStream (اشاره)
-
-`java.util.zip.CheckedInputStream` همراه با `Checksum` (مثل `CRC32`) موقع خواندن Checksum را به‌روز می‌کند — مفید برای صحت فایل یا آرشیو:
-
-```java
-Checksum crc = new CRC32();
-try (CheckedInputStream in = new CheckedInputStream(
-        new BufferedInputStream(new FileInputStream("a.bin")), crc)) {
-    in.transferTo(OutputStream.nullOutputStream());
-}
-long value = crc.getValue();
-```
-
-جزئیات ZIP خارج از این فصل است؛ ایده: Filter می‌تواند «اثر جانبی» روی خواندن داشته باشد.
-
-## ۹.۶ PrintStream در برابر PrintWriter
-
-| | `PrintStream` | `PrintWriter` |
-|--|---------------|---------------|
-| واحد | بایت (+ Charset در سازنده‌های جدید) | کاراکتر |
-| پایه | `FilterOutputStream` | `Writer` |
-| خطا | معمولاً قورت داده؛ `checkError()` | مشابه |
-| کاربرد کلاسیک | `System.out` / `System.err` | فایل متنی، گزارش |
-
-```java
-try (PrintStream ps = new PrintStream(
-        new BufferedOutputStream(new FileOutputStream("out.bin")),
-        false,
-        StandardCharsets.UTF_8)) {
-    ps.println("hello");
-}
-
-try (PrintWriter pw = new PrintWriter(
-        new BufferedWriter(
-                new OutputStreamWriter(
-                        new FileOutputStream("out.txt"),
-                        StandardCharsets.UTF_8)),
-        true)) { // autoFlush
-    pw.println("سلام");
-}
-```
-
-برای متن خالص و Charset صریح، `PrintWriter` روی Writer معمولاً شفاف‌تر است. `PrintStream` وقتی لازم است با API بایتی یا `System.out` هم‌تراز بمانید.
-
-## ۹.۷ autoFlush و System.out
-
-`autoFlush=true` در `PrintStream`/`PrintWriter` یعنی بعد از `println`، `printf` با `\n`، یا نوشتن `byte[]` (در PrintStream) ممکن است `flush` شود — نه لزوماً بعد از هر `print`.
-
-```java
-PrintWriter out = new PrintWriter(
-        new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
-out.println("visible soon");
-```
-
-Wrapping روی `System.out`:
-
-```java
-PrintStream old = System.out;
-try {
-    System.setOut(new PrintStream(
-            new BufferedOutputStream(new FileOutputStream("console.log")),
-            true,
-            StandardCharsets.UTF_8));
-    System.out.println("redirected");
-} finally {
-    System.setOut(old);
-}
-```
-
-هشدار: Buffer روی stdout در سناریوی Interactive ممکن است خروجی را دیر نشان دهد؛ برای CLI تعاملی گاهی Buffer کمتر یا Flush صریح بهتر است.
-
-## ۹.۸ دام‌های رایج
-
-- دو لایه Buffer تو در تو بدون دلیل — معمولاً یکی کافی است.
-- فراموش کردن `flush` قبل از خواندن پاسخ در پروتکل Request/Response روی Socket.
-- اعتماد کامل به اینکه `Print*` خطا را نشان می‌دهد — برای دادهٔ حیاتی `checkError` یا Writer معمولی + Exception.
-- تغییر `System.out` در Library بدون Restore → رفتار غافلگیرکننده در بقیهٔ برنامه.
-- اندازهٔ Buffer صفر یا خیلی کوچک روی شبکهٔ با Latency بالا.
+فصل بعد مسیر روزمره را با `Path` و `Files` می‌نویسد تا برای لاگ سفارش دیگر `File` و `boolean` مبهم نسازید.
 
 ---
 

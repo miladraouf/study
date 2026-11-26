@@ -28,112 +28,33 @@
 
 # ۱۳. RandomAccessFile و دسترسی موقعیتی
 
-Stream معمولاً یک‌طرفه و Sequential (ترتیبی) است. وقتی باید وسط فایل بپرید، رکوردهای با اندازهٔ ثابت بخوانید، یا Index (فهرست) بسازید، `RandomAccessFile` ابزار کلاسیک `java.io` است.
+جریان معمولاً یک‌طرفه و ترتیبی است. وقتی باید وسط فایل بپرید، رکورد با اندازهٔ ثابت بخوانید، یا فهرست بسازید، `RandomAccessFile` ابزار کلاسیک `java.io` است.
 
-**هدف یادگیری:** حالت‌های `"r"` / `"rw"`، `seek` / `getFilePointer`، `length`، `readFully` و ترکیب با `DataInput` را درست به کار ببرید و بدانید چه وقت `FileChannel.position` جایگزین بهتری است.
+**هدف یادگیری:** حالت‌های `"r"` و `"rw"`، `seek` و `getFilePointer`، `length`، `readFully` و ترکیب با `DataInput` را درست به کار ببرید و بدانید کی `FileChannel.position` بهتر است.
 
-**پیش‌نیاز:** [فصل ۱۲ — Serialization](12-object-serialization.md) و آشنایی با `DataInput` / `DataOutput` از [فصل ۱۱](11-datainput-dataoutput-and-binary.md).
+**پیش‌نیاز:** [فصل ۱۲](12-object-serialization.md) و `DataInput` از [فصل ۱۱](11-datainput-dataoutput-and-binary.md).
 
-**خروجی پایان فصل:** یک فایل با Header + رکوردهای ثابت می‌نویسید/به‌روز می‌کنید، Pointer را کنترل می‌کنید، و تفاوت RAF با Channel را توضیح می‌دهید.
+**خروجی پایان فصل:** فایلی با سرآیند و رکورد ثابت برای امتیاز سفارش می‌نویسید و به‌روز می‌کنید، اشاره‌گر را کنترل می‌کنید، و فرق RAF با کانال را می‌گویید.
 
 ---
 
-## ۱۳.۱ مدل ذهنی: یک Pointer روی فایل
+## ۱۳.۱ یک اشاره‌گر روی فایل است نه لوله از اول تا آخر
 
-`RandomAccessFile` یک File Pointer (اشاره‌گر فایل) نگه می‌دارد. هر `read`/`write` از همان موقعیت شروع می‌شود و Pointer را جلو می‌برد. با `seek(long pos)` می‌توانید به بایت دلخواه بپرید؛ با `getFilePointer()` موقعیت فعلی را می‌خوانید؛ با `length()` طول فایل را می‌گیرید و با `setLength` می‌توانید Truncate یا Extend کنید.
+`RandomAccessFile` یک اشاره‌گر فایل نگه می‌دارد. هر خواندن و نوشتن از همان موقعیت شروع می‌شود و اشاره‌گر را جلو می‌برد. با `seek` به بایت دلخواه می‌پرید. با `getFilePointer` موقعیت فعلی را می‌خوانید. با `length` طول را می‌گیرید و با `setLength` کوتاه یا دراز می‌کنید. برخلاف `FileInputStream` اینجا فقط از اول تا آخر اجباری نیست. سرآیند سفارش را می‌نویسید، بعد به فیلد شمارنده برمی‌گردید و بدون بازنویسی کل فایل به‌روز می‌کنید.
 
-برخلاف `FileInputStream`، اینجا «فقط از اول تا آخر» اجباری نیست.
+حالت `"r"` فقط خواندن است و اگر فایل نباشد `FileNotFoundException`. `"rw"` خواندن و نوشتن است و اگر نباشد معمولاً ساخته می‌شود. `"rws"` و `"rwd"` برای همگام‌سازی فوری فراداده یا محتوا روی دیسک‌اند و هزینه دارند. برای شروع همان `"r"` و `"rw"` کافی است. باز کردن `records.bin` در حالت نوشتن، `seek(0)`، نوشتن نسخهٔ صحیح و شمارندهٔ بلند صفر، گرفتن `dataStart`، نوشتن نام و سن، بعد `seek(4)` برای به‌روز کردن شمارنده به یک، بعد برگشت به `dataStart` برای خواندن. بلوک هشت‌بایتی از اول با `readFully` یا همه را می‌خواند یا `EOFException`. برای پروتکل باینری از `read(byte[])` که ممکن است کوتاه برگردد امن‌تر است.
 
-## ۱۳.۲ Modeها: `"r"` و `"rw"`
+## ۱۳.۲ همان قرارداد داده روی فایل موقعیتی است
 
-```java
-try (RandomAccessFile raf = new RandomAccessFile("data.bin", "r")) {
-    // فقط خواندن؛ اگر فایل نباشد FileNotFoundException
-}
+`RandomAccessFile` خودش `DataInput` و `DataOutput` را پیاده می‌کند. `readInt`، `writeDouble`، `readUTF` و بقیه. اندیان شبکهٔ بزرگ برای متدهای داده مثل فصل ۱۱. برای فهرست ساده افست رکورد i برابر سرآیند به‌علاوهٔ i ضرب اندازهٔ رکورد است. سرآیند شانزده، رکورد بیست‌وچهار. `seek` به محل، `writeLong` شناسه، `writeInt` امتیاز، دوازده بایت پدینگ. جدول افست اول فایل یعنی پرش به رکورد مشتری بدون پویش کامل. به‌روزرسانی درجا یک فیلد بدون بازنویسی کل. لاگ با سرآیند شمارنده یا جمع در افست ثابت. آموزش ساختار فایل پیش از نگاشت حافظه یا موتور ذخیرهٔ واقعی.
 
-try (RandomAccessFile raf = new RandomAccessFile("data.bin", "rw")) {
-    // خواندن و نوشتن؛ اگر نباشد معمولاً ساخته می‌شود
-}
-```
+برای API ساده و داده روی یک فایل RAF کافی است. برای میانگیر، انتقال، نگاشت، پراکنده و جمع، کانال فایل. برای NIO.2 مسیرمحور `Files.newByteChannel` به کانال. برای قفل و force و کوتاه کردن پیشرفته معمولاً کانال. می‌توانید از همان RAF با `getChannel` کانال بگیرید. فصل ۱۵. برای کد تازه که با میانگیر کار می‌کند اغلب مستقیم کانال تمیزتر است. RAF هنوز برای ابزار کوچک و پایگاه خیلی سبک رایج است.
 
-حالت‌های دیگر (`"rws"`، `"rwd"`) برای Sync فوری Metadata/محتوا روی دیسک‌اند؛ هزینهٔ عملکرد دارند. برای شروع همان `"r"` و `"rw"` کافی است.
+## ۱۳.۳ جمع‌بندی
 
-## ۱۳.۳ seek، length و readFully
+فراموش کردن `seek` پیش از نوشتن دوباره سرآیند را خراب می‌کند چون اشاره‌گر بعد از خواندن جلو رفته. فرض پر شدن همیشگی `read` غلط است. رکورد با طول متغیر بدون فهرست یعنی بدون افست ذخیره‌شده پرش به رکورد nام ممکن نیست مگر پویش. باز گذاشتن بدون try-with-resources توصیف‌گر را نشت می‌دهد. برای کپی خطی بزرگ کانال یا `Files.copy` معمولاً ساده‌تر است.
 
-```java
-try (RandomAccessFile raf = new RandomAccessFile("records.bin", "rw")) {
-    raf.seek(0);
-    raf.writeInt(1);           // نسخهٔ Header
-    raf.writeLong(0L);         // تعداد رکورد (بعداً به‌روز می‌شود)
-
-    long dataStart = raf.getFilePointer();
-    raf.writeUTF("Alice");
-    raf.writeInt(30);
-
-    raf.seek(4);               // روی فیلد count
-    raf.writeLong(1L);
-
-    raf.seek(dataStart);
-    String name = raf.readUTF();
-    int age = raf.readInt();
-
-    byte[] block = new byte[8];
-    raf.seek(0);
-    raf.readFully(block);      // یا همه را می‌خواند یا EOFException
-}
-```
-
-`readFully` تضمین می‌کند کل آرایه پر شود؛ برای پروتکل باینری از `read(byte[])` که ممکن است کوتاه برگردد امن‌تر است.
-
-## ۱۳.۴ ترکیب با DataInput / DataOutput
-
-`RandomAccessFile` خودش `DataInput` و `DataOutput` را پیاده می‌کند: `readInt`، `writeDouble`، `readUTF` و بقیه در دسترس‌اند. همان قراردادهای فصل ۱۱ (Endianness شبکهٔ بزرگ‌اندین برای متدهای Data*) اینجا هم برقرار است.
-
-برای ساختار Index ساده:
-
-```java
-// offset رکورد i = HEADER + i * RECORD_SIZE
-static final int HEADER = 16;
-static final int RECORD_SIZE = 24;
-
-static void writeRecord(RandomAccessFile raf, int index, long id, int score)
-        throws IOException {
-    raf.seek(HEADER + (long) index * RECORD_SIZE);
-    raf.writeLong(id);
-    raf.writeInt(score);
-    raf.write(new byte[12]); // padding تا ۲۴ بایت
-}
-```
-
-## ۱۳.۵ چه وقت در برابر FileChannel.position؟
-
-| نیاز | پیشنهاد |
-|------|---------|
-| API ساده + DataInput روی یک فایل | `RandomAccessFile` |
-| ByteBuffer، transferTo، map، Scatter/Gather | `FileChannel` |
-| NIO.2 و Pathمحور | `Files.newByteChannel` → `FileChannel` |
-| قفل فایل، force، truncate پیشرفته | معمولاً Channel |
-
-می‌توانید از همان RAF کانال بگیرید: `raf.getChannel()` — فصل ۱۵ این مسیر را عمیق می‌کند. برای کد جدید که با Buffer کار می‌کند، اغلب مستقیم `FileChannel` تمیزتر است؛ RAF هنوز برای ابزارهای کوچک و پایگاه‌دادهٔ خیلی سبک (databases-lite) رایج است.
-
-## ۱۳.۶ کاربردهای واقعی
-
-- **Index فایل:** جدول offset در ابتدای فایل؛ پرش به رکورد بدون Scan کامل.
-- **به‌روزرسانی درجا:** تغییر یک فیلد بدون بازنویسی کل فایل.
-- **Log با Header:** شمارنده یا checksum در offset ثابت.
-- **آموزش ساختار فایل:** قبل از رفتن به Memory-Mapped یا موتور ذخیرهٔ واقعی.
-
-## ۱۳.۷ دام‌های رایج
-
-1. **فراموش کردن `seek` قبل از نوشتن دوباره:** Pointer بعد از خواندن جلو رفته؛ بازنویسی Header بدون `seek(0)` داده را خراب می‌کند.
-2. **فرض اینکه `read` همیشه پر می‌کند:** برای بلوک ثابت از `readFully` استفاده کنید.
-3. **رکورد با طول متغیر بدون Index:** `seek` به «رکورد nام» بدون offset ذخیره‌شده ممکن نیست مگر Scan کنید.
-4. **باز گذاشتن بدون try-with-resources:** Handle فایل Leak می‌شود.
-5. **مقایسه با Stream برای کپی خطی بزرگ:** برای انتقال یک‌طرفه، Channel/`Files.copy` معمولاً ساده‌تر و سریع‌تر است.
-
-## ۱۳.۸ تمرین کوتاه
-
-فایلی با Header هشت‌بایتی (`long count`) و رکوردهای ۱۶ بایتی بسازید؛ سه رکورد بنویسید، count را به‌روز کنید، سپس رکورد دوم را با `seek` بخوانید.
+تمرین کوتاه: سرآیند هشت‌بایتی شمارنده، سه رکورد شانزده‌بایتی، به‌روز کردن شمارنده، خواندن رکورد دوم با `seek`. فصل بعد قلب NIO را باز می‌کند. میانگیری با ظرفیت و موقعیت و حد که بدون آن کانال گیج‌کننده است.
 
 ---
 

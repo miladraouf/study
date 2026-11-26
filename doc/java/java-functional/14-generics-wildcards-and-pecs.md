@@ -30,99 +30,31 @@
 
 **هدف یادگیری:** بفهمید چرا امضای JDK می‌گوید `Predicate<? super T>` و `Function<? super T, ? extends R>`، و خودتان API ایمن بنویسید.
 
-**پیش‌نیاز:** Generic پایه + فصل‌های ۵–۸.
+**پیش‌نیاز:** جنریک پایه به‌علاوهٔ فصل‌های ۵ تا ۸.
 
-**خروجی پایان فصل:** می‌توانید PECS را روی Consumer/Predicate/Function اعمال کنید و خطای Wildcard Capture را رفع کنید.
+**خروجی پایان فصل:** PECS را روی Consumer و Predicate و Function اعمال می‌کنید و خطای گرفتن wildcard را با متد کمکی جنریک برمی‌دارید.
 
 ---
 
-## ۱. یادآوری PECS
+## ۱۴.۱ تولیدکننده extends است و مصرف‌کننده super
 
-**Producer Extends, Consumer Super:**
+اگر نوع خروجی می‌دهد و از آن می‌خوانید، `? extends T`. اگر نوع ورودی می‌گیرد و در آن می‌نویسید، `? super T`. این همان PECS است. روی `Function<T, R>` پارامتر ورودی نقش مصرف‌کنندهٔ T را دارد، پس در API اغلب `Function<? super T, …>`. خروجی نقش تولیدکنندهٔ R را دارد، پس `Function<…, ? extends R>`. `Stream.map` این است. `<R> Stream<R> map(Function<? super T, ? extends R> mapper)`. نگاشت باید حداقل بتواند T یا پدرش را بگیرد و چیزی برگرداند که R است یا زیرنوعش. سفارش را به نامه تبدیل کردن می‌تواند تابعی باشد که `Object` می‌گیرد اگر فقط متدهای پدر لازم باشد، و `OrderView` یا زیرنوعش را برگرداند.
 
-- اگر تایپ **خروجی می‌دهد** (می‌خوانید از آن) → `? extends T`
-- اگر تایپ **ورودی می‌گیرد** (می‌نویسید به آن) → `? super T`
+`removeIf(Predicate<? super E> filter)` اجازه می‌دهد `Predicate<Object>` روی `List<String>` کار کند اگر فقط متدهای `Object` لازم باشد. `? super E` همین را مجاز می‌کند. `forEach(Consumer<? super T> action)` اجازه می‌دهد `Consumer<Object>` روی `Stream<String>` باشد چون هر رشته یک شیء است. چاپ هر سفارش با مصرف‌کننده‌ای که `Object` می‌گیرد مجاز است. لازم نیست امضا را به `Consumer<Order>` تنگ کنید و صداکننده را مجبور کنید فقط همان نوع را بسازد.
 
-## ۲. اعمال روی خانوادهٔ تابعی
+`Predicate.and` این شکلی است. `default Predicate<T> and(Predicate<? super T> other)`. دیگری باید بتواند همان T را بپذیرد، پس `? super T`. نتیجه هنوز `Predicate<T>` است. قاعدهٔ «پرداخت شده» که روی `Order` است می‌تواند با قاعده‌ای که `Object` را می‌آزماید ترکیب شود، اگر آن قاعده فقط تهی نبودن را ببیند.
 
-برای `Function<T, R>`:
+## ۱۴.۲ امضای پذیرنده را از Stream کپی کنید و wildcard لخت را به متد جنریک ببرید
 
-- پارامتر ورودی تابع نقش Consumer برای T دارد → در API اغلب `Function<? super T, …>`
-- خروجی تابع نقش Producer برای R دارد → `Function<…, ? extends R>`
+`batch` روی `List<T>` یک `Predicate<? super T>` و یک `Consumer<? super T>` می‌گیرد و فقط آن‌هایی را که فیلتر رد می‌کنند به مصرف‌کننده می‌دهد. فراخوان با `List<String>` و `Predicate<Object>` یا `Consumer<CharSequence>` در محدودهٔ درست نظام نوع می‌گنجد. فهرست کد کالا می‌تواند فیلتری داشته باشد که هر شیء را می‌سنجد و مصرف‌کننده‌ای که `CharSequence` را لاگ می‌کند.
 
-مثال از `Stream.map`:
+`void sink(List<?> list)` نمی‌تواند `list.add(list.get(0))` کند. گرفتن ناشناخته است و کامپایل نمی‌شود. برای تابع‌ها مشابه است. وقتی `Function<?, ?>` دارید، `apply` ورودی را به‌سختی می‌پذیرد. رفع رایج متد کمکی جنریک است. `<T> void move(List<T> list, Consumer<? super T> c)` روی هر عنصر `accept` می‌کند. `UnaryOperator<T>` یعنی `Function<T,T>`. انعطاف `? super` و `? extends` کمتر در خود نوع است. وقتی فقط تبدیل هم‌نوع می‌خواهید خوب است. برای API عمومی پذیرنده، گاهی `Function<? super T, ? extends T>` از `UnaryOperator<T>` انعطاف بیشتری می‌دهد. نرمال کردن کد کالا اگر باید هم پدر را بپذیرد و هم زیرنوع برگرداند، عملگر یکانی تنگ است.
 
-```java
-<R> Stream<R> map(Function<? super T, ? extends R> mapper);
-```
+## ۱۴.۳ جمع‌بندی
 
-یعنی: mapper باید حداقل بتواند T (یا پدرش) را بگیرد و چیزی که R است (یا زیرنوعش) برگرداند.
+در امضای پذیرنده ورودی تابعی با `? super` است و خروجی با `? extends`. کپی کردن امضای `Stream` و `Optional` الگوی امن است. برای خطای گرفتن، متد جنریک کمکی بنویسید.
 
-برای `Predicate`:
-
-```java
-boolean removeIf(Predicate<? super E> filter);
-```
-
-`Predicate<Object>` می‌تواند روی `List<String>` کار کند اگر فقط متدهای `Object` لازم باشد — `? super E` این را مجاز می‌کند.
-
-برای `Consumer`:
-
-```java
-void forEach(Consumer<? super T> action);
-```
-
-`Consumer<Object>` مجاز است برای `Stream<String>` چون هر String یک Object است.
-
-## ۳. چرا `and` روی Predicate این شکلی است؟
-
-```java
-default Predicate<T> and(Predicate<? super T> other)
-```
-
-`other` باید بتواند همان T را بپذیرد؛ پس `? super T`. نتیجه هنوز `Predicate<T>` است.
-
-## ۴. مثال عملی API شما
-
-```java
-public static <T> void batch(List<T> items,
-                             Predicate<? super T> filter,
-                             Consumer<? super T> sink) {
-    for (T item : items) {
-        if (filter.test(item)) sink.accept(item);
-    }
-}
-```
-
-فراخوان با `List<String>` و `Predicate<Object>` / `Consumer<CharSequence>` در محدودهٔ درست Type سیستم می‌گنجد.
-
-## ۵. Wildcard Capture و خطاهای گیج‌کننده
-
-```java
-void sink(List<?> list) {
-    // list.add(list.get(0)); // کامپایل نمی‌شود — Capture ناشناخته
-}
-```
-
-برای Functionها مشابه: وقتی `Function<?, ?>` دارید، `apply` ورودی را به‌سختی می‌پذیرد.
-
-رفع رایج: متد کمکی Generic:
-
-```java
-private static <T> void move(List<T> list, Consumer<? super T> c) {
-    for (T t : list) c.accept(t);
-}
-```
-
-## ۶. تقابل با `UnaryOperator`
-
-`UnaryOperator<T>` یعنی `Function<T,T>` — انعطاف `? super` / `? extends` کمتر در خود تایپ است؛ وقتی فقط تبدیل هم‌نوع می‌خواهید خوب است. برای API عمومی پذیرنده، گاهی `Function<? super T, ? extends T>` انعطاف بیشتری از `UnaryOperator<T>` می‌دهد.
-
-## ۷. جمع‌بندی
-
-- در امضای پذیرنده: ورودی‌های تابعی با `? super`، خروجی‌ها با `? extends`.
-- کپی کردن امضای `Stream` / `Optional` الگوی امن است.
-- برای خطای Capture، متد Generic کمکی بنویسید.
+فصل بعد می‌گوید چرا `Files.readString` مستقیم به `Function` وصل نمی‌شود و سه راه بیرون آوردن استثنای بررسی‌شونده چیست.
 
 ---
 

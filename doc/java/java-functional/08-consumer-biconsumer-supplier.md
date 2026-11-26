@@ -28,134 +28,35 @@
 
 # ۸. Consumer، BiConsumer و Supplier
 
-**هدف یادگیری:** اثر جانبی را با Consumer و تولید دیرهنگام مقدار را با Supplier درست مدل کنید؛ تفاوت با Function / Runnable را بدانید.
+**هدف یادگیری:** اثر جانبی را با Consumer و تولید دیرهنگام مقدار را با Supplier مدل کنید، و فرق‌شان را با Function و Runnable بدانید.
 
 **پیش‌نیاز:** [فصل ۷](07-function-bifunction-operators.md).
 
-**خروجی پایان فصل:** می‌توانید Callback ذخیره/لاگ را با Consumer بنویسید، Factory تنبل با Supplier بسازید، و بگویید چرا `Optional.orElseGet` بهتر از `orElse` برای هزینهٔ سنگین است.
+**خروجی پایان فصل:** بازخوانی ذخیره و لاگ را با Consumer می‌نویسید، کارخانهٔ تنبل را با Supplier می‌سازید، و می‌گویید چرا `Optional.orElseGet` برای هزینهٔ سنگین بهتر از `orElse` است.
 
 ---
 
-## ۱. Consumer و BiConsumer
+## ۸.۱ مصرف‌کننده دنیا را عوض می‌کند و اگر اولی بترکد دومی اجرا نمی‌شود
 
-```java
-@FunctionalInterface
-public interface Consumer<T> {
-    void accept(T t);
-    default Consumer<T> andThen(Consumer<? super T> after) { … }
-}
-```
+`Consumer<T>` متد `void accept(T t)` دارد و `andThen` مصرف‌کنندهٔ بعدی را می‌چسباند. `BiConsumer<T, U>` یعنی `void accept(T t, U u)`. هر جا نتیجهٔ محاسباتی مهم نیست و اثر روی دنیا مهم است این‌جاست. چاپ، ارسال رویداد، پر کردن میانگیر، ذخیره در پایگاه. `msg -> logger.info(msg)` لاگ است. `orderRepository::save` ذخیره است. `batch.forEach(persist.andThen(o -> audit.trail("saved", o.id())))` اول ذخیره می‌کند و اگر زنده ماند رد ممیزی می‌نویسد. اگر `accept` اول استثنا بدهد دومی اجرا نمی‌شود. سفارش مشتری ۴۲ اگر ذخیره بترکد، رد «ذخیره شد» دروغ نمی‌نویسد.
 
-```java
-BiConsumer<T, U> → void accept(T t, U u)
-```
+`stock.forEach((sku, qty) -> System.out.println(sku + "=" + qty))` روی Map روزمره است. `BiConsumer<Path, byte[]> write = Files::write` به سربار و استثنای بررسی‌شونده دقت می‌خواهد. در رابط کاربری یا خط لوله، `(request, response) -> …` دو ورودی بدون مقدار برگشتی است. موجودی چای و تعدادش را چاپ کردن مصرف است نه تبدیل.
 
-کاربرد: هر جا نتیجهٔ محاسباتی مهم نیست و **اثر روی دنیا** مهم است — چاپ، ارسال رویداد، پر کردن Buffer، ذخیره در DB.
+`Supplier<T>` فقط `T get()` دارد. بدون ورودی چیزی می‌سازد یا برمی‌گرداند. سه انگیزه است. ارزیابی تنبل، فقط اگر لازم شد حساب کن. کارخانه، هر بار نمونهٔ تازه. پیام به‌تعویق‌افتاده، متن خطا را فقط هنگام شکست بساز. `Uuid::randomUuid` شناسه می‌سازد. `ArrayList::new` فهرست خالی. `user.orElseGet(() -> loadDefault())` فقط اگر Optional خالی باشد پیش‌فرض را بار می‌کند. `user.orElse(loadDefault())` همیشه `loadDefault` را صدا می‌زند حتی اگر کاربر پیدا شده باشد. برای مشتری ۴۲ که در پایگاه هست، بار کردن پیش‌فرض در `orElse` کار بیهوده و گاهی اثر جانبی ناخواسته است. `Objects.requireNonNull(x, () -> "missing " + expensive())` هم پیام را با Supplier به تعویق می‌اندازد.
 
-```java
-Consumer<String> log = msg -> logger.info(msg);
-Consumer<Order> persist = orderRepository::save;
+## ۸.۲ نقش را با نوع بگویید و در موازی مصرف‌کننده را روی فهرست معمولی نریزید
 
-List<Order> batch = …;
-batch.forEach(persist.andThen(o -> audit.trail("saved", o.id())));
-```
+`Consumer<T>` ورودی دارد و خروجی ندارد و استثنای بررسی‌شونده در متد تک‌انتزاعی ندارد. `Supplier<T>` ورودی ندارد و خروجی دارد و استثنای بررسی‌شونده ندارد. `Runnable` هیچ‌کدام را ندارد و استثنا هم اعلام نمی‌کند. `Callable<V>` خروجی دارد و `Exception` اعلام می‌کند. `Runnable` تقریباً Consumer بدون آرگومان است و گاهی Supplierی که خروجی‌اش را دور می‌اندازید. برای قصد درست همان نوعی را انتخاب کنید که نقش را می‌گوید. اگر کار پس‌زمینه استثنا دارد، `Callable` یا نوع سفارشی فصل ۱۵ بهتر از قورت دادن در `Runnable` است.
 
-`andThen` یعنی: اول `accept` فعلی، بعد `after` — اگر اولی Exception بدهد دومی اجرا نمی‌شود.
+الگوی قالب با قلاب الگوریتم را ثابت می‌گذارد و رفتار را از بیرون تزریق می‌کند. `processBatch` فهرست سفارش، یک Predicate، یک Consumer پذیرش، و یک Consumer خطا می‌گیرد. برای هر سفارش اگر فیلتر بگذرد پذیرش را صدا می‌زند و اگر استثنا آمد به مصرف‌کنندهٔ خطا می‌دهد. این به راهبرد نزدیک است بدون کلاس‌های متعدد. طراحی عمیق‌تر در [فصل ۱۶](16-api-design-with-functional-interfaces.md) است.
 
-## ۲. BiConsumer روزمره
+Consumer روی `parallelStream` ممکن است هم‌زمان صدا زده شود. `List<String> sink = new ArrayList<>()` و `parallel.forEach(sink::add)` مسابقه است. راه‌حل جمع‌کننده، ساختار هم‌زمان، یا `forEachOrdered` با هزینهٔ ترتیب، یا از اول ترتیبی است. Supplier اگر زمینهٔ سنگین را بگیرد، `String ctx = buildHugeContext()` و `() -> "fail: " + ctx`، تا وقتی Supplier زنده است شیء گرفته‌شده هم زنده می‌ماند. منبع نشت پنهان در کش کردن لامبداها همین است. پیام خطای سفارش را با کل کاتالوگ نبندید اگر Supplier را ساعت‌ها نگه می‌دارید.
 
-```java
-Map<String, Integer> stock = new HashMap<>();
-stock.forEach((sku, qty) -> System.out.println(sku + "=" + qty));
+## ۸.۳ جمع‌بندی
 
-BiConsumer<Path, byte[]> write = Files::write; // توجه به Overload و Exception
-```
+Consumer اثر جانبی روی T است. Supplier تولید T است. برای هزینهٔ مشروط همیشه `orElseGet` یا Supplier پیام. در موازی، Consumer باید thread-safe باشد یا موازی نباشد.
 
-در UI یا Pipeline: `(request, response) -> …`.
-
-## ۳. Supplier
-
-```java
-@FunctionalInterface
-public interface Supplier<T> {
-    T get();
-}
-```
-
-بدون ورودی؛ خروجی می‌سازد یا برمی‌گرداند. سه انگیزهٔ اصلی:
-
-1. **Lazy evaluation** — فقط اگر لازم شد محاسبه کن؛
-2. **Factory** — هر بار Instance جدید؛
-3. **Deferred message** — ساخت پیام خطا فقط هنگام Failure.
-
-```java
-Supplier<Uuid> ids = Uuid::randomUuid;
-Supplier<List<String>> empty = ArrayList::new;
-
-Optional<User> user = find(id);
-User u = user.orElseGet(() -> loadDefault()); // فقط اگر empty
-User bad = user.orElse(loadDefault());        // همیشه loadDefault صدا می‌شود
-```
-
-`Objects.requireNonNull(x, () -> "missing " + expensive())` هم از Supplier برای پیام استفاده می‌کند.
-
-## ۴. مقایسه با Runnable و Callable
-
-| تایپ | ورودی | خروجی | Checked Exception |
-|------|--------|--------|-------------------|
-| `Consumer<T>` | T | void | خیر (در SAM) |
-| `Supplier<T>` | — | T | خیر |
-| `Runnable` | — | void | خیر |
-| `Callable<V>` | — | V | بله (`Exception`) |
-
-`Runnable` ≈ `Consumer` بدون آرگومان ≈ گاهی `Supplier` که خروجی را دور می‌اندازید — اما برای Intent درست، همان تایپی را انتخاب کنید که نقش را می‌گوید.
-
-اگر کار پس‌زمینه با Exception دارید، `Callable` یا تایپ سفارشی (فصل ۱۵) بهتر از قورت دادن در `Runnable` است.
-
-## ۵. الگوی «قالب با هوک»
-
-```java
-void processBatch(List<Order> orders,
-                  Predicate<Order> filter,
-                  Consumer<Order> onAccept,
-                  Consumer<Exception> onError) {
-    for (Order o : orders) {
-        try {
-            if (filter.test(o)) onAccept.accept(o);
-        } catch (Exception e) {
-            onError.accept(e);
-        }
-    }
-}
-```
-
-اینجا الگوریتم ثابت است؛ رفتار متغیر از بیرون تزریق می‌شود — نزدیکی به Strategy بدون کلاس‌های متعدد. طراحی عمیق‌تر در [فصل ۱۶](16-api-design-with-functional-interfaces.md).
-
-## ۶. Thread-Safety و اثر جانبی
-
-Consumer روی `parallelStream` ممکن است هم‌زمان صدا زده شود:
-
-```java
-List<String> sink = new ArrayList<>(); // Unsafe
-parallel.forEach(sink::add);           // مسابقه
-```
-
-راه‌حل: Collector، ساختار Concurrent، یا `forEachOrdered` با هزینهٔ ترتیب، یا از ابتدا Sequential.
-
-## ۷. Supplier و هزینهٔ Capture
-
-```java
-String ctx = buildHugeContext();
-Supplier<String> msg = () -> "fail: " + ctx; // ctx Capture می‌شود
-```
-
-اگر Supplier را دور نگه می‌دارید، Objectهای Captureشده هم زنده می‌مانند — منبع نشت پنهان در Cache کردن Lambdaها.
-
-## ۸. جمع‌بندی
-
-- Consumer = اثر جانبی روی T؛ Supplier = تولید T.
-- برای هزینهٔ مشروط همیشه `orElseGet` / Supplier پیام.
-- در Parallel، Consumer باید Thread-Safe باشد یا Parallel نباشد.
+فصل بعد همین `andThen` و `and` و `or` را به‌عنوان لولهٔ قابل‌خواندن جمع می‌کند، نه به‌عنوان متد پراکنده.
 
 ---
 

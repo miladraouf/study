@@ -28,7 +28,7 @@
 
 # ۱۶. Pluginهایی که کار واقعی را می‌کنند
 
-**هدف یادگیری:** چهار Plugin پیش‌فرض مسیر JAR را بشناسید و بدانید ورودی و خروجی هر کدام روی دیسک کجاست.
+**هدف یادگیری:** چهار افزونهٔ پیش‌فرض مسیر JAR را بشناسید و بدانید ورودی و خروجی هر کدام روی دیسک کجاست.
 
 **پیش‌نیاز:** [فصل ۱۵](15-multi-module-and-reactor.md)
 
@@ -36,78 +36,19 @@
 
 ---
 
-## ۱۶.۱ Compiler Plugin همان ترجمه است
+## ۱۶.۱ کامپایلر ترجمه می‌کند و منابع کپی می‌شوند
 
-`maven-compiler-plugin` در Goal `compile` سورس `src/main/java` را به `target/classes` می‌برد و در `testCompile` سورس تست را به `target/test-classes`. پشت صحنه Compiler API جاوا یا `javac` است.
+Compiler Plugin در Goal compile سورس main را به target/classes می‌برد و در testCompile سورس تست را به test-classes. پشت صحنه Compiler API یا javac است. تنظیم پایدار برای انتخاب نسخهٔ زبان روی خط‌های تازهٔ جاوا release است. release هم زبان پذیرفته‌شده و هم API کتابخانهٔ استاندارد همان نسخه را با هم تنظیم می‌کند. جفت قدیمی source و target فقط شکل زبان و نسخهٔ بایت‌کد را می‌گوید و ممکن است اجازه دهد API جدیدی را صدا بزنید که در JDK مقصد وجود ندارد. خطا دیرتر موقع اجرا روی آن JDK دیده می‌شود. همان اختلاف زمان [فصل ۴](04-three-times-compile-build-and-runtime.md). نسخهٔ خود افزونه را در pluginManagement والد قفل کنید. encoding را UTF-8 بگذارید تا حرف فارسی روی ماشین با locale دیگر نشکند. Annotation Processor اگر در مسیر پردازنده باشد حین همین Goal اجرا می‌شود. Processor شکست‌خورده خطای Compile است حتی اگر سورس دست‌نویس شما درست باشد. سرویس سفارش را با release هفده ببندید تا روی سرور هفده غافلگیر نشوید.
 
-تنظیم پایدار برای انتخاب نسخهٔ زبان، روی خط‌های تازهٔ جاوا، `release` است:
+Resources Plugin محتوای main/resources را به classes کپی می‌کند. Filtering اگر روشن باشد جای‌نگهدار را با property زمان ساخت عوض می‌کند. اگر روشن نباشد فایل همان بایت‌ها را دارد. Filtering روشن روی فایل دودویی بایت را خراب می‌کند چون آن را متن فرض کرده. فیلتر را به properties و xml محدود کنید. [فصل ۱۸](18-profiles-properties-and-filtering.md). اگر resource را بعد از ساخت دستی در classes عوض کنید java از روی classes تغییر را می‌بیند ولی package بعدی ممکن است JAR را از نو و بدون آن تغییر بسازد. مرجع پوشهٔ src است.
 
-```xml
-<properties>
-  <maven.compiler.release>17</maven.compiler.release>
-</properties>
-```
+## ۱۶.۲ Surefire واحد است و Failsafe یکپارچه و Jar فقط classes را می‌بندد
 
-`release` هم زبان پذیرفته‌شده و هم API کتابخانهٔ استاندارد همان نسخه را با هم تنظیم می‌کند. جفت قدیمی‌تر `source` و `target` فقط شکل زبان و نسخهٔ بایت‌کد را می‌گوید و ممکن است اجازه دهد API جدیدی را صدا بزنید که در JDK مقصد وجود ندارد؛ خطا دیرتر، موقع اجرا روی آن JDK، دیده می‌شود. این همان اختلاف زمان [فصل ۴](04-three-times-compile-build-and-runtime.md) است.
+Surefire به فاز test وصل است. کلاس‌ها را با نام الگو پیدا می‌کند معمولاً یک JVM جدا fork می‌کند Test classpath را می‌دهد و اگر تست شکست بخورد کد خروج غیرصفر برمی‌گرداند. گزارش در surefire-reports است. تنظیم حافظهٔ تست مال این افزونه است argLine نه MAVEN_OPTS. وقتی پوشش کد و Surefire هر دو argLine می‌خواهند باید ادغام را رعایت کنید وگرنه یکی اثر دیگری را پاک می‌کند. skipTests اجرا را رد می‌کند. maven.test.skip کامپایل تست را هم. تست قرمز را با این پرچم‌ها در CI مخفی نکنید. Failsafe برای تست یکپارچه است. معمولاً integration-test اجرا می‌کند و verify را محل شکستن ساخت می‌گذارد تا post-integration-test فرصت خاموش کردن محیط را داشته باشد. اگر فقط Goal تست را بدون verify وصل کنید شکست تست یکپارچه ممکن است ساخت را قرمز نکند. لاگش تست fail شد دارد و در پایان BUILD SUCCESS. نام کلاس‌ها را الگوی IT نگه دارید تا Surefire آن‌ها را به‌اشتباه در فاز test نبرد. Jar Plugin در فاز package محتوای classes را در JAR می‌گذارد. کلاس تست وارد نمی‌شود. وابستگی‌ها وارد نمی‌شوند. Main-Class فقط با پیکربندی Manifest. [فصل ۱۳](13-running-the-artifact.md). برای WAR به‌جای این افزونه War Plugin است و WEB-INF/lib وابستگی‌های compile و runtime را کپی می‌کند. پس جملهٔ JAR کتابخانه وابستگی را داخل خودش ندارد برای WAR ساده درست نیست. نوع packaging را همیشه در جمله بیاورید. [فصل ۲۰](20-packaging-and-runtime-classpath.md). افزونه هم آرتیفکت است. بدون نسخهٔ صریح به پیش‌فرض همان توزیع میون وابسته‌اید. Wrapper نسخهٔ میون را ثابت می‌کند. قفل کردن نسخهٔ Compiler و Surefire و Jar در والد رفتار را کامل‌تر می‌کند. help:describe جزئیات پارامتر همان افزونه را می‌گوید به شرطی که نسخه همان باشد که پروژه استفاده می‌کند. تمرین: خط نحوی غلط آخرین --- قبل از خطا compiler باشد. assertion غلط خط قبل surefire و JAR ساخته نشود. app.properties را با jar tf داخل JAR پیدا کنید.
 
-نسخهٔ خود Plugin را در `pluginManagement` والد قفل کنید. encoding پیش‌فرض را UTF-8 بگذارید (`project.build.sourceEncoding`) تا حرف فارسی یا نماد در سورس روی ماشین با locale دیگر نشکند.
+## ۱۶.۳ جمع‌بندی
 
-Annotation Processor اگر در مسیر پردازنده باشد حین همین Goal اجرا می‌شود. Processor شکست‌خورده خطای Compile است، حتی اگر سورس دست‌نویس شما درست باشد.
-
-## ۱۶.۲ Resources Plugin کپی است نه ترجمه
-
-Goal `resources` محتوای `src/main/resources` را به `target/classes` کپی می‌کند. Filtering اگر روشن باشد، جای‌نگهدار `${...}` را با property زمان Build عوض می‌کند. اگر روشن نباشد، فایل همان بایت‌ها را دارد.
-
-عارضهٔ رایج: Filtering روشن روی فایل دودویی (تصویر، فونت، keystore) بایت را خراب می‌کند چون آن را متن فرض کرده. فیلتر را به الگوی `*.properties` و `*.xml` محدود کنید. جزئیات در [فصل ۱۸](18-profiles-properties-and-filtering.md).
-
-اگر resource را بعد از Build دستی در `target/classes` عوض کنید، `java` از روی `target/classes` تغییر را می‌بیند ولی `mvn package` بعدی ممکن است JAR را از نو و بدون آن تغییر بسازد. مرجع، پوشهٔ `src` است.
-
-## ۱۶.۳ Surefire تست واحد را اجرا می‌کند
-
-`maven-surefire-plugin` به فاز `test` وصل است. کلاس‌ها را با نام الگو پیدا می‌کند، معمولاً یک JVM جدا fork می‌کند، Test classpath را می‌دهد، و اگر تست شکست بخورد کد خروج غیرصفر برمی‌گرداند. Maven آن را شکست Build می‌کند.
-
-گزارش در `target/surefire-reports` است. وقتی خروجی ترمینال شلوغ است، فایل `.txt` همان نام تست را باز کنید.
-
-تنظیم حافظهٔ تست مال این Plugin است (`argLine`)، نه مال `MAVEN_OPTS`. `argLine` اگر ناآگاهانه از جایی دیگر هم ست شود ممکن است جایگزین شود نه الحاق. وقتی پوشش کد (JaCoCo) و Surefire هر دو `argLine` می‌خواهند، باید ادغام را در مستند همان دو Plugin رعایت کنید وگرنه یکی اثر دیگری را پاک می‌کند.
-
-رد کردن تست:
-
-- `-DskipTests` اجرا را رد می‌کند؛
-- `-Dmaven.test.skip=true` کامپایل تست را هم رد می‌کند.
-
-تست قرمز را با این پرچم‌ها در CI مخفی نکنید.
-
-## ۱۶.۴ Failsafe جای Surefire نیست
-
-`maven-failsafe-plugin` برای تست یکپارچه است: معمولاً `integration-test` اجرا می‌کند و `verify` را محلِ شکستن Build می‌گذارد تا فاز `post-integration-test` همچنان فرصت خاموش کردن محیط را داشته باشد. اگر فقط Goal تست را بدون `verify` وصل کنید، شکست تست یکپارچه ممکن است Build را قرمز نکند. این باگ پیکربندی است که لاگش «تست fail شد» دارد و در پایان `BUILD SUCCESS`.
-
-نام کلاس‌ها را الگوی Failsafe (`*IT.java` و مانند آن) نگه دارید تا Surefire آن‌ها را به‌اشتباه در فاز `test` نبرد.
-
-## ۱۶.۵ Jar Plugin بایگانی می‌سازد
-
-`maven-jar-plugin` در فاز `package` محتوای `target/classes` را در JAR می‌گذارد. کلاس تست وارد نمی‌شود. وابستگی‌ها وارد نمی‌شوند. `Main-Class` فقط با پیکربندی Manifest می‌آید؛ [فصل ۱۳](13-running-the-artifact.md).
-
-فایل‌های اضافی Manifest، مثل `Class-Path` نسبی، قرارداد اجرای بعدی را می‌سازد. اگر آن مسیرها روی سرور وجود نداشته باشند، JAR «کامل» شما در Runtime ناقص است.
-
-برای WAR، به‌جای این Plugin، War Plugin است و چیدمان `WEB-INF/lib` وابستگی‌های `compile` و `runtime` را **کپی** می‌کند. پس «JAR کتابخانه وابستگی را داخل خودش ندارد» برای WAR ساده درست نیست. نوع packaging را همیشه در جمله بیاورید. ادامه در [فصل ۲۰](20-packaging-and-runtime-classpath.md).
-
-## ۱۶.۶ نسخهٔ Plugin بخشی از تعریف Build است
-
-Plugin هم Artifact است و از مخزن می‌آید. بدون نسخهٔ صریح، شما به پیش‌فرض همان توزیع Maven وابسته‌اید. Wrapper نسخهٔ Maven را ثابت می‌کند و این خوب است؛ قفل کردن نسخهٔ Compiler و Surefire و Jar در والد، باقی ماندن رفتار را کامل‌تر می‌کند.
-
-Goal تشخیص:
-
-```bash
-mvn help:describe -Dplugin=compiler -Ddetail
-```
-
-خروجی، پارامترهای همان Plugin را می‌گوید. این از حفظ کردن همهٔ XML بهتر است؛ به شرطی که نسخهٔ Plugin همان باشد که پروژه واقعاً استفاده می‌کند.
-
-## ۱۶.۷ تمرین
-
-1. عمداً یک خط نحوی غلط در `main` بگذارید و ببینید آخرین `---` قبل از خطا `compiler` است.
-2. آن را درست کنید و یک assertion غلط در تست بگذارید؛ خط قبل از شکست `surefire` باشد و JAR ساخته نشود.
-3. `src/main/resources/app.properties` را اضافه کنید، package بگیرید، با `jar tf` داخل JAR پیدایش کنید.
+هر خط --- یک Goal است. خطا را به همان افزونه نسبت دهید. فصل بعد نسخه را یک جا مدیریت می‌کند.
 
 ---
 

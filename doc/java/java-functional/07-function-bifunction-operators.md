@@ -28,135 +28,33 @@
 
 # ۷. Function، BiFunction، UnaryOperator و BinaryOperator
 
-**هدف یادگیری:** خانوادهٔ تبدیل (`T → R`) را کامل بشناسید و Operator را وقتی Type یکسان است درست انتخاب کنید.
+**هدف یادگیری:** خانوادهٔ تبدیل از `T` به `R` را بشناسید و Operator را وقتی نوع یکی است درست انتخاب کنید.
 
 **پیش‌نیاز:** [فصل ۶](06-predicate-and-bipredicate.md).
 
-**خروجی پایان فصل:** می‌توانید `map` / `compute` / کاهش دوتایی را با Function یا Operator بیان کنید و `identity` / `andThen` / `compose` را از هم تفکیک دهید.
+**خروجی پایان فصل:** `map` و `compute` و کاهش دوتایی را با Function یا Operator بیان می‌کنید و `identity` و `andThen` و `compose` را از هم جدا می‌کنید.
 
 ---
 
-## ۱. Function و BiFunction
+## ۷.۱ نگاشت نوع را عوض می‌کند و عملگر می‌گوید نوع همان می‌ماند
 
-```java
-@FunctionalInterface
-public interface Function<T, R> {
-    R apply(T t);
-    default <V> Function<T, V> andThen(Function<? super R, ? extends V> after) { … }
-    default <V> Function<V, R> compose(Function<? super V, ? extends T> before) { … }
-    static <T> Function<T, T> identity() { return t -> t; }
-}
-```
+`Function<T, R>` متد `R apply(T t)` دارد. `andThen` تابع بعدی را روی نتیجه می‌گذارد. `compose` تابع قبلی را روی ورودی می‌گذارد. `identity` ایستا همان مقدار را برمی‌گرداند. `BiFunction<T, U, R>` یعنی `R apply(T t, U u)`. `Order::amount` سفارش را به `BigDecimal` می‌برد. `String::length` رشته را به عدد. `String::repeat` از جاوا ۱۱ دو آرگومان می‌گیرد و رشته می‌دهد. `BigDecimal::max` دو مبلغ را به مبلغ بزرگ‌تر می‌برد. مبلغ سفارش مشتری ۴۲ از خود سفارش درمی‌آید. این تبدیل است نه شرط.
 
-```java
-BiFunction<T, U, R>  →  R apply(T t, U u)
-```
+`UnaryOperator<T>` همان `Function<T, T>` است و `identity` خودش را دارد. `BinaryOperator<T>` همان `BiFunction<T, T, T>` است و `minBy` و `maxBy` با مقایسه‌گر می‌سازد. Operator را وقتی انتخاب کنید که می‌خواهید در امضا به خواننده بگویید نوع عوض نمی‌شود. `String::toUpperCase` یک‌عملی است. `BigDecimal::add` دوعملی است. `names.replaceAll(String::strip)` امضایش `UnaryOperator<String>` است. `Stream.reduce` با یک `BinaryOperator`، یا با مقدار شروع به‌علاوهٔ همان عملگر، روی همین قرارداد سوار است. جمع مبالغ خطوط سفارش نوع را عوض نمی‌کند. تبدیل سفارش به نامه نوع را عوض می‌کند و Function می‌ماند نه Operator.
 
-مثال:
+## ۷.۲ `andThen` یعنی بعدش و `compose` یعنی قبلش
 
-```java
-Function<Order, BigDecimal> amount = Order::amount;
-Function<String, Integer> len = String::length;
+هر دو لوله می‌سازند و فرق در ترتیب خواندن است. `times2` ضرب در دو است و `plus3` به‌علاوهٔ سه. `times2.andThen(plus3)` اول ضرب می‌کند بعد جمع. `times2.compose(plus3)` اول جمع می‌کند بعد ضرب. `a.apply(10)` می‌شود ۲۳. `b.apply(10)` می‌شود ۲۶. `f.andThen(g)` یعنی `g(f(x))`، بعدش g. `f.compose(g)` یعنی `f(g(x))`، قبلش g. برای خوانایی تیم اغلب فقط `andThen` را استاندارد کنید تا جهت ذهنی یکی بماند. مالیات را بعد از تخفیف حساب کردن با برعکس فرق مبلغ مشتری ۴۲ را عوض می‌کند.
 
-BiFunction<String, Integer, String> repeat = String::repeat; // Java 11 String.repeat
-BiFunction<BigDecimal, BigDecimal, BigDecimal> max = BigDecimal::max;
-```
+`Function.identity()` بهتر از `o -> o` است چون قصد را روشن می‌کند و گاهی JVM همان نمونهٔ ثابت را به اشتراک می‌گذارد. `orders.stream().collect(Collectors.toMap(Order::id, Function.identity()))` نقشهٔ شناسه به خود سفارش است. در Map، `merge(key, 1, Integer::sum)` و `compute(key, (k, v) -> v == null ? 1 : v + 1)` و `computeIfAbsent(key, k -> new ArrayList<>())` روزمره‌اند. `Integer::sum` یک `BinaryOperator<Integer>` یا BiFunction است. لامبدای فهرست تازه یک `Function` از کلید به مقدار است. شمارندهٔ موجودی چای با `merge` بدون قفل دستی روی یک خانه جلو می‌رود، به شرطی که خود Map هم‌زمان باشد اگر چند نخ بنویسند. این فصل هنوز آن ایمنی را تضمین نمی‌کند.
 
-## ۲. UnaryOperator و BinaryOperator
+استخراج چندمرحله‌ای متغیر میانی می‌خواهد. `Invoice::customer` و بعد `Customer::email` با `customer.andThen(email)` ایمیل فاکتور را می‌دهد. ارجاع به متد زنجیره نمی‌شود مگر با ترکیب. `Invoice::customer.andThen` به‌خاطر اولویت نحوی `::` لازم است پرانتز یا تبدیل داشته باشد، `((Function<Invoice, Customer>) Invoice::customer).andThen(Customer::email)`. معمولاً متغیر میانی خواناتر است.
 
-```java
-public interface UnaryOperator<T> extends Function<T, T> {
-    static <T> UnaryOperator<T> identity() { return t -> t; }
-}
+## ۷.۳ جمع‌بندی
 
-public interface BinaryOperator<T> extends BiFunction<T, T, T> {
-    static <T> BinaryOperator<T> minBy(Comparator<? super T> c) { … }
-    static <T> BinaryOperator<T> maxBy(Comparator<? super T> c) { … }
-}
-```
+`apply` می‌تواند null بگیرد یا برگرداند. قرارداد را بنویسید. اثر جانبی در Function ممکن است ولی قرارداد ذهنی تبدیل خالص است. لاگ سنگین را در Consumer بگذارید. `subtract` جابه‌جاپذیر نیست. در `reduce` موازی فقط عمل شرکت‌پذیر و ترجیحاً بدون حالت بیرونی. Function نگاشت نوعی به نوع دیگر است. Operator هم‌نوع است. `andThen` و `compose` ترتیب را عوض می‌کنند. یکی را در تیم استاندارد کنید. `identity` و `minBy` و `maxBy` ابزار آمادهٔ کاهش و جمع‌کننده هستند.
 
-کی Operator؟ وقتی می‌خواهید در Signature به خواننده بگویید «نوع عوض نمی‌شود»:
-
-```java
-UnaryOperator<String> upper = String::toUpperCase;
-BinaryOperator<BigDecimal> sum = BigDecimal::add;
-
-List<String> names = …
-names.replaceAll(String::strip); // UnaryOperator<String>
-```
-
-`Stream.reduce(BinaryOperator)` و `reduce(identity, BinaryOperator)` دقیقاً روی همین قرارداد سوارند.
-
-## ۳. `compose` در برابر `andThen`
-
-هر دو Pipeline می‌سازند؛ تفاوت در **ترتیب خواندن**:
-
-```java
-Function<Integer, Integer> times2 = x -> x * 2;
-Function<Integer, Integer> plus3 = x -> x + 3;
-
-Function<Integer, Integer> a = times2.andThen(plus3); // اول ×2 بعد +3
-Function<Integer, Integer> b = times2.compose(plus3); // اول +3 بعد ×2
-
-a.apply(10); // (10*2)+3 = 23
-b.apply(10); // (10+3)*2 = 26
-```
-
-قاعده:
-
-- `f.andThen(g)` ≡ `g(f(x))` — «بعدش g»
-- `f.compose(g)` ≡ `f(g(x))` — «قبلش g»
-
-برای خوانایی تیمی، اغلب فقط `andThen` را استاندارد کنید تا جهت ذهنی یکی بماند.
-
-## ۴. `Function.identity`
-
-```java
-Function<Order, Order> id = Function.identity();
-Map<Id, Order> map = orders.stream()
-        .collect(Collectors.toMap(Order::id, Function.identity()));
-```
-
-بهتر از `o -> o` است چون Intent را روشن می‌کند و گاهی JVM همان Instance ثابت را به اشتراک می‌گذارد.
-
-## ۵. BiFunction در Map API
-
-```java
-map.merge(key, 1, Integer::sum);
-map.compute(key, (k, v) -> v == null ? 1 : v + 1);
-map.computeIfAbsent(key, k -> new ArrayList<>());
-```
-
-اینجا `Integer::sum` یک `BinaryOperator<Integer>` / `BiFunction` است؛ `k -> new ArrayList<>()` یک `Function<? super K, ? extends V>`.
-
-## ۶. استخراج چندمرحله‌ای
-
-```java
-Function<Invoice, Customer> customer = Invoice::customer;
-Function<Customer, String> email = Customer::email;
-Function<Invoice, String> invoiceEmail = customer.andThen(email);
-```
-
-یا Method Reference زنجیره نمی‌شود مگر با Composition؛ `Invoice::customer.andThen…` نیاز به پرانتز/متغیر دارد چون `::` اولویت نحوی محدودی دارد:
-
-```java
-Function<Invoice, String> invoiceEmail =
-        ((Function<Invoice, Customer>) Invoice::customer).andThen(Customer::email);
-```
-
-معمولاً متغیر میانی خواناتر است.
-
-## ۷. دام‌ها
-
-- **Null:** `apply` می‌تواند null بگیرد/برگرداند؛ قرارداد API را document کنید.
-- **اثر جانبی در Function:** ممکن است اما قرارداد ذهنی Function «تبدیل خالص» است؛ لاگ سنگین را در Consumer بگذارید.
-- **BinaryOperator و ترتیب:** `a.subtract(b)` جابه‌جاپذیر نیست؛ در `reduce` موازی فقط عمل Associative و ترجیحاً بدون حالت بیرونی.
-
-## ۸. جمع‌بندی
-
-- Function = نگاشت نوعی به نوع دیگر؛ Operator = هم‌نوع.
-- `andThen` / `compose` ترتیب را عوض می‌کنند؛ یکی را در تیم استاندارد کنید.
-- `identity` و `minBy`/`maxBy` ابزارهای آمادهٔ کاهش و Collector هستند.
+فصل بعد اثری را مدل می‌کند که مقداری برنمی‌گرداند، و مقداری را که فقط اگر لازم شد ساخته می‌شود.
 
 ---
 

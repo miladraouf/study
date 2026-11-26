@@ -28,119 +28,31 @@
 
 # ۱۱. ساخت Functional Interface سفارشی و راهنمای طراحی
 
-**هدف یادگیری:** بدانید کی تایپ استاندارد کافی است و کی باید SAM دامنهٔ خودتان را بسازید؛ قرارداد نام‌گذاری و مستندسازی را رعایت کنید.
+**هدف یادگیری:** بدانید کی نوع استاندارد کافی است و کی باید متد تک‌انتزاعی دامنهٔ خودتان را بسازید، و قرارداد نام و سند را رعایت کنید.
 
 **پیش‌نیاز:** [فصل ۲](02-functional-interface-sam-and-annotation.md) و نقشهٔ پکیج [۵](05-java-util-function-package-map.md).
 
-**خروجی پایان فصل:** می‌توانید برای یک هوک دامنه Interface بنویسید، `@FunctionalInterface` بگذارید، و Default Method کمکی مفید اضافه کنید بدون شکستن SAM.
+**خروجی پایان فصل:** برای قلاب بازپرداخت یک رابط می‌نویسید، حاشیه می‌گذارید، و متد پیش‌فرض کمکی اضافه می‌کنید بدون این‌که تک‌متدی بودن بشکند.
 
 ---
 
-## ۱. قانون اول: اول استاندارد، بعد سفارشی
+## ۱۱.۱ نام دامنه وقتی ارزش دارد که استاندارد فقط شکل را می‌گوید نه معنی را
 
-اگر نقش دقیقاً `T → boolean` یا `T → R` است و نام کسب‌وکار ارزش اضافه‌ای ندارد، از `Predicate` / `Function` استفاده کنید.
+اگر نقش دقیقاً از T به بولی یا از T به R است و نام کسب‌وکار ارزش اضافه ندارد، از `Predicate` یا `Function` استفاده کنید. سفارشی وقتی ارزش دارد که نام دامنه خوانایی API را بالا ببرد، مثل `RefundPolicy` و `RateLimiter` و `SkuNormalizer`. یا استثنای بررسی‌شونده بخشی از قرارداد باشد. یا معنای اضافه دارید، مثلاً همیشه idempotent یا باید thread-safe باشد، و باید در Javadoc نوع بیاید. یا متد پیش‌فرض دامنه می‌خواهید، مثل `RefundPolicy.andThenPolicy`، نه فقط `Predicate.and`. «پرداخت شده» همان Predicate است. «سیاست بازپرداخت فروشگاه» اگر چند قاعده و نام کسب‌وکار دارد، رابط خودش را می‌خواهد.
 
-سفارشی وقتی ارزش دارد که:
+اسکلت این است. `@FunctionalInterface` روی `RefundPolicy`. متد `boolean allows(Order order)` با سندی که می‌گوید true یعنی سفارش واجد شرایط بازپرداخت است. `default and` دیگری را `requireNonNull` می‌کند و سفارشی برمی‌گرداند که هر دو `allows` را با `&&` می‌سنجد. `static paidOnly` یعنی `Order::isPaid`. حاشیه را بگذارید. متد تک‌انتزاعی را با فعل دامنه نام بگذارید نه لزوماً `test` یا `apply`، مگر بخواهید با استاندارد هم‌نام بمانید. در متد پیش‌فرض مثل JDK `Objects.requireNonNull` بگذارید. سفارش مشتری ۴۲ اگر پرداخت نشده `paidOnly` ردش می‌کند. اگر با قاعدهٔ «هنوز برنگشته» `and` شود، هر دو باید بگذرند و دومی اگر اولی رد کرد به‌خاطر `&&` خودتان صدا زده نمی‌شود، نه به‌خاطر متد پیش‌فرض JDK.
 
-1. **نام دامنه** خوانایی API را بالا ببرد (`RefundPolicy`, `RateLimiter`, `SkuNormalizer`)؛
-2. **Checked Exception** بخشی از قرارداد باشد؛
-3. **Semantics اضافه** دارید (مثلاً همیشه idempotent، یا باید Thread-Safe باشد) که باید در Javadoc تایپ بیاید؛
-4. می‌خواهید Default Methodهای دامنه (`RefundPolicy.andThenPolicy`) داشته باشید نه فقط `Predicate.and`.
+## ۱۱.۲ پل به Predicate مفید است و سه آرگومان لخت معمولاً نه
 
-## ۲. اسکلت پیشنهادی
+گاهی هر دو را می‌خواهید. `RefundPolicy` می‌تواند `Predicate<Order>` را گسترش دهد، `allows` را انتزاعی بگذارد، و `test` را پیش‌فرض به `allows` وصل کند. مزیت این است که به `stream.filter(policy)` می‌چسبد. هزینه دو نام برای یک مفهوم است. در Javadoc روشن کنید کدام نام معیار است. جایگزین بدون گسترش، متد آداپتر `asPredicate` است. اگر بیش از دو پارامتر دارید، به‌جای `TriFunction` خودساخته یک نوع زمینه بسازید. `PricingContext` مشتری و سبد و لحظه را در یک رکورد نگه می‌دارد و `Pricer` فقط `Money price(PricingContext ctx)` دارد. خوانایی و تکامل API بهتر از `fn(a,b,c,d)` است. قیمت فنجان اگر بعداً منطقه هم بخواهد، رکورد یک فیلد می‌گیرد و امضای `price` نمی‌شکند.
 
-```java
-@FunctionalInterface
-public interface RefundPolicy {
-    /**
-     * @return true اگر سفارش برای Refund واجد شرایط است
-     */
-    boolean allows(Order order);
+`SqlQuery<T>` با `T execute(Connection c) throws SQLException` دقیقاً دلیلی است که `Function` کافی نیست. الگوهای آداپتر به Function در [فصل ۱۵](15-checked-exceptions-in-lambdas.md) است. این‌ها را نکنید. انفجار `Function2` و `Function3` بدون نیاز. رابط بدون معنای دامنه فقط برای دور زدن جنریک. گذاشتن حالت اجباری داخل رابط تابعی، فیلد در پیاده‌سازی ناشناس پیچیده. برای حالت کلاس واقعی. شکستن تک‌متدی بودن با متد انتزاعی دوم «برای راحتی». تست مثل هر قرارداد است. `paidOnly().allows(paidOrder)` درست است. `paidOnly().and(o -> false).allows(paidOrder)` نادرست است.
 
-    default RefundPolicy and(RefundPolicy other) {
-        Objects.requireNonNull(other);
-        return order -> this.allows(order) && other.allows(order);
-    }
+## ۱۱.۳ جمع‌بندی
 
-    static RefundPolicy paidOnly() {
-        return Order::isPaid;
-    }
-}
-```
+استاندارد برای نقش عمومی است. سفارشی برای زبان دامنه، استثنا، یا قرارداد معنایی. یک متد انتزاعی به‌علاوهٔ پیش‌فرض و ایستای کمکی، با نام فعلی. در صورت نیاز پل به `Predicate` یا `Function` بزنید نه این‌که چرخ را از صفر تکرار کنید.
 
-نکات:
-
-- `@FunctionalInterface` بگذارید؛
-- SAM را با فعل دامنه نام‌گذاری کنید نه لزوماً `test`/`apply` — مگر بخواهید با استاندارد هم‌نام بمانید؛
-- در Default Method، `Objects.requireNonNull` مثل JDK.
-
-## ۳. سازگاری با تایپ استاندارد
-
-گاهی هر دو را می‌خواهید:
-
-```java
-@FunctionalInterface
-public interface RefundPolicy extends Predicate<Order> {
-    boolean allows(Order order);
-
-    @Override
-    default boolean test(Order order) {
-        return allows(order);
-    }
-}
-```
-
-مزیت: به `stream.filter(policy)` می‌چسبد. هزینه: دو نام برای یک مفهوم — در Javadoc روشن کنید کدام Canonical است.
-
-جایگزین بدون extends: متد آداپتر `asPredicate()`.
-
-## ۴. چند آرگومان و Context
-
-اگر بیش از دو پارامتر دارید، به‌جای `TriFunction` خودساخته، یک Type Context بسازید:
-
-```java
-public record PricingContext(Customer customer, Cart cart, Instant at) {}
-
-@FunctionalInterface
-public interface Pricer {
-    Money price(PricingContext ctx);
-}
-```
-
-خوانایی و تکامل API بهتر از `fn(a,b,c,d)` است.
-
-## ۵. Exception در Signature
-
-```java
-@FunctionalInterface
-public interface SqlQuery<T> {
-    T execute(Connection c) throws SQLException;
-}
-```
-
-این دقیقاً دلیلی است که `Function` کافی نیست. الگوهای Adapter به `Function` در [فصل ۱۵](15-checked-exceptions-in-lambdas.md).
-
-## ۶. آنچه نباید بکنید
-
-- انفجار `Function2`, `Function3`, … بدون نیاز؛
-- Interface بدون معنای دامنه فقط برای دور زدن Generics؛
-- گذاشتن State اجباری داخل Functional Interface (فیلد در پیاده‌سازی ناشناس پیچیده) — برای State، کلاس واقعی؛
-- شکستن SAM با متد Abstract دوم «برای راحتی».
-
-## ۷. تست‌پذیری
-
-تایپ سفارشی را مثل هر قرارداد تست کنید:
-
-```java
-assertTrue(RefundPolicy.paidOnly().allows(paidOrder));
-assertFalse(RefundPolicy.paidOnly().and(o -> false).allows(paidOrder));
-```
-
-## ۸. جمع‌بندی
-
-- استاندارد برای نقش‌های عمومی؛ سفارشی برای زبان دامنه، Exception، یا قرارداد معنایی.
-- یک SAM + Default/Static کمکی؛ نام فعلی.
-- در صورت نیاز، پل به `Predicate`/`Function` بزنید نه اینکه چرخ را از صفر تکرار کنید.
+فصل بعد همین نوع‌ها را در متدهایی نشان می‌دهد که هر روز صدا می‌زنید. `removeIf`، `computeIfAbsent`، `Optional.map`، و `Comparator.comparing`.
 
 ---
 

@@ -26,168 +26,29 @@
  }
 </style>
 
-
 # ۹. Operatorهای تبدیل و فیلتر
 
-**هدف یادگیری:** Operator (عملگر)های تبدیل مقدار (`map`، `flatMap`، `concatMap`، `switchMap`) و فیلتر/برش (`filter`، `take`، `skip`، `distinct`) را در Project Reactor بشناسید؛ تفاوت «یک به یک» در برابر «یک به چند» و تأثیر هم‌زمانی در `flatMap` را توضیح دهید؛ و از `cast` / `ofType`، `transform` / `as` برای ماژولار کردن Pipeline استفاده کنید.
+**هدف یادگیری:** عملگرهای تبدیل مقدار و فیلتر و برش را در رآکتور بشناسید، فرق یک‌به‌یک با یک‌به‌چند و هم‌زمانی flatMap را توضیح دهید، و با transform خط لوله را ماژولار کنید.
 
-**پیش‌نیاز:** [فصل ۸](08-creating-publishers.md) — ساخت `Flux` / `Mono`؛ [فصل ۲](02-mental-model-streams-over-time.md) — سیگنال `onNext` / `onComplete` / `onError`.
+**پیش‌نیاز:** [فصل ۸](08-creating-publishers.md)؛ [فصل ۲](02-mental-model-streams-over-time.md).
 
-**خروجی پایان فصل:** برای یک سناریو انتخاب می‌کنید `map` کافی است یا `flatMap`؛ می‌دانید `concatMap` ترتیب را حفظ می‌کند و `switchMap` فقط آخرین inner را نگه می‌دارد؛ و Pipeline فیلتر/برش را بدون از دست دادن قرارداد Reactive می‌نویسید.
-
----
-
-## ۹.۱ `map` — تبدیل هم‌زمان یک به یک
-
-`map` هر `onNext` ورودی را به **یک** مقدار خروجی تبدیل می‌کند؛ inner Publisher نمی‌سازد.
-
-```java
-Flux.just("a", "bb", "ccc")
-    .map(String::length)
-    .subscribe(System.out::println); // 1, 2, 3
-```
-
-| ویژگی | `map` |
-|--------|--------|
-| نسبت ورود/خروج | ۱ → ۱ |
-| Async | خیر (مگر خود تابع blocking باشد — anti-pattern) |
-| Backpressure (فشار معکوس) | همان نرخ upstream |
-
-> **دام رایج:** داخل `map` فراخوانی blocking (JDBC، `Thread.sleep`) — Thread تولیدکننده را قفل می‌کند؛ برای I/O از `flatMap` + `subscribeOn` روی Scheduler مناسب است (فصل ۱۴).
+**خروجی پایان فصل:** برای سناریو می‌گویید map کافی است یا flatMap؛ می‌دانید concatMap ترتیب را حفظ می‌کند و switchMap فقط آخرین داخلی را نگه می‌دارد.
 
 ---
 
-## ۹.۲ `flatMap`، `concatMap`، `switchMap` — یک به چند
+## ۹.۱ map یک‌به‌یک است و flatMap ناشر تازه می‌سازد
 
-وقتی هر item باید **Publisher جدید** (مثلاً `Mono` از WebClient) تولید کند، از خانوادهٔ `flatMap` استفاده می‌کنید.
+`map` هر بعدی را به یک مقدار خروجی تبدیل می‌کند و ناشر داخلی نمی‌سازد. سه رشته به طول‌های یک دو سه. نسبت یک به یک است، ناهم‌زمان نیست مگر خود تابع مسدود باشد که ضدالگوست، و فشار معکوس همان نرخ بالادست است. فراخوانی JDBC یا خواب داخل map نخ تولیدکننده را قفل می‌کند. برای ورودی‌خروجی flatMap با اشتراک روی زمان‌بند مناسب. طول نام کالا را این‌طور map کنید نه موجودی پایگاه را.
 
-```java
-Flux.just(1, 2, 3)
-    .flatMap(i -> Flux.range(i, 2)) // هر i → چند onNext
-    .subscribe(System.out::print);   // ترتیب merge شده نامشخص
-```
+وقتی هر قلم باید ناشر تازه بسازد مثل مونو از کلاینت وب، خانوادهٔ flatMap. بازه از هر عدد دو قلم، ادغام با ترتیب نامشخص. flatMap همهٔ داخلی‌ها را ادغام می‌کند با هم‌زمانی پیش‌فرض نامحدود و ترتیب حفظ نمی‌شود. concatMap یک داخلی تا تکمیل بعد بعدی، ترتیبی، ترتیب حفظ. switchMap داخلی تازه قبلی را لغو می‌کند و فقط آخرین منبع فعال است. جست‌وجوی تایپ‌اِهد فقط آخرین پرس‌وجو مهم است. برای گذردهی بالا هم‌زمانی صریح مثل شانزده درخواست هم‌زمان روی شناسه‌ها. هم‌زمانی بالا بدون فشار معکوس صف یا سرریز می‌سازد. اثر جانبی هر داخلی اشتراک جدا دارد و لغو بالادست باید همه را دور بیندازد. اگر ترتیب پاسخ مهم است concatMap. اگر فقط آخرین نتیجه switchMap. اگر حداکثر موازی با قبول درهم flatMap. خطوط سفارش مشتری ۴۲ را اگر باید پشت‌سرهم شارژ شوند concatMap کنید نه flatMap بی‌حد.
 
-| Operator | رفتار inner | هم‌زمانی inner | ترتیب خروجی |
-|----------|-------------|----------------|-------------|
-| **`flatMap`** | همه innerها merge | پیش‌فرض: نامحدود (`256` prefetch) | **حفظ نمی‌شود** |
-| **`concatMap`** | یک inner تا complete، بعد بعدی | ۱ (sequential) | **حفظ می‌شود** |
-| **`switchMap`** | inner جدید → cancel قبلی | فقط آخرین فعال | فقط آخرین منبع |
+## ۹.۲ فیلتر برش می‌کند و نوع را امن جدا می‌کند
 
-```java
-// جستجوی تایپ‌اhead: فقط آخرین query مهم است
-Flux.just("java", "reactor", "flux")
-    .switchMap(q -> searchService.search(q)) // inner قبلی cancel
-    .subscribe(System.out::println);
-```
+بازهٔ یک تا ده، زوج‌ها، دو تا اول یعنی دو و چهار. filter ناخواسته را رد می‌کند. take حداکثر تعداد یا مدت. skip رد اولیه. distinct تکرار را با حافظهٔ کلید حذف می‌کند. takeUntil و takeWhile قطع بر اساس شرط. distinct روی جریان نامتناهی بدون کران حافظه را رشد می‌دهد. ofType فقط صحیح را نگه می‌دارد و بقیه را می‌اندازد. cast روی ناهماهنگی خطا می‌دهد. وقتی نوع تضمین شده cast، وقتی فیلتر نوع امن ofType. تابع trim و بزرگ را با transform روی فلاکس اعمال کنید تا عملگر تکراری تودرتو نشود. as برای تبدیل به نوع دیگر مثل تکرارپذیر. در مونو flatMap سطح را صاف می‌کند. map مونو تو در تو می‌ساخت. نقشهٔ ذهنی: map یک‌به‌یک، flatMap درهم، concatMap پشت‌سرهم، switchMap فقط آخرین. flatMap بی‌حد روی هزار شناسه با هم‌زمانی و مهلت. switchMap برای پرداخت ممکن است داخلی را لغو کند پس بدون اثر از تکرار طراحی کنید. مسدود در map با انتشار روی کشسان محدود فصل ۱۴.
 
-### وقتی هم‌زمانی `flatMap` مهم است
+## ۹.۳ جمع‌بندی
 
-- **Throughput بالا:** `flatMap(fn, concurrency)` یا `flatMap(fn, concurrency, prefetch)` — مثلاً ۳۲ درخواست HTTP هم‌زمان.
-- **فشار به downstream:** concurrency بالا بدون Backpressure مناسب → صف یا خطای overflow (فصل ۱۳).
-- **Side effect:** هر inner ممکن است subscribe جدا داشته باشد؛ لغو upstream باید همه innerها را dispose کند.
-
-```java
-ids.flatMap(id -> repository.findById(id), 16)
-   .subscribe(dto -> ...);
-```
-
-> **قاعدهٔ انگشت:** ترتیب پاسخ مهم است → `concatMap`؛ فقط آخرین نتیجه → `switchMap`؛ حداکثر موازی‌سازی با قبول shuffle → `flatMap`.
-
----
-
-## ۹.۳ فیلتر و برش: `filter`، `take`، `skip`، `distinct`
-
-```java
-Flux.range(1, 10)
-    .filter(n -> n % 2 == 0)
-    .take(2)
-    .subscribe(System.out::println); // 2, 4
-```
-
-| Operator | نقش |
-|----------|-----|
-| `filter(Predicate)` | رد itemهای ناخواسته |
-| `take(n)` / `take(Duration)` | حداکثر n item یا مدت |
-| `skip(n)` / `skip(Duration)` | رد اولیه |
-| `distinct()` / `distinct(keyFn)` | حذف تکرار (حافظهٔ key) |
-
-`takeUntil` / `takeWhile` برای قطع بر اساس شرط؛ `skipUntil` برای شروع بعد از رویداد.
-
-> **دام:** `distinct()` روی جریان نامتناهی بدون bound → رشد حافظه؛ برای پنجرهٔ زمانی `window` + distinct محلی (فصل ۱۵).
-
----
-
-## ۹.۴ `cast` و `ofType`
-
-وقتی `Flux<?>` یا سلسله‌مراتب نوع دارید:
-
-```java
-Flux<?> mixed = Flux.just(1, "two", 3.0);
-
-mixed.ofType(Integer.class)  // فقط Integer؛ بقیه drop
-     .subscribe(System.out::println);
-
-mixed.cast(Number.class)     // ClassCastException روی mismatch
-     .subscribe(...);
-```
-
-| | `ofType` | `cast` |
-|---|----------|--------|
-| item نامناسب | نادیده | `onError` |
-| کاربرد | فیلتر نوع امن | وقتی نوع تضمین شده |
-
----
-
-## ۹.۵ `transform` و `as` — استخراج Pipeline
-
-```java
-Function<Flux<String>, Flux<String>> trimAndUpper =
-    f -> f.map(String::trim).map(String::toUpperCase);
-
-Flux.just("  a ", " b")
-    .transform(trimAndUpper)
-    .subscribe(System.out::println);
-```
-
-- **`transform`:** برای `Flux` → `Flux` (یا `Mono` → `Mono` با overload).
-- **`as`:** تبدیل به نوع دیگر (مثلاً `toIterable()`، adapterهای سفارشی).
-
-این الگو Operatorهای تکراری را در یک تابع واحد جمع می‌کند بدون nested subscribe.
-
----
-
-## ۹.۶ `flatMap` در `Mono`
-
-```java
-Mono<UserId> userId = Mono.just(new UserId("u1"));
-
-Mono<User> user = userId.flatMap(id -> userRepository.findById(id));
-// اگر findById Mono برگرداند، flatMap یک سطح flatten می‌کند
-```
-
-`map` اینجا `Mono<Mono<User>>` می‌ساخت؛ `flatMap` → `Mono<User>`.
-
----
-
-## ۹.۷ Marble ذهنی (خلاصه)
-
-```text
-map:     1--2--3  →  10-20-30
-flatMap: 1--2     →  1a-1b-2a-2b  (ترتیب interleave)
-concatMap: 1--2   →  1a-1b----2a-2b
-switchMap: 1--2--3 سریع → فقط inner مربوط به 3 کامل می‌شود
-```
-
----
-
-## ۹.۸ جمع‌بندی و دام‌ها
-
-| دام | اصلاح |
-|-----|--------|
-| `flatMap` بی‌حد روی هزار id | `concurrency` + timeout |
-| `switchMap` برای پرداخت/تراکنش | ممکن است inner cancel شود — idempotent طراحی کنید |
-| `distinct` روی stream بی‌پایان | bound یا TTL |
-| blocking در `map` | `publishOn` + boundedElastic (فصل ۱۴) |
+یک‌به‌یک map. یک‌به‌چند با انتخاب ترتیب یا آخرین یا موازی. فیلتر و برش را با کران حافظه بنویسید. فصل بعد می‌گوید سرد و داغ و لغو چه بر سر منبع می‌آورند.
 
 ---
 

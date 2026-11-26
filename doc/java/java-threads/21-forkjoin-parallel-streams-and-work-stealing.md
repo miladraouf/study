@@ -28,112 +28,33 @@
 
 # ۲۱. ForkJoin، Parallel Stream و Work-Stealing
 
-**هدف یادگیری:** بفهمید ForkJoinPool برای کار CPU تجزیهپذیر ساخته شده، Parallel Stream از کدام Pool می‌خورد، و چرا Blocking داخل آن کل سرور را کند می‌کند.
+**هدف یادگیری:** بفهمید ForkJoinPool برای کار پردازنده‌ای قابل‌تجزیه ساخته شده، جریان موازی از کدام استخر می‌خورد، و چرا مسدود شدن داخل آن کل سرور را کند می‌کند.
 
 **پیش‌نیاز:** [فصل ۱۲](12-executors-thread-pools-and-rejection-policies.md) و [فصل ۱۸](18-completablefuture-everyday-async.md)
 
-**خروجی پایان فصل:** یک `RecursiveTask` کوچک می‌نویسید؛ Parallel Stream را فقط برای CPU-bound روی دادهٔ محلی توجیه می‌کنید؛ و `commonPool` را در Production برای I/O ممنوع می‌کنید.
+**خروجی پایان فصل:** جمع آرایهٔ قیمت را با `RecursiveTask` می‌شکنید، جریان موازی را فقط برای کار پردازنده روی دادهٔ محلی توجیه می‌کنید، و استخر مشترک را در تولید برای ورودی‌خروجی ممنوع می‌کنید.
 
 ---
 
-## ۲۱.۱ ایدهٔ Work-Stealing
+## ۲۱.۱ دزدی کار هسته را پر می‌کند به شرطی که کارگر منتظر نماند
 
-کار به تکه‌های کوچک (Task) شکسته می‌شود. هر Worker یک Deque دارد: کار جدید را Fork می‌کند؛ اگر بیکار شد از **دیگران می‌دزدد**. هدف: همهٔ Coreها پر بمانند بدون صف مرکزی داغ.
+کار به تکه‌های کوچک شکسته می‌شود. هر کارگر یک صف دوطرفه دارد. کار تازه را fork می‌کند و اگر بیکار شد از دیگران می‌دزدد. هدف این است که همهٔ هسته‌ها پر بمانند بدون یک صف مرکزی داغ. مناسب الگوریتم تقسیم و حل است، مرتب‌سازی، کاهش روی آرایه یا درخت، محاسبهٔ خالص. نامناسب هر کاری است که نخ را park کند. قفل، پایگاه، HTTP. کارگر دزدیده نمی‌شود در حالی که مشغول انتظار است و موازی‌سازی خفه می‌شود. جمع قیمت‌های محلی نامزد است. خواندن موجودی از پایگاه داخل همان تکه نامزد نیست.
 
-مناسب: الگوریتم Divide-and-Conquer، مرتب‌سازی، کاهش روی آرایه/درخت، محاسبهٔ خالص.
+`RecursiveTask` وقتی نتیجه برمی‌گرداند و `RecursiveAction` وقتی برنمی‌گرداند. در `compute` اگر بازه از آستانه کوچک‌تر است همان نخ جمع می‌کند. وگرنه وسط را می‌گیرد، نیمهٔ چپ را `fork` می‌کند، نیمهٔ راست را خودش `compute` می‌کند، و بعد `join` چپ. این الگو صف را از forkهای بی‌مصرف پر نمی‌کند. آستانه خیلی کوچک یعنی سربار غالب. آستانه خیلی بزرگ یعنی هسته بیکار. `new ForkJoinPool().invoke` کار را تا جواب جلو می‌برد. برای جمع ده هزارتایی قیمت چای، شکستن تا آخر آرایه کندتر از یک حلقه است.
 
-نامناسب: هر Task که Thread را park کند (قفل، DB، HTTP) — Worker دزدیده نمی‌شود در حالی که «مشغول انتظار» است؛ موازی‌سازی خفه می‌شود.
+## ۲۱.۲ استخر مشترک میز کوچک همهٔ کتابخانه‌هاست
 
-## ۲۱.۲ `RecursiveTask` / `RecursiveAction`
+`ForkJoinPool.commonPool` استخر پیش‌فرض مشترک JVM است. اندازه‌اش تقریباً تعداد پردازندهٔ دیده‌شده منهای یک است و جزئیات نسخه فرق دارد. مصرف‌کنندگانش `supplyAsync` بدون Executor، `Arrays.parallelSort`، جریان موازی، و بعضی کتابخانه‌ها هستند. اگر در یک درخواست وب جریان موازی روی این استخر بزنید و جای دیگر آیندهٔ ناهمگام بدون Executor با ورودی‌خروجی، همه سر یک میز کوچک دعوا می‌کنند. `getParallelism` را بشناسید. در کانتینر تعداد پردازندهٔ دیده‌شده ممکن است غلط باشد مگر JVM از کانتینر آگاه باشد. همان بحث عملیات در java-internals.
 
-```java
-public final class SumTask extends RecursiveTask<Long> {
-    private static final int THRESHOLD = 10_000;
-    private final int[] arr;
-    private final int lo, hi;
+`list.parallelStream().map(this::cpuHeavy).toList()` فقط یک جریان با پرچم موازی است و ForkJoin زیر آن است. استفادهٔ معقول وقتی است که داده در حافظه باشد، عمل پردازنده‌محور باشد، ترتیب اجباری گران نباشد، هزینهٔ هر عنصر از سربار تقسیم بیشتر باشد، و حالت مشترک تغییرپذیر بدون ساختار هم‌زمان نباشد. داخل سرور ترجیحاً استخر اختصاصی نه استخر مشترک. `ForkJoinPool` با چهار نخ می‌سازید، `submit` می‌کنید که داخلش `parallelStream` را `join` کند. این‌که جریان موازی از کدام استخر بخورد به نخ جاری ForkJoin بستگی دارد. الگو رایج است. در نسخهٔ JDK خودتان تست و تأیید کنید. `forEach` روی موازی ترتیب نامشخص دارد. `forEachOrdered` گران است. `findFirst` با موازی ممکن است بیشتر کار کند.
 
-    public SumTask(int[] arr, int lo, int hi) {
-        this.arr = arr;
-        this.lo = lo;
-        this.hi = hi;
-    }
+## ۲۱.۳ جمع‌بندی
 
-    @Override
-    protected Long compute() {
-        if (hi - lo <= THRESHOLD) {
-            long s = 0;
-            for (int i = lo; i < hi; i++) s += arr[i];
-            return s;
-        }
-        int mid = (lo + hi) >>> 1;
-        SumTask left = new SumTask(arr, lo, mid);
-        SumTask right = new SumTask(arr, mid, hi);
-        left.fork();                 // ناهمگام
-        long r = right.compute();    // جاری همین را انجام می‌دهد
-        long l = left.join();
-        return l + r;
-    }
-}
+اگر مجبورید داخل این استخر مسدود شوید، `ForkJoinPool.managedBlock` می‌تواند کارگر جبرانی بسازد تا موازی ماندن حفظ شود. پیچیده است و برای ورودی‌خروجی انبوه مسیر غلط. مسیر درست ورودی‌خروجی روی Executor یا نخ مجازی جداست. دام‌ها این‌هاست. جریان موازی روی فهرست ده عنصری کندتر از ترتیبی است. لامبدایی که به `ArrayList` مشترک `add` می‌کند داده را فاسد می‌کند. `parallel` وسط خط لوله‌ای که از پایگاه می‌خواند تعداد اتصال غافلگیرکننده می‌سازد. قفل گرفتن در یک تکه و تکهٔ دیگر همان قفل، بن‌بست را با دزدی کار سخت‌تر قابل‌اشکال‌زدایی می‌کند.
 
-long sum = new ForkJoinPool().invoke(new SumTask(arr, 0, arr.length));
-```
+ForkJoin برای پردازندهٔ قابل‌تجزیه است نه برای سرولت. جریان موازی جادوی سرعت نیست. همان استخر و همان مسابقه. استخر مشترک را با مسدود شدن شریک نکنید. آستانه و استخر اختصاصی را اندازه بگیرید.
 
-الگوی `fork` چپ + `compute` راست از اشباع صف با Forkهای بی‌مصرف می‌کاهد. آستانه خیلی کوچک = Overhead غالب؛ خیلی بزرگ = Core بیکار.
-
-`RecursiveAction` برای وقتی مقدار برنمی‌گردانید.
-
-## ۲۱.۳ `ForkJoinPool.commonPool()`
-
-Pool پیش‌فرض مشترک JVM. اندازه تقریباً `Runtime.availableProcessors() - 1` (جزئیات نسخه فرق دارد).
-
-مصرف‌کنندگان:
-
-- `CompletableFuture.supplyAsync` بدون Executor؛
-- `Arrays.parallelSort` و Parallel Stream؛
-- بعضی کتابخانه‌ها.
-
-اگر در یک Request وب، Parallel Stream روی commonPool بزنید و جای دیگر CF بدون Executor با I/O، همه سر یک میز کوچک دعوا می‌کنند.
-
-`ForkJoinPool.commonPool().getParallelism()` را بشناسید. در Container، تعداد Processor دیده‌شده ممکن است غلط باشد مگر JVM پرچم Container aware (فصل‌های java-internals عملیات).
-
-## ۲۱.۴ Parallel Stream
-
-```java
-list.parallelStream().map(this::cpuHeavy).toList();
-```
-
-این فقط یک `stream()` با Flag موازی است؛ ForkJoin زیر آن است. شرایط استفادهٔ معقول:
-
-- داده در حافظه، عملیات CPU-bound، بدون ترتیب اجباری گران؛
-- هزینهٔ هر عنصر از Overhead تقسیم بیشتر؛
-- هیچ حالت مشترک mutable بدون ساختار Concurrent؛
-- داخل سرور: ترجیحاً روی **Pool اختصاصی** نه commonPool.
-
-ساخت Pool اختصاصی:
-
-```java
-ForkJoinPool custom = new ForkJoinPool(4);
-List<R> out = custom.submit(() -> data.parallelStream().map(...).toList()).join();
-```
-
-(رفتار «parallelStream از کدام Pool» به Thread جاری ForkJoin بستگی دارد؛ این الگو رایج است. آن را تست کنید و در نسخهٔ JDK خودتان تأیید کنید.)
-
-ترتیب `forEach` روی parallel نامشخص است؛ `forEachOrdered` گران است. `findFirst` با parallel ممکن است بیشتر کار کند.
-
-## ۲۱.۵ `ManagedBlocker`
-
-اگر مجبورید داخل FJP مسدود شوید، `ForkJoinPool.managedBlock` می‌تواند Worker جبرانی بسازد تا Parallelism حفظ شود — پیچیده و برای I/O انبوه مسیر غلط. مسیر درست: I/O روی Executor/VT جدا.
-
-## ۲۱.۶ دام‌ها
-
-- Parallel Stream روی لیست ۱۰ عنصری: کندتر از Sequential.
-- Lambda با `ArrayList.add` مشترک: فساد.
-- `parallel()` وسط Pipeline که از DB می‌خواند: N اتصال غافلگیرکننده.
-- قفل گرفتن در Task FJP + Task دیگر همان قفل: Deadlock با Work-Stealing سخت‌تر Debug می‌شود.
-
-## ۲۱.۷ جمع‌بندی
-
-ForkJoin برای CPU تجزیهپذیر است نه برای Servlet. Parallel Stream جادوی سرعت نیست؛ همان Pool و همان Race. commonPool را با Blocking شریک نشوید. آستانه و اختصاص Pool را اندازه بگیرید.
+فصل بعد زمینهٔ هر درخواست را از نخ جدا می‌کند. چرا شناسهٔ ردیابی مشتری ۴۲ در استخر به درخواست بعدی می‌چسبد و در آیندهٔ ناهمگام غیب می‌شود.
 
 ---
 

@@ -28,100 +28,39 @@
 
 # ۱۸. `CompletableFuture` روزمره
 
-**هدف یادگیری:** زنجیرهٔ Async بدون بلوکه کردن بی‌مورد Worker بنویسید، Executor را صریح بدهید، و خطا و Timeout را در Pipeline گم نکنید.
+**هدف یادگیری:** زنجیرهٔ ناهمگام را بدون بلوکه کردن بی‌مورد کارگر بنویسید، Executor را صریح بدهید، و خطا و مهلت را در خط لوله گم نکنید.
 
-**پیش‌نیاز:** [فصل ۱۳](13-callable-future-timeout-and-cancellation.md)؛ Lambda: [java-functional](../java-functional/00-README.md)
+**پیش‌نیاز:** [فصل ۱۳](13-callable-future-timeout-and-cancellation.md)؛ لامبدا: [java-functional](../java-functional/00-README.md)
 
-**خروجی پایان فصل:** دو سرویس را با `thenCombine` موازی می‌کنید؛ `exceptionally`/`handle` می‌گذارید؛ و می‌دانید `get()` روی Request Thread آخرین راه است نه اول.
+**خروجی پایان فصل:** قیمت و موجودی را با `thenCombine` موازی می‌کنید، `exceptionally` یا `handle` می‌گذارید، و می‌دانید `get` روی نخ درخواست آخرین راه است نه اول.
 
 ---
 
-## ۱۸.۱ چرا فراتر از `Future`؟
+## ۱۸.۱ `get` نخ را می‌خواباند و استخر مشترک جای ورودی‌خروجی نیست
 
-`Future.get()` Thread را می‌خواباند. `CompletableFuture` هم `Future` است هم CompletionStage: «وقتی تمام شد، این تابع را اجرا کن».
+`Future.get` نخ جاری را نگه می‌دارد. `CompletableFuture` هم Future است هم CompletionStage. یعنی وقتی تمام شد این تابع را اجرا کن. `supplyAsync(() -> fetch(), ioPool)` کار را روی استخری که خودتان داده‌اید شروع می‌کند. بدون Executor، `supplyAsync` روی `ForkJoinPool.commonPool` می‌رود. برای ورودی‌خروجی مسدود در سرور اغلب غلط است، چون استخر مشترک کوچک را خفه می‌کند. خواندن موجودی چای اگر روی همان استخر مشترک بلوکه شود، بقیهٔ کار محاسباتی فرآیند هم پشتش می‌مانند. همیشه استخر مناسب را پاس دهید.
 
-```java
-CompletableFuture<String> f = CompletableFuture.supplyAsync(() -> fetch(), ioPool);
-```
+شروع کار با `supplyAsync` و `runAsync` است. `completedFuture` از قبل آماده است. `new CompletableFuture` و بعد `complete` یا `completeExceptionally` پل به بازخوانی قدیمی است. `orTimeout` و `completeOnTimeout` از جاوا ۹ ضرب‌الاجل را داخل خود آینده می‌گذارند. یک آینده را از دو جای ناهماهنگ تمام نکنید. `complete` اول برنده می‌شود و بقیه false برمی‌گردانند.
 
-بدون Executor، `supplyAsync` روی `ForkJoinPool.commonPool()` می‌رود — برای Blocking I/O در سرور اغلب **غلط** است (Pool مشترک کوچک را خفه می‌کند). همیشه Pool مناسب پاس دهید.
+`thenApply` مقدار را نگاشت می‌کند. `thenCompose` مرحلهٔ تودرتو را صاف می‌کند، مثل flatMap، وقتی مرحلهٔ بعد خودش ناهمگام است. `thenAccept` و `thenRun` اثر جانبی‌اند و مقدار خروجی ندارند. شناسهٔ کاربر را ناهمگام بگیرید، با `thenCompose` کاربر را از استخر ورودی‌خروجی بار کنید، و با `thenApply` به نمایه تبدیل کنید. اگر `loadUser` خودش آینده برمی‌گرداند، `thenApply` به آیندهٔ تودرتو می‌رسد. `thenCompose` درست است. پسوند `Async`، مثل `thenApplyAsync`، اجرا را به Executor می‌سپارد. بدون آن ممکن است روی نخی اجرا شود که مرحلهٔ قبل را تمام کرده، گاهی همان نخی که `complete` کرده. برای ورودی‌خروجی بعدی، Async به‌علاوهٔ استخر صریح.
 
-## ۱۸.۲ ساخت و تکمیل
+## ۱۸.۲ دو شاخه فقط وقتی موازی‌اند که هر کدام جدا شروع شده باشد
 
-| روش | نقش |
-|------|------|
-| `supplyAsync` / `runAsync` | شروع کار |
-| `completedFuture(v)` | از قبل آماده |
-| `new CompletableFuture<>()` سپس `complete` / `completeExceptionally` | پل با Callback قدیمی |
-| `orTimeout` / `completeOnTimeout` (Java 9+) | Deadline داخل خود CF |
+قیمت و موجودی را هر کدام با استخر ورودی‌خروجی شروع کنید و `price.thenCombine(stock, View::of)` نما را وقتی هر دو رسیدند بسازید. `allOf` یعنی همه تمام شوند و نتیجه‌اش `Void` است. خودتان روی هر کدام `join` می‌کنید. `anyOf` اولی که برسد را می‌دهد، نوعش `Object` است و تبدیل را با احتیاط انجام دهید. دو `thenApply` پشت‌سرهم ترتیبی‌اند. موازی واقعی فقط اگر هر شاخه ناهمگام روی استخر یا نخ مجازی جدا شروع شود. سفارش ۴۲ اگر قیمت را بعد از موجودی در همان زنجیرهٔ بدون Async بخواند، دو رفت‌وبرگشت را سری کرده نه موازی.
 
-هرگز یک CF را از دو جای بی‌هماهنگی `complete` نکنید مگر `complete` اول برنده شود (بقیه false برمی‌گردانند).
+خطا خط لوله را رد می‌کند تا یک بازیابی. `exceptionally` مقدار جایگزین می‌دهد. `handle` هم مقدار و هم خطا را می‌بیند و اگر خطا null نبود جایگزین را برمی‌گرداند. `whenComplete` برای لاگ است بدون عوض کردن نتیجه. اگر در `thenApply` پرتاب کنید، آینده به‌صورت استثنایی تمام می‌شود. استثنای بررسی‌شده داخل لامبدا باید پیچیده شود. مجموعهٔ [exceptions — فصل ۱۵](../exceptions/15-exceptions-in-threads-async-completablefuture.md).
 
-## ۱۸.۳ زنجیره: `thenApply`، `thenCompose`، `thenAccept`
+## ۱۸.۳ انتظار را به مرز ببرید و لغو را جادو ندانید
 
-- `thenApply`: نگاشت مقدار (`Function<T,R>`).
-- `thenCompose`: صاف کردن `CompletionStage` تودرتو (مثل `flatMap`) — وقتی مرحلهٔ بعد خودش Async است.
-- `thenAccept` / `thenRun`: Side Effect، بدون مقدار خروجی.
+`join` مثل `get` است ولی استثنا را بررسی‌نشده در `CompletionException` می‌پیچد. هر دو نخ جاری را می‌خوابانند. در بازخوانی داخل استخر مشترک، `join` روی کار دیگری از همان استخر خطر اشباع دارد. در وب سنتی زنجیره را تا لایهٔ وفق‌دهنده ببرید و یک‌بار در مرز، با مهلت، منتظر بمانید. یا از اول نخ مجازی و کد ترتیبی. فصل ۲۳. `cancel(true)` روی این آینده ممکن است کار `supplyAsync` را قطع نکند اگر پیاده‌سازی به آن کارگر وصل نباشد. مهلت را با `orTimeout` به‌علاوهٔ بستن منبع، مثل لغو کلاینت HTTP، صریح طراحی کنید. این نوع آینده جادوی لغو سراسری نیست.
 
-```java
-CompletableFuture<Profile> profile =
-        userIdAsync(req)
-                .thenCompose(id -> loadUser(id, ioPool))
-                .thenApply(User::toProfile);
-```
+دام روزمره فراموش کردن Executor است، که می‌شود استخر مشترک به‌علاوهٔ ورودی‌خروجی مسدود. `thenApply` که آیندهٔ دیگر برمی‌گرداند به‌جای `thenCompose`. `get` در حلقهٔ داغ نخ سرولت. بلعیدن خطا بدون `exceptionally` و غافلگیری `join` در انتها. شروع نوبتی دو آینده که خیال می‌کردید موازی‌اند.
 
-اگر `loadUser` خودش CF برمی‌گرداند، `thenApply` به `CF<CF<User>>` می‌رسید؛ `thenCompose` درست است.
+## ۱۸.۴ جمع‌بندی
 
-پسوند `Async` (`thenApplyAsync`) اجرا را به Executor می‌سپارد؛ بدون آن ممکن است روی Thread تکمیل‌کنندهٔ قبلی اجرا شود (گاهی Threadای که `complete` کرده). برای I/O بعدی، Async + Pool صریح.
+این آینده برای ترکیب ناهمگام و خطاست، نه برای پنهان کردن استخر. Executor صریح، `thenCompose` برای تودرتو، `thenCombine` و `allOf` برای موازی، مهلت اجباری. اگر کد ترتیبی روی نخ مجازی ساده‌تر است، به زور این زنجیره را ننویسید.
 
-## ۱۸.۴ ترکیب چند کار
-
-```java
-CompletableFuture<Price> price = fetchPrice(id, ioPool);
-CompletableFuture<Stock> stock = fetchStock(id, ioPool);
-
-CompletableFuture<View> view = price.thenCombine(stock, View::of);
-```
-
-`allOf` برای «همه تمام شوند» (نتیجه `Void`؛ خودتان `join` روی هر کدام). `anyOf` برای اولی که برسد (نوع `Object`؛ Cast با احتیاط).
-
-موازی‌سازی واقعی فقط اگر هر شاخه Async روی Pool/VT جدا شروع شود؛ دو `thenApply` پشت‌سرهم Sequentialاند.
-
-## ۱۸.۵ خطا
-
-خطا Pipeline را skip می‌کند تا یک بازیابی:
-
-```java
-.fetch()
-.exceptionally(ex -> fallback())
-.handle((ok, ex) -> ex == null ? ok : fallback(ex));
-```
-
-`whenComplete` برای لاگ بدون تغییر نتیجه. اگر در `thenApply` پرتاب کنید، CF exceptionally complete می‌شود.
-
-Checked Exception داخل Lambda باید Wrap شود. مجموعهٔ [exceptions — فصل ۱۵](../exceptions/15-exceptions-in-threads-async-completablefuture.md).
-
-## ۱۸.۶ بلوکه کردن: `join` در برابر `get`
-
-`join()` مثل `get` است ولی Unchecked می‌پیچد (`CompletionException`). هر دو Thread جاری را می‌خوابانند. در Callback داخل commonPool، `join` روی کار دیگری از همان Pool → خطر اشباع.
-
-الگوی بهتر در وب سنتی: زنجیره را تا لایهٔ Adapter ببرید و یک‌بار در مرز (با Timeout) منتظر بمانید؛ یا از ابتدا Virtual Thread و کد ترتیبی (فصل ۲۳).
-
-## ۱۸.۷ لغو
-
-`cancel(true)` روی CF ممکن است کارهای `supplyAsync` را interrupt نکند اگر پیاده‌سازی روی آن Worker وصل نباشد. Timeout با `orTimeout` + قطع منبع (HTTP client cancel) را صریح طراحی کنید. CF جادوی لغو سراسری نیست.
-
-## ۱۸.۸ دام‌های روزمره
-
-- فراموش کردن Executor → commonPool + Blocking I/O.
-- `thenApply(x -> otherCf)` به‌جای `thenCompose`.
-- `get()` در حلقهٔ داغ Servlet Thread.
-- بلعیدن خطا بدون `exceptionally`؛ `join` در انتها با غافلگیری.
-- شروع نوبتی دو CF که فکر می‌کردید موازی‌اند.
-
-## ۱۸.۹ جمع‌بندی
-
-CF برای ترکیب Async و خطا است، نه برای مخفی کردن Pool. Executor صریح، `thenCompose` برای تودرتو، `thenCombine`/`allOf` برای موازی، Timeout اجباری. اگر کد ترتیبی روی Virtual Thread ساده‌تر است، به زور CF ننویسید.
+فصل بعد قرارداد دیده شدن را نام می‌گذارد. چرا قفل روی دو مانیتور جدا، نوشتهٔ موجودی را برای نخ دیگر منتشر نمی‌کند.
 
 ---
 

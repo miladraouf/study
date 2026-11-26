@@ -28,112 +28,35 @@
 
 # ۵. نقشهٔ پکیج `java.util.function` و طبقه‌بندی تایپ‌ها
 
-**هدف یادگیری:** کل پکیج را به‌صورت یک جدول ذهنی سازماندهی کنید تا قبل از حفظ Signature، نقش هر خانواده را بشناسید.
+**هدف یادگیری:** کل پکیج را به‌صورت یک جدول ذهنی سازمان دهید تا پیش از حفظ امضا، نقش هر خانواده را بشناسید.
 
-**پیش‌نیاز:** [فصل‌های ۱–۴](00-README.md) (مفاهیم Lambda و Functional Interface).
+**پیش‌نیاز:** [فصل‌های ۱–۴](00-README.md)، مفاهیم لامبدا و رابط تابعی.
 
-**خروجی پایان فصل:** با دیدن یک نیاز («شرط»، «تبدیل»، «اثر جانبی»، «تولید») بلافاصله خانوادهٔ درست را نام می‌برید و می‌دانید سراغ Primitive بروید یا Reference Type.
+**خروجی پایان فصل:** با دیدن نیاز سفارش، شرط یا تبدیل یا اثر جانبی یا تولید، خانوادهٔ درست را نام می‌برید و می‌دانید سراغ نوع اولیه بروید یا نوع ارجاعی.
 
 ---
 
-## ۱. چرا این پکیج وجود دارد؟
+## ۵.۱ چهار فعل برای رفتارهای پرتکرار کافی است و هر پروژه فیلتر خودش را اختراع نمی‌کند
 
-`java.util.function` از Java 8، واژگان مشترک برای رفتارهای پرتکرار است تا:
+`java.util.function` از جاوا ۸ واژگان مشترک رفتارهای پرتکرار است. APIهای JDK مثل جریان، `Optional`، و `Map.compute` یک شکل دارند. شما برای هر پروژه `MyFilter` و `MyMapper` نمی‌سازید. ترکیب و نسخهٔ نوع اولیه یک‌جا متمرکز است. سند پکیج تأکید می‌کند این نوع‌ها عمومی‌اند. برای دامنهٔ خاص، رابط تابعی با نام کسب‌وکار بسازید. فصل ۱۱. `RefundPolicy` فروشگاه از این جنس است. `Predicate<Order>` برای «پرداخت شده» از جنس واژگان مشترک است.
 
-- APIهای JDK (`Stream`, `Optional`, `Map.compute…`) یک شکل داشته باشند؛
-- شما برای هر پروژه `MyFilter` / `MyMapper` اختراع نکنید؛
-- Composition و نسخهٔ Primitive یک‌جا متمرکز شود.
+چهار ستون را مثل فعل یاد بگیرید. Predicate یعنی آزمودن، `T` به بولی، متد `test`. فیلتر و اعتبارسنجی. Function یعنی تبدیل کردن، `T` به `R`، متد `apply`. نگاشت و استخراج. Consumer یعنی مصرف کردن، `T` به void، متد `accept`. اثر جانبی مثل لاگ و ذخیره. Supplier یعنی تأمین کردن، بدون ورودی به `T`، متد `get`. تولید دیرهنگام و کارخانه. سفارش مشتری ۴۲ اگر باید بماند یا نماند Predicate است. اگر به نامه تبدیل شود Function است. اگر ذخیره شود Consumer است. اگر شناسهٔ تازه بخواهد Supplier است.
 
-Package-info رسمی تأکید می‌کند: این تایپ‌ها **عمومی**اند؛ برای دامنهٔ خاص، Functional Interface با نام کسب‌وکار بسازید (فصل ۱۱).
+تعداد آرگومان ستون را پهن می‌کند. `BiPredicate`، `BiFunction`، و `BiConsumer` دو ورودی دارند. Supplier معمولاً نسخهٔ Bi ندارد. Operator زیرمجموعهٔ Function است وقتی ورودی و خروجی هم‌نوع‌اند. `UnaryOperator<T>` یعنی `T` به `T` و `Function<T,T>` را گسترش می‌دهد. `BinaryOperator<T>` یعنی دو `T` به یک `T` و `BiFunction<T,T,T>` را گسترش می‌دهد. `String::toUpperCase` به‌عنوان `UnaryOperator<String>` و `Integer::sum` به‌عنوان `BinaryOperator<Integer>` از این جنس‌اند. کد کالا که بزرگ‌نویس می‌شود نوعش عوض نمی‌شود. جمع دو مبلغ هم نوعش مبلغ می‌ماند.
 
-## ۲. چهار ستون اصلی
+## ۵.۲ نوع اولیه برای مسیر داغ است و تصمیم سی‌ثانیه‌ای از خروجی شروع می‌شود
 
-| خانواده | شکل ذهنی | مثال SAM | کاربرد |
-|---------|----------|----------|--------|
-| **Predicate** | `T → boolean` | `test(T)` | فیلتر، اعتبارسنجی |
-| **Function** | `T → R` | `apply(T)` | نگاشت، استخراج |
-| **Consumer** | `T → void` | `accept(T)` | اثر جانبی (لاگ، ذخیره) |
-| **Supplier** | `() → T` | `get()` | تولید دیرهنگام، Factory |
+برای `int` و `long` و `double` نسخهٔ بدون جعبه‌بندی هست. `IntPredicate`، `LongPredicate`، `DoublePredicate`. `IntFunction<R>`، `ToIntFunction<T>`، `IntUnaryOperator`. `ObjIntConsumer<T>` و `IntSupplier`. نقشهٔ کامل و معیار انتخاب در [فصل ۱۰](10-primitive-specializations.md) است. در جریان عددی مثل `IntStream` یا حلقهٔ داغ، نوع اولیه را ترجیح دهید. در کد تجاری معمولی با تعداد کم، خوانایی `Function<Integer, …>` اغلب کافی است. شمارش موجودی چای در حلقهٔ میلیون‌تایی جای `IntUnaryOperator` است. تبدیل یک سفارش جای خوانایی است.
 
-این چهار تا را مثل افعال زبان یاد بگیرید: *آزمودن، تبدیل کردن، مصرف کردن، تأمین کردن*.
+`BooleanSupplier` یعنی بدون ورودی به بولی، بدون جعبه کردن نتیجه. `IntConsumer` و دوستان مصرف نوع اولیه‌اند. `ObjIntConsumer<T>` یعنی `(T, int)` به void، مثلاً فهرست به‌علاوهٔ اندیس. جای دیگر JDK هم نوع تابعی دارد. `Callable` در `java.util.concurrent` جداست چون استثنای بررسی‌شونده جزء قرارداد است. تصمیم را این‌طور طی کنید. اگر خروجی ندارید Consumer یا BiConsumer یا Runnable. اگر خروجی دارید و ورودی ندارید Supplier یا BooleanSupplier یا Supplierهای ستاره‌دار نوع اولیه. اگر خروجی بولی است Predicate یا BiPredicate. اگر ورودی و خروجی هم‌نوع‌اند UnaryOperator یا BinaryOperator. وگرنه Function یا BiFunction.
 
-## ۳. گسترش با arity (تعداد آرگومان)
+تقریباً همهٔ این رابط‌ها متد پیش‌فرض ترکیب دارند. Predicate با `and` و `or` و `negate` و `isEqual`. Function با `compose` و `andThen` و `identity`. Consumer با `andThen`. BiFunction با `andThen`. جزئیات در [فصل ۹](09-composition-andthen-compose-and-or.md) است. داخل این پکیج نیست `Runnable` و `Callable` و `Comparator` و `Closeable`. تاریخی در پکیج‌های دیگرند و تابعی هستند. Stream API مصرف‌کنندهٔ این نوع‌هاست نه بخشی از همین پکیج. نوع‌های واکنشی مثل `Publisher` داستان جدا هستند.
 
-| پایه | دو آرگومان | یادداشت |
-|------|------------|---------|
-| `Predicate<T>` | `BiPredicate<T,U>` | |
-| `Function<T,R>` | `BiFunction<T,U,R>` | |
-| `Consumer<T>` | `BiConsumer<T,U>` | |
-| `Supplier<T>` | — | معمولاً بدون Bi |
+## ۵.۳ جمع‌بندی
 
-`Operator`ها زیرمجموعهٔ Function هستند وقتی ورودی و خروجی هم‌نوع‌اند:
+چهار ستون Predicate و Function و Consumer و Supplierاند. Bi برای دو آرگومان است. Operator وقتی نوع یکی است. نوع اولیه جعبه‌بندی را در مسیر داغ برمی‌دارد. اول نقش را انتخاب کنید، بعد امضای دقیق را.
 
-| تایپ | معنی |
-|------|------|
-| `UnaryOperator<T>` | `T → T` (extends `Function<T,T>`) |
-| `BinaryOperator<T>` | `(T,T) → T` (extends `BiFunction<T,T,T>`) |
-
-مثال: `String::toUpperCase` به‌عنوان `UnaryOperator<String>`؛ `Integer::sum` به‌عنوان `BinaryOperator<Integer>`.
-
-## ۴. Primitive Specialization (نمای کلی)
-
-برای `int` / `long` / `double` نسخه‌های بدون Boxing وجود دارد، مثلاً:
-
-- `IntPredicate`, `LongPredicate`, `DoublePredicate`
-- `IntFunction<R>`, `ToIntFunction<T>`, `IntUnaryOperator`, …
-- `ObjIntConsumer<T>`, `IntSupplier`, …
-
-نقشهٔ کامل و معیار انتخاب در [فصل ۱۰](10-primitive-specializations.md).
-
-قانون سرانگشتی: در Stream عددی (`IntStream`) یا حلقه‌های داغ، Primitive را ترجیح دهید؛ در کد تجاری معمولی با تعداد کم، خوانایی `Function<Integer, …>` اغلب کافی است.
-
-## ۵. تایپ‌های کمتر دیده‌شده اما مفید
-
-| تایپ | نقش |
-|------|-----|
-| `BooleanSupplier` | `() → boolean` بدون Boxing برآمد | 
-| `IntConsumer` و دوستان | مصرف Primitive |
-| `ObjIntConsumer<T>` | `(T, int) → void` — مثلاً `List` + Index |
-
-همچنین در جاهای دیگر JDK: `java.util.concurrent` تایپ جدا دارد (`Callable`) چون Checked Exception جزء قرارداد است.
-
-## ۶. جدول تصمیم ۳۰ ثانیه‌ای
-
-```text
-آیا خروجی دارید؟
-  خیر → Consumer / BiConsumer / Runnable
-  بله → آیا ورودی دارید؟
-           خیر → Supplier / BooleanSupplier / *Supplier
-           بله → آیا خروجی boolean است؟
-                    بله → Predicate / BiPredicate
-                    خیر → آیا ورودی و خروجی هم‌نوع‌اند؟
-                             بله → UnaryOperator / BinaryOperator
-                             خیر → Function / BiFunction
-```
-
-## ۷. وابستگی به Default Methodها
-
-تقریباً همهٔ این Interfaceها Default Method برای Composition دارند:
-
-- Predicate: `and`, `or`, `negate`, `isEqual`
-- Function: `compose`, `andThen`, `identity`
-- Consumer: `andThen`
-- BiFunction: `andThen`
-
-جزئیات عملی در [فصل ۹](09-composition-andthen-compose-and-or.md).
-
-## ۸. آنچه داخل این پکیج نیست
-
-- `Runnable` / `Callable` / `Comparator` / `Closeable` — تاریخی در پکیج‌های دیگرند ولی Functional هستند.
-- Stream API — مصرف‌کنندهٔ این تایپ‌هاست، نه بخشی از همین پکیج.
-- Reactive Types (`Publisher`) — داستان جدا.
-
-## ۹. جمع‌بندی
-
-- چهار ستون: Predicate، Function، Consumer، Supplier.
-- Bi* برای دو آرگومان؛ Operator وقتی Type یکسان است.
-- Primitiveها برای حذف Boxing در مسیر داغ.
-- اول نقش را انتخاب کنید، بعد Signature دقیق.
+فصل بعد همان آزمودن را روی سفارش باز می‌کند. `and` ارزان را اول می‌گذارد تا بررسی گران شبکه بی‌جهت صدا زده نشود.
 
 ---
 

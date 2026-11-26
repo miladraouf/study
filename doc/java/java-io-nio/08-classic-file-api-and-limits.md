@@ -28,152 +28,35 @@
 
 # ۸. API کلاسیک File و محدودیت‌هایش
 
-**هدف یادگیری:** متدهای پرکاربرد `java.io.File` را بشناسید، محدودیت‌های تاریخی‌اش را بفهمید، و ذهنیت مهاجرت به `Path` / `Files` (NIO.2) را پیدا کنید.
+**هدف یادگیری:** متدهای پرکاربرد `java.io.File` را بشناسید، محدودیت تاریخی‌اش را بفهمید، و ذهنیت مهاجرت به `Path` و `Files` را پیدا کنید.
 
-**پیش‌نیاز:** [فصل ۷ — Reader و Writer](07-reader-writer-hierarchy.md)؛ آشنایی با مفهوم Path از دید OS ([فصل ۱](01-prerequisites-files-fd-and-bytes.md)).
+**پیش‌نیاز:** [فصل ۷](07-reader-writer-hierarchy.md) و مسیر از دید سیستم‌عامل در [فصل ۱](01-prerequisites-files-fd-and-bytes.md).
 
-**خروجی پایان فصل:** با `File` یک Directory بسازید، لیست کنید و Rename/Delete کنید؛ بتوانید بگویید چرا برای کد جدید `java.nio.file.Path` بهتر است و کجا هنوز `File` در APIهای قدیمی ظاهر می‌شود.
+**خروجی پایان فصل:** با `File` یک پوشهٔ لاگ می‌سازید و فهرست و تغییر نام و حذف می‌کنید، می‌گویید چرا کد تازه `Path` بهتر است، و کجا هنوز کتابخانهٔ قدیمی `File` می‌خواهد.
 
 ---
 
-## ۸.۱ `java.io.File` چیست؟
+## ۸.۱ `File` مسیر است نه محتوا و شکست را با false می‌گوید
 
-`File` یک **Abstraction مسیر** است؛ خودش محتوای فایل را نمی‌خواند. بیشتر متدها Metadata (فراداده) و عملیات فایل‌سیستم را برمی‌گردانند — اغلب با `boolean` به‌جای Exception دقیق.
+`File` انتزاع مسیر است. خودش محتوا را نمی‌خواند. بیشتر متدها فراداده و عمل فایل‌سیستم را برمی‌گردانند، اغلب با `boolean` به‌جای استثنای دقیق. `new File("data")` و `new File(dir, "report.txt")` نام `report.txt` و مسیر مطلق و والد `data` را می‌دهد که ممکن است نسبی باشد. دو سازندهٔ رایج مسیر یک‌رشته‌ای است یا والد و فرزند. اگر `exists` نباشد وجود ندارد. `isFile` فایل معمولی است و `isDirectory` پوشه. `length` برای پوشه معنی‌دار و قابل‌اتکا نیست. `lastModified` میلی‌ثانیه از مبدأ است. `canRead` و `canWrite` و `canExecute` مجوز تقریبی‌اند. روی بعضی سیستم‌عامل‌ها و فهرست کنترل دسترسی پیچیده دقیق نیستند. پوشهٔ رسید فروشگاه را با این کلاس می‌شود ساخت، ولی «چرا ساخته نشد» را نمی‌گوید.
 
-```java
-File dir = new File("data");
-File f = new File(dir, "report.txt");
+`mkdir` فقط یک سطح می‌سازد. `mkdirs` والدین را هم می‌سازد، مثل `logs/2026/09`. اگر `false` برگردد یعنی ساخته نشد یا از قبل بوده. مبهم است. `createNewFile` فقط اگر نبود فایل را می‌سازد. شکست را با false می‌فهمید نه با پیام «دیسک پر است» یا «دسترسی ندارید». این یکی از بزرگ‌ترین ضعف‌های API کلاسیک است. دیسک پر و پوشهٔ ازپیش‌موجود برای لاگ سفارش یکی به نظر می‌رسند.
 
-System.out.println(f.getName());      // report.txt
-System.out.println(f.getAbsolutePath());
-System.out.println(f.getParent());    // data (ممکن است نسبی باشد)
-```
+`list` فقط نام‌ها را می‌دهد و اگر پوشه نباشد `null`. `listFiles` برای هر فرزند یک `File` است. صافی `(d, name) -> name.endsWith(".txt")` فقط متن‌ها را می‌آورد. اگر مسیر پوشه نباشد یا ورودی‌خروجی خطا بدهد ممکن است `null` برگردد. همیشه بررسی تهی کنید وگرنه `NullPointerException` می‌گیرید. برای درخت عمیق API کلاسیک بازگشت دستی می‌خواهد. NIO.2 با `walk` راحت‌تر است. `renameTo` بین حجم‌ها اغلب شکست می‌خورد. `delete` اگر پوشه خالی نباشد `false` است. `getCanonicalFile` روی `../data/./x.txt` مسیر یکتا می‌سازد و پیوند نمادین را بسته به سیستم‌عامل حل می‌کند و ورودی‌خروجی دارد و استثنا هم می‌دهد. `getAbsolutePath` مطلق می‌سازد ولی لزوماً نرمال و حل کامل نیست. هویت فایل را با مطلق مقایسه نکنید. مسیر یکتا یا `Files.isSameFile` بهتر است.
 
-دو سازندهٔ رایج: مسیر یک‌رشته‌ای، یا `(parent, child)`.
+## ۸.۲ نام فایل غیرانگلیسی و پیوند و ویژگی، جای خالی همین کلاس است
 
-## ۸.۲ وجود، نوع و اندازه
+تاریخچه این است که `File` و بسیاری APIهای بومی روی ویندوز با کدگذاری پیش‌فرض سیستم حرف می‌زدند نه لزوماً UTF-8. نام فایل خارج از صفحهٔ کد ممکن بود خراب یا غیرقابل‌دسترس شود. در JDK مدرن و حالت UTF-8 وضع بهتر شده. هنوز کد قدیمی و JNI ممکن است صفحهٔ کد فرض کند. مقایسهٔ رشتهٔ مسیر بین سیستم‌عامل‌ها شکننده است، بک‌اسلش در برابر اسلش. `File` مدل روشنی برای پیوند نمادین و پیوند سخت نمی‌دهد. `isDirectory` روی `link-to-dir` ممکن است هدف پیوند را دنبال کند. رفتار وابسته به سیستم‌عامل و نسخه است. NIO.2 با `Files.isSymbolicLink` و گزینهٔ `NOFOLLOW_LINKS` صریح‌تر است. نام پوشهٔ فارسی رسید را در کد تازه با `Path` بسازید.
 
-```java
-File f = new File("data/report.txt");
+با `File` تقریباً فقط زمان تغییر، طول، و چند پرچم دسترسی دارید. مالک و گروه، مجوز POSIX دقیق، فهرست کنترل ویندوز، زمان ساخت در برابر آخرین دسترسی، و انبار فایل و فضای آزاد به‌صورت یکپارچه سخت یا ناممکن‌اند. NIO.2 این‌ها را با `Files.readAttributes` و `PosixFileAttributes` و `DosFileAttributes` و `FileStore` می‌دهد.
 
-if (!f.exists()) {
-    System.out.println("وجود ندارد");
-}
-if (f.isFile()) { /* فایل معمولی */ }
-if (f.isDirectory()) { /* پوشه */ }
+مهاجرت این است. مسیر `Path.of("a", "b")` به‌جای `new File("a/b")`. وجود `Files.exists`. ساخت پوشه `Files.createDirectories`. کپی `Files.copy` به‌جای جریان دستی. پیمایش `walk` و `find` به‌جای `listFiles` بازگشتی. خطا `IOException` با معنی به‌جای `boolean`. پل این است که `legacy.toPath()` و `modern.toFile()` برای کتابخانه‌ای که هنوز `File` می‌خواهد. قانون دوره این است که کد تازه با `Path` و `Files` باشد و `File` فقط برای سازگاری. مسیر را با چسباندن رشته و اسلش نسازید. `new File(parent, child)` یا `Path.resolve`. مقدار برگشتی `mkdir` و `delete` و `renameTo` را نادیده نگیرید. اگر `renameTo` بین دیسک‌ها کار نکرد، که اغلب نمی‌کند، `Files.move` با گزینهٔ مناسب.
 
-long bytes = f.length(); // برای Directory معنی‌دار/قابل‌اتکا نیست
-long modified = f.lastModified(); // epoch milli
-```
+## ۸.۳ جمع‌بندی
 
-`canRead` / `canWrite` / `canExecute` نشان‌دهندهٔ Permission (مجوز) تقریبی‌اند؛ روی برخی OS و ACLهای پیچیده دقیق نیستند.
+`File` مسیر و فرادادهٔ ضعیف است و شکست را مبهم برمی‌گرداند. برای کد تازه `Path` است. `toFile` فقط وقتی کتابخانهٔ قدیمی هنوز همان نوع را می‌خواهد.
 
-## ۸.۳ ساخت Directory و فایل
-
-```java
-File dir = new File("logs/2026/09");
-if (!dir.mkdirs()) {
-    // false یعنی ساخته نشد یا از قبل بوده — مبهم!
-}
-File out = new File(dir, "app.log");
-boolean created = out.createNewFile(); // فقط اگر نبود
-```
-
-تفاوت مهم:
-
-- `mkdir()` فقط یک سطح؛
-- `mkdirs()` والدین را هم می‌سازد.
-
-شکست را با `false` می‌فهمید — نه با پیام «دیسک پر است» یا «دسترسی ندارید». این یکی از بزرگ‌ترین ضعف‌های API کلاسیک است.
-
-## ۸.۴ لیست محتوا
-
-```java
-File dir = new File("data");
-String[] names = dir.list();           // فقط نام؛ null اگر dir نباشد
-File[] children = dir.listFiles();     // File برای هر فرزند
-
-File[] txt = dir.listFiles((d, name) -> name.endsWith(".txt"));
-```
-
-اگر مسیر Directory نباشد یا I/O خطا بدهد، `list`/`listFiles` ممکن است `null` برگردانند — همیشه null-check کنید. برای درخت عمیق، API کلاسیک Recursion دستی می‌خواهد؛ NIO.2 با `walk` راحت‌تر است.
-
-## ۸.۵ Rename، Delete و Canonical Path
-
-```java
-File src = new File("a.txt");
-File dst = new File("b.txt");
-
-boolean renamed = src.renameTo(dst); // بین Volumeها اغلب fail
-boolean deleted = dst.delete();      // Directory خالی نباشد → false
-
-File f = new File("../data/./x.txt");
-File canonical = f.getCanonicalFile(); // مسیر یکتا، Symlink Resolve می‌شود (بسته به OS)
-System.out.println(canonical.getPath());
-```
-
-`getAbsolutePath()` مسیر مطلق می‌سازد ولی لزوماً Normalize و Resolve کامل نیست؛ `getCanonicalPath()` سخت‌گیرانه‌تر (و I/O دارد، Exception هم می‌دهد).
-
-## ۸.۶ مشکلات Encoding مسیر روی Windows قدیمی
-
-تاریخچه: `File` و بسیاری APIهای بومی روی Windows با Encoding پیش‌فرض سیستم (نه لزوماً UTF-8) حرف می‌زدند. نام فایل با کاراکترهای خارج از Code Page ممکن بود خراب یا غیرقابل‌دسترس شود.
-
-در JDKهای مدرن و با UTF-8 Mode، وضعیت بهتر شده؛ ولی:
-
-- هنوز کد قدیمی و JNI/Native ممکن است فرض Code Page داشته باشد؛
-- مقایسهٔ رشتهٔ مسیر بین OSها شکننده است (`\` در برابر `/`)؛
-- `File` مدل روشنی برای Symbolic Link (پیوند نمادین) و Hard Link نمی‌دهد.
-
-```java
-// تشخیص Symlink با File practically ضعیف است
-File f = new File("link-to-dir");
-// isDirectory() ممکن است هدف Link را دنبال کند — رفتار وابسته به OS/نسخه
-```
-
-NIO.2 با `Files.isSymbolicLink` و Optionهای `NOFOLLOW_LINKS` صریح‌تر است.
-
-## ۸.۷ نبود Attribute API خوب
-
-با `File` تقریباً فقط `lastModified`، طول، و چند flag دسترسی دارید. موارد زیر سخت یا ناممکن‌اند:
-
-- Owner / Group (مالک)
-- POSIX Permission دقیق
-- ACL ویندوز
-- Creation Time در برابر Last Access
-- File Store و فضای آزاد به‌صورت یکپارچه
-
-NIO.2: `Files.readAttributes`، `PosixFileAttributes`، `DosFileAttributes`، `FileStore`.
-
-## ۸.۸ ذهنیت مهاجرت به Path
-
-| کار | کلاسیک | مدرن |
-|-----|--------|------|
-| مسیر | `new File("a/b")` | `Path.of("a", "b")` |
-| وجود | `f.exists()` | `Files.exists(path)` |
-| ساخت پوشه | `mkdirs()` | `Files.createDirectories` |
-| کپی | دستی با Stream | `Files.copy` |
-| پیمایش | `listFiles` بازگشتی | `Files.walk` / `find` |
-| خطا | `boolean` | `IOException` با معنی |
-
-پل سازگاری:
-
-```java
-File legacy = new File("data/x.txt");
-Path path = legacy.toPath();
-
-Path modern = Path.of("data/x.txt");
-File back = modern.toFile(); // برای APIهایی که هنوز File می‌خواهند
-```
-
-قانون دوره: **کد جدید با `Path`/`Files`؛ `File` فقط برای سازگاری با Library قدیمی.**
-
-## ۸.۹ دام‌های رایج
-
-- نادیده گرفتن مقدار برگشتی `mkdir`/`delete`/`renameTo`.
-- فرض اینکه `renameTo` بین دیسک‌ها کار می‌کند — اغلب نه؛ از `Files.move` با Option مناسب استفاده کنید.
-- `list()` بدون null-check → `NullPointerException`.
-- ساختن مسیر با چسباندن رشته و `/` بدون توجه به جداکننده — بهتر `new File(parent, child)` یا `Path.resolve`.
-- مقایسهٔ `getAbsolutePath()` به‌عنوان هویت فایل — به‌جای آن Canonical یا `Files.isSameFile`.
+فصل بعد میانگیر و صافی و چاپ متنی را روی همین جریان‌ها دقیق‌تر می‌کند. کی خالی کردن اجباری است و کی `PrintStream` خطا را قورت می‌دهد.
 
 ---
 

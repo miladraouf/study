@@ -28,210 +28,37 @@
 
 # ۶. سلسله‌مراتب `InputStream` و `OutputStream`
 
-**هدف یادگیری:** درخت کلاس‌های بایت‌محور `java.io` را بشناسید، الگوی Filter/Decorator را ببینید، و کپی فایل و دام‌های `available` / `mark` را درست به کار ببرید.
+**هدف یادگیری:** درخت کلاس‌های بایت‌محور `java.io` را بشناسید، الگوی صافی و تزئین را ببینید، و کپی فایل و دام `available` و `mark` را درست به کار ببرید.
 
-**پیش‌نیاز:** [فصل ۵](05-exceptions-try-with-resources-and-closing.md)؛ آشنایی با بایت از [فصل ۳](03-bytes-vs-characters-and-charset.md).
+**پیش‌نیاز:** [فصل ۵](05-exceptions-try-with-resources-and-closing.md) و بایت از [فصل ۳](03-bytes-vs-characters-and-charset.md).
 
-**خروجی پایان فصل:** بتوانید برای خواندن/نوشتن باینری کلاس درست را انتخاب کنید، فایل را با Buffer کپی کنید، و بگویید `available()` اندازهٔ فایل نیست.
+**خروجی پایان فصل:** برای خواندن و نوشتن باینری رسید کلاس درست را انتخاب می‌کنید، فایل را با میانگیر کپی می‌کنید، و می‌گویید `available` اندازهٔ فایل نیست.
 
 ---
 
-## ۶.۱ ریشهٔ انتزاعی
+## ۶.۱ `read` یا یک بایت بی‌علامت برمی‌گرداند یا پایان را با `-1` می‌گوید
 
-```java
-public abstract class InputStream implements Closeable {
-    public abstract int read() throws IOException; // 0..255 یا -1
-    public int read(byte[] b, int off, int len) throws IOException { ... }
-    public long transferTo(OutputStream out) throws IOException { ... } // ۹+
-    public void close() throws IOException { }
-    // mark/reset، skip، available — اختیاری/پیش‌فرض محدود
-}
+`InputStream` انتزاعی و `Closeable` است. `read` بدون آرگومان ۰ تا ۲۵۵ برمی‌گرداند یا `-1`. `read` روی آرایه با آفست و طول هم هست. `transferTo` از جاوا ۹ جریان را به خروجی می‌ریزد. `close` خالی پیش‌فرض دارد. `mark` و `reset` و `skip` و `available` اختیاری یا پیش‌فرض محدودند. `OutputStream` هم `Closeable` است هم `Flushable`. `write` یک بایت انتزاعی است. نوشتن آرایه، `flush`، و `close` پیش‌فرض دارند. قرارداد طلایی این است که `-1` پایان است. نتیجه را بدون بررسی پایان مستقیم به `byte` نریزید اگر منطق‌تان به `-1` حساس است. بایت ۲۵۵ اگر به‌اشتباه علامت‌دار خوانده شود داستان دیگری است. خود `-1` یعنی «دیگر بایتی نیست».
 
-public abstract class OutputStream implements Closeable, Flushable {
-    public abstract void write(int b) throws IOException;
-    public void write(byte[] b, int off, int len) throws IOException { ... }
-    public void flush() throws IOException { }
-    public void close() throws IOException { }
-}
-```
+نقشه‌ها این‌هاست. `FileInputStream` و `FileOutputStream` فایل از مسیر یا `File` کلاسیک. `ByteArrayInputStream` و `ByteArrayOutputStream` بایت در حافظه، عالی برای تست. `Buffered*` کاهش فراخوانی سیستم. `Data*` اولیه‌های باینری مثل `readInt`. `Object*` سریال‌سازی شیء. `Piped*` لوله بین نخ‌ها. `SequenceInputStream` چند ورودی پشت‌سرهم مثل یکی. `Filter*` پایهٔ تزئین. از جاوا ۷ اغلب به‌جای `new FileInputStream` از `Files.newInputStream(Path)` استفاده می‌شود. همان مدل جریان با مسیر مدرن.
 
-قرارداد طلایی `read()`: مقدار برگشتی `-1` یعنی EOF؛ در غیر این صورت بایت به‌صورت `int` بدون علامت ۰–۲۵۵. هرگز نتیجه را بدون بررسی EOF مستقیم به `byte` نریزید اگر منطق‌تان به `-1` حساس است.
+تزئین دور جریان دیگر می‌پیچد. فایل، بعد میانگیر، بعد `DataInputStream`. `readInt` نسخه را می‌خواند و `readUTF` برچسب را. `FilterInputStream` فیلد `in` محافظت‌شده دارد و متدها را تفویض می‌کند. زیرکلاس رفتار اضافه می‌کند. بافر، شمارش، پس‌راندن. سرآیند باینری رسید اگر نسخه و برچسب باشد همین زنجیره است، به شرطی که try هر سه را با ترتیب درست ببندد.
 
-## ۶.۲ نقشهٔ کلاس‌های پرکاربرد
+## ۶.۲ کپی روزمره `Files.copy` است و حلقه وقتی وسط راه کار دارید
 
-| کلاس | نقش |
-|------|-----|
-| `FileInputStream` / `FileOutputStream` | فایل از مسیر/`File`؛ کلاسیک |
-| `ByteArrayInputStream` / `ByteArrayOutputStream` | بایت در حافظه؛ عالی برای تست |
-| `BufferedInputStream` / `BufferedOutputStream` | کاهش Syscall با بافر |
-| `DataInputStream` / `DataOutputStream` | primitiveهای باینری (`readInt` و …) |
-| `ObjectInputStream` / `ObjectOutputStream` | Serialization اشیاء |
-| `PipedInputStream` / `PipedOutputStream` | لوله بین Threadها |
-| `SequenceInputStream` | چند InputStream پشت‌سرهم مثل یکی |
-| `FilterInputStream` / `FilterOutputStream` | پایهٔ Decorator |
+`transferTo` بین دو جریان `Files` ساده‌ترین شکل از جاوا ۹ است. حلقهٔ کلاسیک میانگیر ورودی و خروجی، آرایهٔ ۸۱۹۲، و `write(buf, 0, n)` تا `-1`. یک‌خطی `Files.copy` با `REPLACE_EXISTING`. برای کپی روزمره معمولاً همین بهترین است. حلقه وقتی لازم است که میانهٔ راه پردازش یا رمزنگاری یا آمار بگیرید. `write(buf)` بدون طول، زبالهٔ بعد از `n` را هم می‌نویسد. این دام کلاسیک کپی است.
 
-از جاوا ۷+ اغلب به‌جای `new FileInputStream(path)` از `Files.newInputStream(Path)` استفاده می‌شود؛ همان مدل Stream را می‌دهد با Path مدرن.
+`ByteArrayOutputStream` می‌تواند `"hi"` را با UTF-8 بنویسد و `toByteArray` بدهد و `ByteArrayInputStream` بدون فایل واقعی تست کند. رشد بی‌کران روی دادهٔ بزرگ کاربر همه‌چیز را روی Heap می‌گذارد. بارگذاری رسید کاربر را این‌طور تا آخر حافظه نبرید. `DataOutputStream.writeInt` و `readInt` ترتیب بایت بزرگ‌اندیان است و برای پروتکل ساده مناسب. `ObjectOutputStream` گراف شیء `Serializable` است. قدرت و خطر امنیتی بالا. فصل ۱۲. نوشتن `1` و `3.14` روی فایل میانگیرشده همان پروتکل ساده است.
 
-## ۶.۳ الگوی FilterInputStream (Decorator)
+لولهٔ `PipedOutputStream` و `PipedInputStream` خروجی یک نخ را به ورودی نخ دیگر می‌دهد. هر دو سر را در یک نخ با میانگیر کوچک می‌توانید به بن‌بست بکشید. یکی را در نخ جدا بنویسید یا بخوانید. `SequenceInputStream` دو بخش را پشت‌سرهم به `all.bin` می‌ریزد اگر هر دو را در try ببندید. فراموش کردن بستن هر دو منبع نشت دو توصیف‌گر است.
 
-بسیاری از قابلیت‌ها «دور» یک Stream دیگر پیچیده می‌شوند:
+بعضی جریان‌ها علامت می‌گذارند. `BufferedInputStream` و `ByteArrayInputStream`. اگر `markSupported` بود `mark(64)` یعنی تا ۶۴ بایت می‌توان عقب آمد. `read` و `reset` و `read` دوباره همان بایت اول را می‌دهد. اگر پشتیبانی نباشد `reset` پرتاب می‌کند. برای دیدن عدد جادویی فایل، میانگیر کردن اغلب پیش‌نیاز است. `available` می‌گوید الان بدون مسدود شدن تقریباً چند بایت آماده است. نه اندازهٔ کل فایل و نه تضمین خواندن کامل. روی فایل محلی گاهی تقریبی از باقی‌مانده می‌دهد و قرارداد عمومی نیست. روی شبکه اغلب صفر است حتی وقتی بعداً داده می‌آید. حلقهٔ `while (available() > 0)` برای خواندن کل منبع غلط است. اندازه را از `Files.size` یا ویژگی بگیرید. پایان را با `-1` بشناسید. `skip(16)` ممکن است کمتر از ۱۶ رد شود. `readNBytes(16)` از جاوا ۹ تلاش برای دقیقاً ۱۶ یا کمتر تا پایان است. `readAllBytes` کل باقی‌مانده را در حافظه می‌ریزد و برای فایل بزرگ خطرناک است. برای فایل عظیم حلقه یا کانال یا نگاشت.
 
-```
-FileInputStream
-    └─ BufferedInputStream
-         └─ DataInputStream
-```
+## ۶.۳ جمع‌بندی
 
-```java
-try (InputStream file = Files.newInputStream(Path.of("data.bin"));
-     InputStream buffered = new BufferedInputStream(file);
-     DataInputStream data = new DataInputStream(buffered)) {
-    int version = data.readInt();
-    String label = data.readUTF();
-}
-```
+قرارداد `read` و `-1` را بلد باشید. تزئین بافر و داده را زنجیره کنید و با try-with-resources ببندید. کپی را با `Files.copy` یا `transferTo` یا حلقهٔ آگاه از `n` انجام دهید. `available` اندازهٔ فایل نیست. جای داده و شیء و لوله و توالی را روی نقشه بدانید. فراموش کردن `Buffered*` روی فایل زیادخوان فراخوانی سیستم را افراطی می‌کند. `FileInputStream` روی پوشه یا مسیر قفل‌شده برای کاربر پیام واضح ندارد. قاطی کردن متن UTF-8 با `writeUTF` بدون دانستن UTF-8 تغییریافته خطر است. رها کردن `ObjectInputStream` روی دادهٔ غیرقابل‌اعتماد سابقهٔ اجرای کد از راه دور دارد.
 
-`FilterInputStream` فیلد `protected InputStream in` دارد و متدها را به آن تفویض می‌کند؛ زیرکلاس‌ها رفتار اضافه می‌کنند (بافر، شمارش، Pushback، …).
-
-## ۶.۴ کپی فایل — چند شکل درست
-
-### الف) ساده با `transferTo` (جاوا ۹+)
-
-```java
-Path src = Path.of("in.bin");
-Path dst = Path.of("out.bin");
-try (InputStream in = Files.newInputStream(src);
-     OutputStream out = Files.newOutputStream(dst)) {
-    in.transferTo(out);
-}
-```
-
-### ب) حلقهٔ کلاسیک با بافر
-
-```java
-try (InputStream in = new BufferedInputStream(Files.newInputStream(src));
-     OutputStream out = new BufferedOutputStream(Files.newOutputStream(dst))) {
-    byte[] buf = new byte[8192];
-    int n;
-    while ((n = in.read(buf)) != -1) {
-        out.write(buf, 0, n);
-    }
-}
-```
-
-### ج) یک‌خطی NIO.2
-
-```java
-Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING);
-```
-
-برای کپی روزمره، `Files.copy` معمولاً بهترین انتخاب است؛ حلقه وقتی لازم است که میانهٔ راه پردازش/رمزنگاری/آمارگیری کنید.
-
-## ۶.۵ ByteArray* — حافظه به‌جای دیسک
-
-```java
-ByteArrayOutputStream baos = new ByteArrayOutputStream();
-baos.write("hi".getBytes(StandardCharsets.UTF_8));
-byte[] bytes = baos.toByteArray();
-
-try (InputStream in = new ByteArrayInputStream(bytes)) {
-    // تست بدون فایل واقعی
-}
-```
-
-مراقب رشد بی‌کران `ByteArrayOutputStream` روی دادهٔ بزرگ کاربر باشید — همه چیز روی Heap است.
-
-## ۶.۶ Data* و Object* — فقط اشارهٔ نقشه
-
-- `DataOutputStream.writeInt` / `readInt`: ترتیب بایت بزرگ‌اندیان (Big-endian)، مناسب پروتکل ساده.
-- `ObjectOutputStream`: گراف اشیاء `Serializable`؛ قدرت و خطر امنیتی بالا (فصل ۱۲).
-
-```java
-try (DataOutputStream out = new DataOutputStream(
-        new BufferedOutputStream(Files.newOutputStream(Path.of("p.bin"))))) {
-    out.writeInt(1);
-    out.writeDouble(3.14);
-}
-```
-
-## ۶.۷ Piped* و SequenceInputStream
-
-**Piped:** خروجی یک Thread به ورودی Thread دیگر؛ هر دو سر را در یک Thread با Buffer کوچک می‌توانید Deadlock کنید.
-
-```java
-PipedOutputStream pos = new PipedOutputStream();
-PipedInputStream pis = new PipedInputStream(pos);
-// یکی را در Thread جدا بنویسید/بخوانید
-```
-
-**SequenceInputStream:** چند منبع را پشت‌سرهم بچسبانید:
-
-```java
-InputStream seq = new SequenceInputStream(
-        Files.newInputStream(Path.of("part1.bin")),
-        Files.newInputStream(Path.of("part2.bin")));
-try (seq) {
-    seq.transferTo(Files.newOutputStream(Path.of("all.bin")));
-}
-```
-
-## ۶.۸ `mark` / `reset`
-
-بعضی Streamها (`BufferedInputStream`، `ByteArrayInputStream`) از علامت‌گذاری پشتیبانی می‌کنند:
-
-```java
-try (BufferedInputStream in = new BufferedInputStream(Files.newInputStream(path))) {
-    if (in.markSupported()) {
-        in.mark(64);          // تا ۶۴ بایت می‌توان عقب آمد
-        int b1 = in.read();
-        in.reset();           // برگشت به mark
-        int b2 = in.read(); // همان بایت اول
-    }
-}
-```
-
-اگر `markSupported()` برابر `false` باشد، `reset` پرتاب می‌کند. برای Peek کردن Magic Number فایل، Buffer دار کردن اغلب پیش‌نیاز است.
-
-## ۶.۹ افسانه‌های `available()`
-
-```java
-int n = in.available();
-```
-
-این متد می‌گوید **الان بدون Blocking تقریباً چند بایت آماده است** — نه اندازهٔ کل فایل، نه تضمین خواندن کامل.
-
-- روی فایل محلی گاهی تقریبی از باقی‌مانده می‌دهد؛ قرارداد عمومی نیست.
-- روی شبکه اغلب `0` حتی وقتی بعداً داده می‌آید.
-- حلقهٔ `while (available() > 0)` برای خواندن کل منبع **غلط** است.
-
-اندازهٔ فایل را از `Files.size` / Attribute بگیرید؛ پایان خواندن را با `-1` تشخیص دهید.
-
-## ۶.۱۰ `skip`، `readNBytes`، `readAllBytes`
-
-```java
-in.skip(16);                          // ممکن است کمتر از ۱۶ رد شود
-byte[] exact = in.readNBytes(16);     // جاوا ۹+؛ تلاش برای دقیقاً ۱۶ یا کمتر تا EOF
-byte[] all = in.readAllBytes();       // کل باقی‌مانده در حافظه — برای فایل بزرگ خطرناک
-```
-
-همیشه قرارداد نسخهٔ JDK را در نظر بگیرید؛ برای فایل عظیم به‌جای `readAllBytes` حلقه یا Channel/Map.
-
-## ۶.۱۱ دام‌های رایج
-
-- کپی با `write(buf)` به‌جای `write(buf, 0, n)` → زباله بعد از `n` هم نوشته می‌شود.
-- فراموش کردن `Buffered*` روی فایل‌های زیادخوان → Syscall افراطی.
-- اعتماد به `available()` برای EOF.
-- `FileInputStream` روی Directory یا مسیر قفل‌شده بدون پیام واضح برای کاربر.
-- مخلوط کردن متن UTF-8 با `DataOutputStream.writeUTF` بدون دانستن فرمت Modified UTF-8.
-- رها کردن `ObjectInputStream` روی دادهٔ غیرقابل‌اعتماد (RCE تاریخی).
-
-## ۶.۱۲ چک‌لیست
-
-- [ ] قرارداد `read` و `-1` را بلدم.
-- [ ] Decorator بافر/داده را درست زنجیره می‌کنم و با try-with-resources می‌بندم.
-- [ ] کپی را با `Files.copy` یا `transferTo` یا حلقهٔ `n`-آگاه انجام می‌دهم.
-- [ ] `available()` را اندازهٔ فایل فرض نمی‌کنم.
-- [ ] جای `Data*` / `Object*` / `Piped*` / `Sequence*` را روی نقشه می‌دانم.
+فصل بعد همان لوله را برای متن باز می‌کند. خواننده و نویسنده، و این‌که تصویر را با `FileReader` نخوانید.
 
 ---
 

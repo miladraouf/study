@@ -28,110 +28,33 @@
 
 # ۱۱. نویز Framework: Spring، Servlet، JDBC و Hibernate در Trace
 
-**هدف یادگیری:** در اپلیکیشن‌های واقعی (به‌ویژه Spring)، بخش‌های تکراری Trace را بشناسید و مستقیم به لایهٔ مفید بروید.
+**هدف یادگیری:** در اپلیکیشن واقعی، به‌ویژه اسپرینگ، بخش‌های تکراری Trace را بشناسید و مستقیم به لایهٔ مفید بروید.
 
 **پیش‌نیاز:** [فصل ۸](08-filtering-your-code-vs-framework-frames.md)
 
-**خروجی پایان فصل:** یک Trace اسپرینگی را به بخش‌های «ورود وب»، «کد شما»، «ORM/JDBC»، «درایور» تقسیم می‌کنید.
+**خروجی پایان فصل:** Trace ثبت سفارش را به ورود وب، کد شما، ORM و JDBC، و درایور تقسیم می‌کنید.
 
 ---
 
-## ۱. چرا Trace اسپرینگی طولانی است؟
+## ۱۱.۱ طول Trace اسپرینگ مسیر عبور است نه تعداد اشکال
 
-هر Request از لایههای زیادی رد می‌شود: Connector → Servlet → Filter → DispatcherServlet → Interceptor → Controller → Service → Repository → ORM → JDBC → Driver.
+هر درخواست از لایه‌های زیادی رد می‌شود. اتصال‌دهنده، سرولت، فیلتر، `DispatcherServlet`، رهگیر، کنترلر، سرویس، مخزن، ORM، JDBC، درایور. تقریباً همه در پشته می‌آیند و بیشترشان برای علت اشکال بی‌ربط‌اند. ظرف تامکت یا جتی نویز مسیر است. بعد سرولت و فیلتر، بعد دیسپچر، بعد وفق‌دهنده و پراکسی AOP، بعد کنترلر شما که ورود اپلیکیشن است، بعد سرویس شما که منطق است، بعد اسپرینگ دیتا و مخزن، بعد هایبرنت یا JPA، بعد JDBC، و آخر درایور و `SQLException` که اغلب علت ریشه است. سفارش مشتری ۴۲ این راه را می‌رود حتی وقتی فقط قید کد سفارش شکسته.
 
-تقریباً همهٔ این‌ها در Stack می‌آیند؛ بیشترشان برای علت Bug بی‌ربط‌اند.
+اگر در `at` این نام‌ها را دیدید لایه را این‌طور بخوانید. `StandardWrapperValve` و `ApplicationFilterChain` ظرف و فیلترند. `DispatcherServlet` و `RequestMappingHandlerAdapter` اسپرینگ MVCاند. `TransactionInterceptor` و پراکسی CGLIB یعنی AOP و تراکنش. پکیج شما با `controller` یا `service` اپلیکیشن است. `SessionImpl` و `Loader` و هایبرنت ORMاند. `HikariProxyConnection` و `ClientPreparedStatement` استخر و درایورند. نوع بیرونی اسپرینگ را هم ترجمه کنید نه علت. `NestedServletException` خطای پردازش درخواست است و Cause را بخوانید. `HttpMessageNotReadableException` یعنی JSON یا بدنه نامعتبر. `MethodArgumentNotValidException` اعتبارسنجی فیلدهاست. `NoHandlerFoundException` یعنی مسیر نگاشت نیست. `DataAccessException` و زیرکلاس‌هایش خطای دسترسی داده‌اند و Cause یعنی JDBC یا SQL. `TransactionSystemException` یعنی commit یا rollback و Cause مهم است. `BeanCreationException` مال شروع است و Cause زنجیرهٔ ساخت Bean. در اسپرینگ تقریباً همیشه Cause را جدی‌تر از نام بیرونی بگیرید.
 
-## ۲. نقشهٔ لایه‌های رایج در لاگ
+## ۱۱.۲ پیام طلایی اغلب آخرین SQL است نه فریم Flush
 
-```text
-Container (Tomcat/Jetty)     ← نویز مسیر
-  Servlet / Filter
-    DispatcherServlet
-      HandlerAdapter / AOP Proxy
-        @Controller شما          ← ورود Application
-          @Service شما           ★ منطق
-            Spring Data / Repo
-              Hibernate / JPA
-                JDBC
-                  Driver / SQLException  ← اغلب Root Cause
-```
+اغلب آخرین Cause شبیه این است. `SQLIntegrityConstraintViolationException: Duplicate entry 'X' for key 'uk_...'`. یا `org.hibernate.exception.SQLGrammarException` و زیرش `SQLSyntaxErrorException: Unknown column '...'`. اول پیام SQL را بخوانید. بعد فریم مخزن یا موجودیت خودتان را پیدا کنید. SQL لاگ‌شده را اگر فعال است با شما مقایسه کنید. فریم Session و Flush را به‌عنوان مقصر منطقی باز نکنید. ستون ناشناس یعنی نگاشت یا مهاجرت، نه این‌که هایبرنت «خراب» است.
 
-## ۳. نشانه‌های هر لایه در نام کلاس
+یک خطا در اسپرینگ ممکن است چند بار لاگ شود. `@ControllerAdvice` لاگ می‌کند. چارچوب هم در صفحهٔ خطا لاگ می‌کند. کلاینت قطع می‌کند و `ClientAbortException` جدا می‌آید. همان الگوریتم فصل ۷ است. یک شناسهٔ همبستگی، یک علت ریشه، بقیه ثانویه. اگر مشتری اتصال را بعد از خطای قید ببندد، Broken pipe پیامد است نه اشکال دوم.
 
-| اگر در `at` دیدید | لایه |
-|-------------------|------|
-| `StandardWrapperValve`، `ApplicationFilterChain` | Container / Filter |
-| `DispatcherServlet`، `RequestMappingHandlerAdapter` | Spring MVC |
-| `TransactionInterceptor`، `Cglib` Proxy | AOP / Transaction |
-| پکیج شما `..controller..` / `..service..` | Application |
-| `SessionImpl`، `Loader`، Hibernate | ORM |
-| `HikariProxyConnection`، `ClientPreparedStatement` | Pool / Driver |
+در این خلاصه ریشه و فایل اول این است. بیرون `DataIntegrityViolationException`. بعد `ConstraintViolationException`. آخر `SQLIntegrityConstraintViolationException: Duplicate entry 'AB-1' for key 'uk_code'` از MySQL، بعد `OrderRepository.save` و `OrderService.create` خط ۴۴. تکراری روی `uk_code` با مقدار `AB-1`. منطق یکتایی در `OrderService.create` یا ورودی صداکننده است. خط صفر مخزن اگر متد تولیدشدهٔ اسپرینگ دیتا باشد عجیب نیست. حقیقت در پیام SQL است و تصمیم در سرویس.
 
-## ۴. الگوهای Exception بیرونی اسپرینگ
+## ۱۱.۳ جمع‌بندی
 
-| نوع بیرونی | معمولاً یعنی |
-|------------|---------------|
-| `NestedServletException` | خطای پردازش Request؛ Cause را بخوان |
-| `HttpMessageNotReadableException` | JSON/Body نامعتبر |
-| `MethodArgumentNotValidException` | Validation فیلدها |
-| `NoHandlerFoundException` | مسیر Mapping نیست |
-| `DataAccessException` و زیرکلاس‌ها | خطاهای دسترسی داده؛ Cause = JDBC/SQL |
-| `TransactionSystemException` | Commit/Rollback؛ Cause مهم است |
-| `BeanCreationException` | Startup؛ Cause زنجیرهٔ ساخت Bean |
+چارچوب Trace را باد می‌کند و شما فیلتر می‌کنید. برای داده آخرین Cause از جنس SQL است. برای وب کنترلر و سرویس خودتان است. برای شروع Cause داخل `BeanCreationException` است.
 
-قانون: در Spring تقریباً همیشه **Cause** را جدی‌تر از نام بیرونی بگیرید.
-
-## ۵. Hibernate / JDBC — کجا پیام طلایی است؟
-
-اغلب آخرین Cause شبیه این است:
-
-```text
-Caused by: java.sql.SQLIntegrityConstraintViolationException: Duplicate entry 'X' for key 'uk_...'
-```
-
-یا:
-
-```text
-Caused by: org.hibernate.exception.SQLGrammarException
-Caused by: java.sql.SQLSyntaxErrorException: Unknown column '...'
-```
-
-قدم‌ها:
-
-1. پیام SQL را بخوانید.
-2. فریم Repo / Entity شما را پیدا کنید.
-3. SQL لاگ‌شده (اگر فعال است) را با Schema مقایسه کنید.
-4. Session/Flush فریم‌ورک را به‌عنوان «مقصر منطقی» باز نکنید.
-
-## ۶. چندبار لاگ شدن یک خطا در Spring
-
-ممکن است ببینید:
-
-1. `@ControllerAdvice` لاگ می‌کند؛
-2. Framework هم در Error Page لاگ می‌کند؛
-3. Client قطع می‌کند و `ClientAbortException` جدا می‌آید.
-
-همان الگوریتم فصل ۷: یک Correlation Id، یک Root Cause، بقیه را ثانویه بدانید.
-
-## ۷. تمرین سریع
-
-در این خلاصه، Root و فایل اول را بگویید:
-
-```text
-org.springframework.dao.DataIntegrityViolationException: ...
-Caused by: org.hibernate.exception.ConstraintViolationException: ...
-Caused by: java.sql.SQLIntegrityConstraintViolationException: Duplicate entry 'AB-1' for key 'uk_code'
-	at com.mysql...
-	at com.acme.order.OrderRepository.save(OrderRepository.java:0)
-	at com.acme.order.OrderService.create(OrderService.java:44)
-```
-
-پاسخ: Duplicate روی `uk_code` مقدار `AB-1`؛ منطق یکتایی در `OrderService.create` یا ورودی Caller.
-
-## ۸. جمع‌بندی
-
-Framework Trace را باد می‌کند؛ شما فیلتر می‌کنید. برای داده: آخرین SQL Cause. برای وب: Controller/Service خودتان. برای Startup: Cause داخل `BeanCreationException`.
+فصل بعد همین یک‌بار لاگ کردن در مرز را با شناسهٔ همبستگی کامل می‌کند تا سه لایه یک حادثه را سه حادثه نشان ندهند.
 
 ---
 

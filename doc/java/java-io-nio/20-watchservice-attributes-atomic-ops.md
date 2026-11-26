@@ -28,195 +28,33 @@
 
 # ۲۰. WatchService، Attribute و عملیات اتمیک فایل‌سیستم
 
-**هدف یادگیری:** تغییرات Directory را با `WatchService` ببینید؛ Attributeهای فایل را بخوانید/بنویسید؛ و عملیات اتمیک مثل `ATOMIC_MOVE` و `CREATE_NEW` را درست به کار ببرید.
+**هدف یادگیری:** تغییرات پوشه را با سرویس نظارت ببینید، ویژگی فایل را بخوانید و بنویسید، و عملیات اتمیک مثل حرکت اتمی و ساخت فقط‌اگر‌نبود را درست به کار ببرید.
 
-**پیش‌نیاز:** [فصل ۱۰ — Path و Files](10-nio2-path-and-files-everyday.md) و آشنایی با [فصل ۱۹](19-asynchronous-channels.md) برای تمایز «رویداد فایل‌سیستم» از AIO.
+**پیش‌نیاز:** [فصل ۱۰](10-nio2-path-and-files-everyday.md) و [فصل ۱۹](19-asynchronous-channels.md) برای تمایز رویداد فایل‌سیستم از ورودی‌خروجی ناهم‌زمان.
 
-**خروجی پایان فصل:** یک پوشه را برای `ENTRY_CREATE`/`MODIFY`/`DELETE` ثبت می‌کنید؛ `BasicFileAttributes` می‌خوانید؛ و یک جایگزینی امن فایل با `move` اتمیک طراحی می‌کنید.
-
-**قبلی:** [فصل ۱۹](19-asynchronous-channels.md) | **بعدی:** [فصل ۲۱ — امنیت Path و ضد leak](21-security-temp-files-and-leak-prevention.md)
+**خروجی پایان فصل:** پوشه‌ای را برای ایجاد و تغییر و حذف ثبت می‌کنید، ویژگی پایه می‌خوانید، و جایگزینی امن فایل با حرکت اتمیک طراحی می‌کنید.
 
 ---
 
-## ۲۰.۱ WatchService چیست؟
+## ۲۰.۱ پوشه را ثبت می‌کنید و کلید را بعد از پردازش بازمی‌نشانید
 
-`WatchService` (سرویس نظارت) در `java.nio.file` به شما امکان می‌دهد بدون Poll دستی مداوم، از تغییرات Directory باخبر شوید: ایجاد، تغییر، حذف Entry.
+سرویس نظارت در NIO.2 بدون پرسش مداوم دستی از ایجاد و تغییر و حذف ورودی خبر می‌دهد. سرویس پیش‌فرض، ثبت روی `inbox` با سه نوع رویداد استاندارد، حلقهٔ `take` تا رویداد، پیمایش رویدادها، اگر سرریز چیزی از دست رفته، وگرنه نام نسبی از زمینه، بعد `reset` و اگر نشد حلقه تمام چون پوشه دیگر معتبر نیست. زمینه معمولاً نام نسبی است نه مسیر مطلق. برای کامل `dir.resolve(name)`. پوشهٔ رسیدهای تازهٔ فروشگاه را این‌طور می‌بینید بدون پویش هر ثانیه.
 
-جریان کلی:
+ایجاد ورودی تازه، تغییر محتوا یا ویژگی بسته به سیستم‌عامل، حذف، و سرریز وقتی صف پر شده. فقط پوشه ثبت می‌شود نه تک‌فایل به یک شکل در همهٔ پیاده‌سازی‌ها. رویداد بازگشتی برای زیردرخت داخلی نیست. هر زیرپوشه را جدا ثبت کنید یا خودتان درخت را بپیمایید. روی بعضی سیستم‌عامل‌ها به پرسش دوره‌ای نزدیک است با تأخیر و مصرف پردازنده بیشتر و احتمال ادغام رویداد. ویرایشگرها گاهی روی موقت می‌نویسند بعد تغییر نام می‌کنند. چند رویداد پشت‌سرهم. منطق باید کم‌جهش یا بی‌اثر از تکرار باشد. سرریز را جدی بگیرید. در بار بالا ممکن است مجبور شوید پوشه را دوباره پویش کنید.
 
-1. `FileSystems.getDefault().newWatchService()`
-2. روی یک `Path` متد `register` با انواع رویداد
-3. حلقهٔ `take()` یا `poll()` روی `WatchKey`
-4. پردازش `WatchEvent`ها و `reset` کردن Key
+ویژگی پایه اندازه، منظم بودن، پوشه بودن، پیوند نمادین، زمان ایجاد و تغییر و دسترسی را یک‌جا می‌دهد. زمان تغییر منفرد و اندازه هم متد جدا دارند. نوشتن زمان تغییر اگر فایل‌سیستم و سیستم‌عامل اجازه دهند. روی پوزیکس مجوز را نمادین می‌خوانید و می‌نویسید مثل `rwxr-x---`. روی ویندوز این API پشتیبانی نمی‌شود یا محدود است. پیش از تولید با انبار فایل و قابلیت‌ها چک کنید. ACL ویندوز موضوع جداست.
 
-```java
-try (WatchService watcher = FileSystems.getDefault().newWatchService()) {
-    Path dir = Path.of("inbox");
-    dir.register(watcher,
-            StandardWatchEventKinds.ENTRY_CREATE,
-            StandardWatchEventKinds.ENTRY_MODIFY,
-            StandardWatchEventKinds.ENTRY_DELETE);
+## ۲۰.۲ نوشتن موقت و حرکت اتمی نیمه‌کاره را از خواننده پنهان می‌کند
 
-    while (true) {
-        WatchKey key = watcher.take(); // بلوکه تا رویداد
-        for (WatchEvent<?> event : key.pollEvents()) {
-            WatchEvent.Kind<?> kind = event.kind();
-            if (kind == StandardWatchEventKinds.OVERFLOW) {
-                System.out.println("overflow — رویداد از دست رفته");
-                continue;
-            }
-            @SuppressWarnings("unchecked")
-            WatchEvent<Path> ev = (WatchEvent<Path>) event;
-            Path name = ev.context(); // نام نسبی داخل Directory
-            System.out.println(kind.name() + " -> " + name);
-        }
-        if (!key.reset()) {
-            break; // Directory دیگر معتبر نیست
-        }
-    }
-}
-```
+الگوی رایج: نوشتن در موقت همان پوشه، بعد حرکت با حرکت اتمی و جایگزینی روی هدف نهایی تا خواننده‌ها نیمه‌کاره نبینند. اگر حرکت اتمی پشتیبانی نشد حرکت معمولی با جایگزینی، بدون تضمین اتمی. فقط وقتی مبدأ و مقصد روی یک انبار باشند معنی‌دار است. بین دیسک‌های مختلف معمولاً نه. تنظیمات فروشگاه را این‌طور عوض کنید تا درخواست هم‌زمان JSON ناقص نبیند. `CREATE_NEW` اگر بود `FileAlreadyExistsException` می‌دهد و بازنویسی نمی‌کند. برای قفل نرم فقط‌اگر‌نبود مفید است نه جایگزین قفل توزیع‌شده کامل. شناسهٔ یکتا سفارش را این‌طور بسازید.
 
-`context()` معمولاً نام نسبی Entry است، نه Path مطلق؛ برای Path کامل: `dir.resolve(name)`.
+انبار فایل نوع، فضای کل، قابل استفاده، تخصیص‌نیافته، فقط‌خواندنی را می‌دهد. پیش از نوشتن فایل بزرگ فضای قابل استفاده را ببینید. ویژگی با نام رشته‌ای مثل `basic:size` هم هست. نماهای رایج پایه، پوزیکس، مالک، داس. در کد قابل‌حمل با پشتیبانی نما شرط بگذارید. فرض این‌که هر ذخیره در ویرایشگر دقیقاً یک تغییر است، فراموش بازنشانی کلید، ثبت نکردن زیرپوشهٔ تازه بعد از ایجاد، حرکت اتمی بین دو درایو بدون گرفتن عدم پشتیبانی، تکیه بر مجوز پوزیکس روی ویندوز بدون انتزاع، و حلقهٔ `take` بدون خاموشی برای سرویس واقعی دام‌اند. مناسب بارگذاری داغ تنظیمات، پوشهٔ ورودی، ابزار توسعه. نامناسب به‌تنهایی به‌عنوان منبع حقیقت توزیع‌شده. اگر سیستم‌عامل فقط پرسش ضعیف دارد، پویش دوره‌ای و درهم گاهی قابل‌اعتمادتر است.
 
----
+## ۲۰.۳ جمع‌بندی
 
-## ۲۰.۲ انواع رویداد و محدودیت‌ها
+رویداد پوشه را ثبت و بازنشانید و سرریز را جدی بگیرید. ویژگی را با نمای مناسب بخوانید. جایگزینی امن را با موقت و حرکت اتمی روی همان انبار انجام دهید.
 
-| Kind | معنی تقریبی |
-|------|-------------|
-| `ENTRY_CREATE` | Entry جدید |
-| `ENTRY_MODIFY` | محتوای Attribute/داده تغییر کرده (بسته به OS) |
-| `ENTRY_DELETE` | Entry حذف شده |
-| `OVERFLOW` | صف رویداد پر شده؛ ممکن است چیزی از دست رفته باشد |
-
-محدودیت‌های مهم:
-
-- **فقط Directory** ثبت می‌شود، نه تک‌فایل به‌صورت جدا در همهٔ پیاده‌سازی‌ها به یک شکل.
-- رویداد **Recursive** برای زیردرخت به‌صورت داخلی وجود ندارد؛ باید هر زیرپوشه را جدا register کنید یا خودتان Tree را پیمایش کنید.
-- روی بعضی سیستم‌عامل‌ها پیاده‌سازی به **Polling** (نظرسنجی دوره‌ای) نزدیک است؛ تأخیر و مصرف CPU بیشتر و احتمال ادغام رویدادها.
-- ویرایشگرها گاهی «بنویس روی temp سپس rename» می‌کنند → چند رویداد پشت‌سرهم؛ منطق شما باید Debounce یا Idempotent باشد.
-- `OVERFLOW` را جدی بگیرید؛ در بار بالا ممکن است مجبور شوید Directory را دوباره Scan کنید.
-
----
-
-## ۲۰.۳ BasicFileAttributes و خواندن Attribute
-
-```java
-Path file = Path.of("report.txt");
-BasicFileAttributes attrs = Files.readAttributes(file, BasicFileAttributes.class);
-
-System.out.println("size=" + attrs.size());
-System.out.println("isRegularFile=" + attrs.isRegularFile());
-System.out.println("isDirectory=" + attrs.isDirectory());
-System.out.println("isSymbolicLink=" + attrs.isSymbolicLink());
-System.out.println("created=" + attrs.creationTime());
-System.out.println("modified=" + attrs.lastModifiedTime());
-System.out.println("accessed=" + attrs.lastAccessTime());
-```
-
-برای یک Attribute منفرد:
-
-```java
-FileTime mtime = Files.getLastModifiedTime(file);
-long size = Files.size(file);
-```
-
-نوشتن زمان تغییر (اگر فایل‌سیستم و OS اجازه دهند):
-
-```java
-Files.setLastModifiedTime(file, FileTime.from(Instant.now()));
-```
-
----
-
-## ۲۰.۴ PosixFilePermissions (سطح بالا)
-
-روی سیستم‌های POSIX (مثل Linux/macOS) می‌توانید Permission را به‌صورت نمادین بخوانید/بنویسید:
-
-```java
-Set<PosixFilePermission> perms = Files.getPosixFilePermissions(file);
-System.out.println(PosixFilePermissions.toString(perms)); // مثلاً rw-r--r--
-
-Set<PosixFilePermission> newPerms =
-        PosixFilePermissions.fromString("rwxr-x---");
-Files.setPosixFilePermissions(file, newPerms);
-```
-
-روی Windows این API یا پشتیبانی نمی‌شود یا رفتار محدود دارد؛ قبل از Production با `Files.getFileStore` و قابلیت‌ها چک کنید. ACL ویندوز موضوع جداست و در این فصل عمیق نمی‌شود.
-
----
-
-## ۲۰.۵ عملیات اتمیک: ATOMIC_MOVE و CREATE_NEW
-
-### جایگزینی امن تنظیمات
-
-الگوی رایج: نوشتن در فایل موقت در همان Directory، سپس `move` با `ATOMIC_MOVE` روی هدف نهایی تا خواننده‌ها نیمه‌کاره نبینند.
-
-```java
-Path target = Path.of("config.json");
-Path tmp = Path.of("config.json.tmp");
-
-Files.writeString(tmp, "{\"ok\":true}", StandardCharsets.UTF_8);
-try {
-    Files.move(tmp, target,
-            StandardCopyOption.ATOMIC_MOVE,
-            StandardCopyOption.REPLACE_EXISTING);
-} catch (AtomicMoveNotSupportedException e) {
-    // Fallback: move معمولی — اتمیک تضمین نیست
-    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
-}
-```
-
-`ATOMIC_MOVE` فقط وقتی معنی‌دار است که مبدأ و مقصد روی یک FileStore باشند؛ بین دیسک‌های مختلف معمولاً پشتیبانی نمی‌شود.
-
-### CREATE_NEW — جلوگیری از بازنویسی تصادفی
-
-```java
-Path out = Path.of("unique-id.dat");
-try (OutputStream os = Files.newOutputStream(out, StandardOpenOption.CREATE_NEW)) {
-    os.write(new byte[] {1, 2, 3});
-} catch (FileAlreadyExistsException e) {
-    System.out.println("قبلاً وجود دارد — بازنویسی نشد");
-}
-```
-
-`CREATE_NEW` برای قفل نرم «فقط اگر نبود بساز» مفید است؛ جایگزین Distributed Lock کامل نیست.
-
----
-
-## ۲۰.۶ FileStore و فضای دیسک
-
-```java
-FileStore store = Files.getFileStore(Path.of("."));
-System.out.println("type=" + store.type());
-System.out.println("total=" + store.getTotalSpace());
-System.out.println("usable=" + store.getUsableSpace());
-System.out.println("unallocated=" + store.getUnallocatedSpace());
-System.out.println("readOnly=" + store.isReadOnly());
-```
-
-قبل از نوشتن فایل بزرگ، `getUsableSpace` را چک کنید. Attribute با نام رشته‌ای هم ممکن است:
-
-```java
-Object size = Files.getAttribute(file, "basic:size");
-Files.setAttribute(file, "basic:lastModifiedTime", FileTime.fromMillis(0L));
-```
-
-Viewهای رایج: `basic`، `posix`، `owner`، `dos`. در کد قابل‌حمل با `supportsFileAttributeView` شرط بگذارید.
-
----
-
-## ۲۰.۷ دام‌ها و جای درست WatchService
-
-- فرض اینکه هر Save در IDE دقیقاً یک `ENTRY_MODIFY` است.
-- فراموش کردن `key.reset()` → دیگر رویدادی نمی‌آید.
-- Register نکردن زیرپوشه‌های جدید بعد از `ENTRY_CREATE`.
-- `ATOMIC_MOVE` بین دو درایو بدون Catch برای `AtomicMoveNotSupportedException`.
-- تکیه بر Permission POSIX روی Windows بدون Abstraction.
-- حلقهٔ `take()` بدون Shutdown → برای سرویس واقعی Interrupt و بستن `WatchService` لازم است.
-
-مناسب: Hot-reload تنظیمات، Inbox فایل، ابزار Dev. نامناسب به‌تنهایی به‌عنوان منبع حقیقت Distributed؛ اگر OS فقط Poll ضعیف دارد، Scan دوره‌ای + Hash گاهی قابل‌اعتمادتر است.
+فصل بعد مسیر خصمانه، فایل موقت امن، و جلوگیری از نشت توصیف‌گر را جمع می‌کند.
 
 ---
 

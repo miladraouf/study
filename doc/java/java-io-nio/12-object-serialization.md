@@ -28,161 +28,33 @@
 
 # ۱۲. Serialization با Object Stream
 
-**هدف یادگیری:** مدل Serialization پیش‌فرض جاوا را بفهمید (`Serializable`، `serialVersionUID`، `ObjectOutputStream`/`ObjectInputStream`)، نقش `transient` و متدهای سفارشی را بدانید، و خطرات امنیتی Deserialization را در سطح مفهومی بشناسید.
+**هدف یادگیری:** مدل سریال‌سازی پیش‌فرض جاوا را بفهمید، نقش `transient` و متد سفارشی را بدانید، و خطر امنیتی بازسازی شیء را در سطح مفهومی بشناسید.
 
-**پیش‌نیاز:** [فصل ۱۱ — DataInput/DataOutput](11-datainput-dataoutput-and-binary.md)؛ آشنایی با کلاس و Interface.
+**پیش‌نیاز:** [فصل ۱۱](11-datainput-dataoutput-and-binary.md)؛ آشنایی با کلاس و رابط.
 
-**خروجی پایان فصل:** یک Object ساده را Serialize/Deserialize می‌کنید؛ می‌دانید چه وقت `serialVersionUID` لازم است؛ و می‌توانید بگویید چرا برای API عمومی معمولاً JSON یا Protobuf بهتر از Java Serialization است.
+**خروجی پایان فصل:** یک نمایهٔ کاربر را سریال و بازسازی می‌کنید، می‌دانید کی `serialVersionUID` لازم است، و می‌گویید چرا برای API عمومی معمولاً JSON یا Protobuf بهتر از سریال‌سازی جاواست.
 
 ---
 
-## ۱۲.۱ Serializable چیست؟
+## ۱۲.۱ نشان فقط اجازه می‌دهد و فیلد گذرا نوشته نمی‌شود
 
-`java.io.Serializable` یک Marker Interface است: می‌گوید «این نوع اجازه دارد توسط سازوکار پیش‌فرض Serialization جاوا به جریان بایت تبدیل شود». فیلدهای غیر`static` و غیر`transient` به‌صورت پیش‌فرض نوشته می‌شوند (با قواعد Inheritance و Referenced Objectها).
+`Serializable` یک رابط نشان است. می‌گوید این نوع اجازه دارد توسط سازوکار پیش‌فرض جاوا به جریان بایت تبدیل شود. فیلدهای غیر ایستا و غیر گذرا به‌صورت پیش‌فرض نوشته می‌شوند، با قواعد ارث و شیء ارجاعی. `UserProfile` با `serialVersionUID = 1L`، نام و سن، و `transient String passwordHash` که سریال نمی‌شود. اگر کلاس نشان نداشته باشد یا فیلد تو در تو نشان نداشته باشد، `NotSerializableException` می‌گیرید. هش گذرواژهٔ مشتری نباید روی دیسک نمایه بیاید. گذرا همان قرارداد است.
 
-```java
-public final class UserProfile implements Serializable {
-    @Serial
-    private static final long serialVersionUID = 1L;
+موقع بازسازی، JVM سازگاری جریان با کلاس فعلی را با شمارهٔ نسخهٔ سریال چک می‌کند. اگر صریح ننویسید، ابزار از روی ساختار کلاس مقدار پیش‌فرض می‌سازد. هر تغییر کوچک فیلد ممکن است شماره را عوض کند و بازسازی قدیمی شکست بخورد. برای هر کلاسی که روی دیسک یا شبکه نگه می‌دارید شمارهٔ صریح بگذارید. با تغییر ناسازگار طرح، شماره را عمداً عوض کنید یا مهاجرت داده طراحی کنید. افزودن یک فیلد بی‌گناه به سفارش ذخیره‌شده نباید بی‌صدا همهٔ فایل‌های دیروز را بشکند مگر خودتان نسخه را بالا ببرید.
 
-    private final String name;
-    private final int age;
-    private transient String passwordHash; // Serialize نمی‌شود
+`ObjectOutputStream` میانگیرشده روی مسیر `profile.ser` شیء را می‌نویسد. `ObjectInputStream` می‌خواند و به `UserProfile` تبدیل می‌کند. هش گذرا بعد از بازسازی معمولاً null است. گراف شیء، ارجاع تودرتو، فهرست، حلقهٔ ارجاع، با Handle مدیریت می‌شود. یک نمونهٔ مشترک دو بار کامل نوشته نمی‌شود. `readObject` ممکن است `ClassNotFoundException` هم بدهد. کلاس باید روی Classpath باشد. فیلد گذرا برای رمز، کش، سوکت، نخ، یا هر چیزی است که بعد از بار باید دوباره ساخته شود. بعد از بازسازی می‌توانید با متد خصوصی سفارشی مقدار بدهید یا در گیرنده تنبل بسازید.
 
-    public UserProfile(String name, int age, String passwordHash) {
-        this.name = name;
-        this.age = age;
-        this.passwordHash = passwordHash;
-    }
-}
-```
+## ۱۲.۲ سازندهٔ معمولی ممکن است صدا زده نشود پس ناوردایی را در خواندن بسنجید
 
-اگر کلاس `Serializable` نباشد و سعی کنید بنویسید → `NotSerializableException` (گاهی از فیلد تو در تو).
+`writeObject` می‌تواند `defaultWriteObject` را صدا بزند و فیلد اضافه دستی بنویسد. `readObject` بعد از `defaultReadObject` اگر شناسه یا موجودی تهی بود یا موجودی منفی بود `InvalidObjectException` بدهد. حساب فاسد نباید زنده بماند. `writeReplace` و `readResolve` برای پراکسی یا تک‌نمونه در سریال‌سازی پیشرفته‌ترند. این‌جا فقط بدانید وجود دارند. `Externalizable` کنترل کامل بایت را به `writeExternal` و `readExternal` می‌دهد و سازندهٔ بدون آرگومان لازم است. انعطاف بیشتر، مسئولیت بیشتر، سازگاری سخت‌تر. برای بیشتر پروژه‌ها یا طرح صریح با `Data*` و Protobuf، یا سریال‌سازی پیش‌فرض با دقت، کافی است. نقطه با دو صحیح همین رابط را نشان می‌دهد ولی لازم نیست مسیر پیش‌فرض فروشگاه باشد.
 
-## ۱۲.۲ serialVersionUID
+بازسازی از منبع غیرقابل‌اعتماد یکی از کلاس‌های خطرناک آسیب‌پذیری در اکوسیستم جاوا بوده است. جریان بایت می‌تواند گراف شیءهایی بسازد که در مقداردهندهٔ ایستا یا متد خاص رفتار ناخواسته دارند. مفهوم «اجرای منطق هنگام بازسازی شیء». هرگز بایت سریال‌شده از کاربر، اینترنت باز، یا صف پیام تأییدنشده را مستقیم `readObject` نکنید. اگر مجبورید، از فیلتر بازسازی جاوا ۹ به بعد برای محدود کردن کلاس‌های مجاز استفاده کنید. ترجیح فرمت داده‌ای بدون کد اجرایی همراه است. JSON، CBOR، Protobuf، با طرح و اعتبارسنجی. سریال‌سازی جاوا بیشتر برای کش داخلی، نشست در محیط کنترل‌شده، یا ماندگاری کوتاه‌عمر هم‌نسخه مناسب است نه قرارداد عمومی API. این فصل عمداً بار حمله یا زنجیره ارائه نمی‌دهد. هدف آگاهی برای انتخاب معماری امن است.
 
-موقع Deserialize، JVM سازگاری Stream با کلاس فعلی را با یک شماره نسخهٔ سریال چک می‌کند. اگر `serialVersionUID` صریح ننویسید، کامپایلر/ابزار یک مقدار پیش‌فرض بر اساس ساختار کلاس می‌سازد — هر تغییر کوچک فیلد ممکن است UID را عوض کند و Deserialize قدیمی fail شود.
+## ۱۲.۳ جمع‌بندی
 
-قانون عملی:
+برای API عمومی REST یا gRPC، JSON یا Protobuf. برای ذخیرهٔ بلندمدت بین نسخه‌ها طرح نسخه‌دار صریح. برای تبادل بین زبان‌ها فرمت زبان‌خنثی. برای داده از کاربر هرگز جریان شیء خام. برای کش درون‌فرایندی هم‌نسخه گاهی قابل قبول است. فراموش کردن شمارهٔ نسخه، سریال کردن رمز یا Handle بومی، فرض اجرای دوبارهٔ سازنده، استفاده از پسوند ser بدون مستند طرح، و نادیده گرفتن هشدار وقتی `ObjectInputStream` روی ورودی خارجی است، دام‌های رایج‌اند.
 
-- برای هر کلاس `Serializable` که روی دیسک یا شبکه نگه می‌دارید، **UID صریح** بگذارید.
-- با تغییر ناسازگار Schema، UID را عمداً عوض کنید یا مهاجرت داده طراحی کنید.
-
-## ۱۲.۳ ObjectOutputStream و ObjectInputStream
-
-```java
-Path path = Path.of("profile.ser");
-
-UserProfile original = new UserProfile("Mina", 30, "secret");
-try (ObjectOutputStream out = new ObjectOutputStream(
-        new BufferedOutputStream(Files.newOutputStream(path)))) {
-    out.writeObject(original);
-}
-
-try (ObjectInputStream in = new ObjectInputStream(
-        new BufferedInputStream(Files.newInputStream(path)))) {
-    UserProfile restored = (UserProfile) in.readObject();
-    // passwordHash بعد از Deserialize معمولاً null است (transient)
-}
-```
-
-گراف Object (ارجاع‌های تودرتو، لیست، حلقهٔ ارجاع) توسط مکانیزم Handle مدیریت می‌شود؛ یک نمونهٔ مشترک دو بار به‌صورت کامل نوشته نمی‌شود.
-
-`readObject` ممکن است `ClassNotFoundException` هم بدهد — کلاس باید روی Classpath باشد.
-
-## ۱۲.۴ transient و وضعیت موقت
-
-فیلدهای `transient` در Serialization پیش‌فرض نوشته نمی‌شوند: پسورد، Cache، Socket، Thread، یا هر چیزی که بعد از Load باید دوباره ساخته شود.
-
-بعد از Deserialize می‌توانید با متدهای خصوصی سفارشی مقداردهی کنید (بخش بعد) یا Lazy Init در Getter.
-
-## ۱۲.۵ writeObject / readObject سفارشی
-
-برای کنترل دقیق Layout یا اعتبارسنجی:
-
-```java
-public final class Account implements Serializable {
-    @Serial
-    private static final long serialVersionUID = 1L;
-
-    private String id;
-    private BigDecimal balance;
-
-    @Serial
-    private void writeObject(ObjectOutputStream out) throws IOException {
-        out.defaultWriteObject();
-        // فیلدهای اضافهٔ دستی در صورت نیاز
-    }
-
-    @Serial
-    private void readObject(ObjectInputStream in)
-            throws IOException, ClassNotFoundException {
-        in.defaultReadObject();
-        if (id == null || balance == null || balance.signum() < 0) {
-            throw new InvalidObjectException("corrupt account");
-        }
-    }
-}
-```
-
-متدهای `writeReplace` / `readResolve` برای Proxy یا Singleton Pattern در Serialization پیشرفته‌تر به کار می‌روند — اینجا فقط بدانید وجود دارند.
-
-## ۱۲.۶ Externalizable (اشاره)
-
-`Externalizable` کنترل کامل بایت‌ها را به `writeExternal` / `readExternal` می‌دهد؛ سازندهٔ بدون‌آرگومان لازم است. انعطاف بیشتر، مسئولیت بیشتر، و سازگاری سخت‌تر. برای اکثر پروژه‌ها یا Schema صریح (`Data*` / Protobuf) یا Serialization پیش‌فرض با دقت کافی است — نه لزوماً Externalizable.
-
-```java
-public final class Point implements Externalizable {
-    private int x, y;
-
-    public Point() {} // لازم برای Externalizable
-
-    @Override
-    public void writeExternal(ObjectOutput out) throws IOException {
-        out.writeInt(x);
-        out.writeInt(y);
-    }
-
-    @Override
-    public void readExternal(ObjectInput in) throws IOException {
-        x = in.readInt();
-        y = in.readInt();
-    }
-}
-```
-
-## ۱۲.۷ ریسک امنیتی Deserialization (سطح بالا)
-
-Deserialization از منبع **غیرقابل‌اعتماد** یکی از کلاس‌های خطرناک آسیب‌پذیری در اکوسیستم جاوا بوده است: جریان بایت می‌تواند باعث ساخته شدن گراف Objectهایی شود که در Static Initializer یا متدهای خاص، رفتار ناخواسته دارند (مفهوماً «اجرای منطق هنگام بازسازی Object»).
-
-اصول دفاعی (بدون جزئیات Exploit):
-
-- هرگز بایت Serializeشده از کاربر، اینترنت باز، یا صف پیام تأییدنشده را مستقیم `readObject` نکنید.
-- اگر مجبورید، از فیلتر Deserialization (از جاوا ۹ به بعد `ObjectInputFilter`) برای محدود کردن کلاس‌های مجاز استفاده کنید.
-- ترجیح: فرمت‌های داده‌ای بدون کد اجرایی همراه — JSON، CBOR، Protobuf — با Schema و Validation.
-- Serialization جاوا بیشتر برای Cache داخلی، Session در محیط کنترل‌شده، یا Persistence کوتاه‌عمر هم‌نسخه مناسب است — نه قرارداد عمومی API.
-
-> این فصل عمداً Payload یا زنجیرهٔ حمله ارائه نمی‌دهد. هدف فقط آگاهی برای انتخاب معماری امن است.
-
-## ۱۲.۸ چه وقت از Java Serialization استفاده نکنیم؟
-
-| نیاز | پیشنهاد |
-|------|---------|
-| API عمومی REST/gRPC | JSON / Protobuf |
-| ذخیرهٔ بلندمدت بین نسخه‌ها | Schema نسخه‌دار صریح |
-| تبادل بین زبان‌ها | فرمت زبان‌خنثی |
-| داده از کاربر | هرگز Object Stream خام |
-| Cache درون‌فرایندی هم‌نسخه | گاهی Serialization قابل قبول است |
-
-جاوا Serialization: سریع برای نمونهٔ اولیه، شکننده برای تکامل Schema، و از نظر امنیتی حساس.
-
-## ۱۲.۹ دام‌های رایج
-
-- فراموش کردن `serialVersionUID` و شکستن سازگاری با یک Refactor بی‌گناه.
-- Serialize کردن چیزی که نباید (رمز، Handle بومی، Thread).
-- فرض اینکه بعد از Deserialize، Invariant سازنده دوباره اجرا شده — سازندهٔ معمولی ممکن است صدا زده نشود؛ اعتبارسنجی در `readObject` مهم است.
-- استفاده از `.ser` به‌عنوان فرمت تبادل تیمی بدون مستند Schema.
-- نادیده گرفتن هشدار امنیتی در Code Review وقتی `ObjectInputStream` روی ورودی خارجی است.
+سریع برای نمونهٔ اولیه است، برای تکامل طرح شکننده است، و از نظر امنیتی حساس. فصل بعد دسترسی موقعیتی را نشان می‌دهد. پرش به بایت وسط فایل بدون خواندن از اول.
 
 ---
 

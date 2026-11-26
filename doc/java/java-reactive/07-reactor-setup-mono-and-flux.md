@@ -26,157 +26,27 @@
  }
 </style>
 
-
 # ۷. راه‌اندازی Reactor: Mono و Flux
 
-**هدف یادگیری:** وابستگی **reactor-core** را با Maven/Gradle اضافه کنید؛ تفاوت **`Mono`** (۰..۱) و **`Flux`** (۰..N) را بشناسید؛ اولین pipeline با `map` / `filter` / `subscribe` بسازید؛ از **`log()`** برای debug استفاده کنید؛ و در یادگیری subscribe خالی نگذارید — **Consumer** صریح نشان دهید.
+**هدف یادگیری:** وابستگی هسته را اضافه کنید، فرق مونو و فلاکس را بشناسید، اولین خط لوله با map و filter و اشتراک بسازید، از log برای اشکال‌زدایی استفاده کنید، و در یادگیری اشتراک خالی نگذارید.
 
 **پیش‌نیاز:** [فصل ۶](06-ecosystem-reactor-rxjava-mutiny-flow.md).
 
-**خروجی پایان فصل:** یک برنامهٔ کوچک console که Flux را map/filter و با `subscribe` مصرف می‌کند و signalها را log می‌گیرد.
+**خروجی پایان فصل:** برنامهٔ کنسول کوچکی که فلاکس را صافی و نگاشت می‌کند و سیگنال‌ها را لاگ می‌گیرد.
 
 ---
 
-## ۷.۱ وابستگی‌ها
+## ۷.۱ مونو یک پاسخ است و فلاکس جریان چند قلم
 
-**Maven:**
+وابستگی میون `io.projectreactor:reactor-core` نسخهٔ ۳.۶.۱۰. برای آزمون بعداً `reactor-test`. مونو صفر یا یک مثل یک رکورد پایگاه یا پاسخ HTTP. فلاکس صفر تا ان مثل فهرست جریانی یا رویداد کافکا. `just("hello")`، خالی، `just(1,2,3)`، فلاکس خالی. بازهٔ یک تا پنج، صافی زوج، map ده برابر، log با نام demo، اشتراک با سه مصرف‌کننده برای بعدی و خطا و تکمیل. صافی و map تا اشتراک تنبل‌اند. log سیگنال را با نام چاپ می‌کند برای یادگیری عالی است.
 
-```xml
-<dependency>
-  <groupId>io.projectreactor</groupId>
-  <artifactId>reactor-core</artifactId>
-  <version>3.6.10</version>
-</dependency>
-```
+اشتراک خالی روی تقسیم بر صفر خطا را نمی‌بینید. همیشه مصرف‌کنندهٔ خطا بگذارید. overloadها مصرف‌کنندهٔ مقدار و پرتاب‌پذیر و تکمیل دارند. مونو `user-42`، map برچسب، flatMap با فراخوانی پایگاه، پیش‌فرض ناشناس اگر خالی، اشتراک چاپ. flatMap وقتی مرحلهٔ بعد مونو یا فلاکس برمی‌گرداند. `just(1,2,3)` تا اشتراک گسیل نمی‌کند. هر اشتراک برای منبع سرد معمولاً اجرا از نو است. شناسهٔ مشتری ۴۲ را این‌طور یک‌بار در مونو می‌گیرید. خطوط سفارش را در فلاکس.
 
-**Gradle (Kotlin DSL):**
+فراموش اشتراک یعنی کد کار نمی‌کند. `block` در پشتهٔ واکنش‌گرای تولید بدون دلیل از دست دادن غیرمسدود است. اثر جانبی سنگین در map بدون زمان‌بند روی نخ رویداد مسدود می‌کند. اشتراک خالی فقط تریگر است و برای تولید توصیه نمی‌شود. مشترک پایه برای زیرکلاس با قلاب‌های کنترل‌شده در فصل‌های پیشرفته مفید است.
 
-```kotlin
-implementation("io.projectreactor:reactor-core:3.6.10")
-```
+## ۷.۲ جمع‌بندی
 
-برای تست بعداً `reactor-test` (StepVerifier) اضافه می‌شود — در این فصل اختیاری.
-
----
-
-## ۷.۲ Mono در برابر Flux
-
-| نوع | تعداد عنصر | مثال کاربرد |
-|-----|------------|-------------|
-| `Mono<T>` | ۰ یا ۱ | یک رکورد DB، پاسخ HTTP |
-| `Flux<T>` | ۰ تا N | لیست stream شده، رویداد Kafka |
-
-```java
-Mono<String> one = Mono.just("hello");
-Mono<Void> emptyComplete = Mono.empty();
-
-Flux<Integer> many = Flux.just(1, 2, 3);
-Flux<Integer> zero = Flux.empty();
-```
-
----
-
-## ۷.۳ اولین pipeline
-
-```java
-import reactor.core.publisher.Flux;
-
-public class FirstPipeline {
-    public static void main(String[] args) {
-        Flux.range(1, 5)
-            .filter(n -> n % 2 == 0)
-            .map(n -> n * 10)
-            .log("demo")
-            .subscribe(
-                value -> System.out.println("onNext: " + value),
-                err -> System.err.println("onError: " + err),
-                () -> System.out.println("onComplete")
-            );
-    }
-}
-```
-
-- **`filter` / `map`:** lazy تا subscribe.
-- **`log()`:** signalهای Reactor را با نام مشخص چاپ می‌کند — برای یادگیری عالی است.
-
----
-
-## ۷.۴ subscribe — هرگز در یادگیری خالی نگذارید
-
-```java
-// بد — خطا یا خروجی را نمی‌بینید
-Flux.just(1).map(x -> x / 0).subscribe();
-
-// خوب — Consumer خطا
-Flux.just(1)
-    .map(x -> x / 0)
-    .subscribe(
-        v -> {},
-        e -> e.printStackTrace()
-    );
-```
-
-overloadهای `subscribe` شامل `Consumer<? super T>`, `Consumer<? super Throwable>`, `Runnable onComplete` هستند.
-
----
-
-## ۷.۵ Mono pipeline کوتاه
-
-```java
-Mono.just("user-42")
-    .map(id -> "User:" + id)
-    .flatMap(label -> Mono.fromCallable(() -> fetchFromDb(label))) // async بعداً
-    .defaultIfEmpty("anonymous")
-    .subscribe(System.out::println);
-```
-
-`flatMap` وقتی مرحلهٔ بعد `Mono`/`Flux` برمی‌گرداند (فصل‌های بعد عمیق‌تر).
-
----
-
-## ۷.۶ مدل ذهنی cold
-
-`Flux.just(1,2,3)` تا **subscribe** شود emit نمی‌کند. هر `subscribe` برای cold source معمولاً **اجرا از نو** است.
-
----
-
-## ۷.۷ اشتباهات رایج
-
-| اشتباه | پیامد |
-|--------|--------|
-| فراموش کردن subscribe | «کد کار نمی‌کند» |
-| `block()` در reactive stack production بدون دلیل | از دست دادن non-blocking |
-| map side-effect سنگین بدون scheduler | block روی event thread |
-
----
-
-## ۷.۸ جمع‌بندی
-
-Mono/Flux vocabulary اصلی دوره است. فصل بعد **ساخت Publisher** — `just`, `defer`, `generate` و دام‌های `create`.
-
----
-
-## ۷.۹ چند overload دیگر subscribe
-
-```java
-Flux.just(1, 2).subscribe(); // فقط trigger — برای prod توصیه نمی‌شود
-Flux.just(1).subscribe(v -> {}, e -> {}, () -> {}); // کامل
-Flux.just(1).subscribe(new BaseSubscriber<Integer>() {
-    @Override protected void hookOnSubscribe(Subscription s) { s.request(Long.MAX_VALUE); }
-    @Override protected void hookOnNext(Integer value) { System.out.println(value); }
-});
-```
-
-`BaseSubscriber` برای subclass با hookهای کنترل‌شده مفید است (فصل‌های پیشرفته).
-
----
-
-## ۷.۱۰ چک‌لیست
-
-- [ ] وابستگی reactor-core را اضافه کردم.
-- [ ] تفاوت Mono و Flux را با مثال گفتم.
-- [ ] pipeline با map/filter/log/subscribe اجرا شد.
-- [ ] subscribe با handler خطا دارم.
+مونو و فلاکس واژگان اصلی دوره‌اند. فصل بعد ساخت ناشر با just و defer و generate و دام‌های create.
 
 ---
 

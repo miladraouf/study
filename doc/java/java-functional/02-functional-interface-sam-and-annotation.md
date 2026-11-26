@@ -28,144 +28,33 @@
 
 # ۲. Functional Interface: SAM، `@FunctionalInterface` و قراردادها
 
-**هدف یادگیری:** تعریف دقیق Functional Interface را بلد شوید، استثناهای شمارش Abstract Method را بشناسید، و نقش `@FunctionalInterface` را درست به‌کار ببرید.
+**هدف یادگیری:** تعریف دقیق رابط تابعی را بلد شوید، بدانید چه عضوی متد انتزاعی شمرده نمی‌شود، و `@FunctionalInterface` را برای قفل کردن API به کار ببرید.
 
 **پیش‌نیاز:** [فصل ۱](01-from-anonymous-class-to-behavior-as-data.md).
 
-**خروجی پایان فصل:** می‌توانید بگویید آیا یک Interface مفروض SAM است یا نه، و در صورت نیاز با `@FunctionalInterface` آن را قفل کنید.
+**خروجی پایان فصل:** می‌گویید یک رابط مفروض تک‌متدی است یا نه، و در صورت نیاز با حاشیه آن را قفل می‌کنید.
 
 ---
 
-## ۱. تعریف رسمی
+## ۲.۱ لامبدا فقط یک متد انتزاعی را پیاده می‌کند
 
-**Functional Interface** (رابط تابعی) Interfaceای است که **دقیقاً یک Abstract Method** دارد. به این متد غالباً **SAM** می‌گویند: Single Abstract Method.
+رابط تابعی رابطی است که دقیقاً یک متد انتزاعی دارد. به این متد SAM می‌گویند، Single Abstract Method. همان یک متد است که لامبدا یا ارجاع به متد پیاده‌اش می‌کند. `Greeter` با حاشیه `@FunctionalInterface` فقط `void greet(String name)` دارد. `Greeter g = name -> System.out.println("Hi " + name)` و بعد `g.greet("Ada")` همان متد را صدا می‌زند. اگر برای سیاست تخفیف سفارش دو متد انتزاعی بگذارید، «اگر پرداخت شده ده درصد کم کن» دیگر یک لامبدا نیست چون کامپایلر نمی‌داند کدام متد را پر کند.
 
-همین یک متد است که Lambda یا Method Reference آن را پیاده می‌کند.
+این عضوها شمارش را به هم نمی‌زنند. متد `default`. متد `static`. متدهای `public` ارث‌برده از `Object` که دوباره به‌صورت انتزاعی اعلام شوند، مثل `equals` در `Comparator`. متدهای `private` از جاوا ۹. `Parser` می‌تواند فقط `int parse(String s)` را انتزاعی داشته باشد، یک `default` به نام `andThenLog` که پارس می‌کند و چاپ می‌کند و برمی‌گرداند، و یک `static` به نام `ofInt` که `Integer::parseInt` برمی‌گرداند. هنوز رابط تابعی است چون انتزاعی‌ها یکی‌اند. سیاست مالیات سفارش می‌تواند یک محاسبهٔ انتزاعی داشته باشد و چند متد آماده برای ترکیب، بدون این‌که لامبدا غیرممکن شود.
 
-```java
-@FunctionalInterface
-public interface Greeter {
-    void greet(String name); // SAM
-}
-```
+## ۲.۲ حاشیه اجباری نیست و برای API عمومی قفل است
 
-```java
-Greeter g = name -> System.out.println("Hi " + name);
-g.greet("Ada");
-```
+`@FunctionalInterface` اجباری نیست. اگر ننویسید و رابط واقعاً یک متد انتزاعی داشته باشد، باز هم تابعی است. برای API عمومی توصیه می‌شود چون کامپایلر اگر متد انتزاعی دوم اضافه شود خطا می‌دهد. فقط روی Interface معنا دارد. رابط `Broken` با `void a()` و `void b()` زیر این حاشیه کامپایل نمی‌شود. بدون حاشیه هم لامبدا به آن نسبت داده نمی‌شود، ولی خطا دیرتر و در محل استفاده ظاهر می‌شود نه در خود تعریف. برای `RefundPolicy` فروشگاه حاشیه را بگذارید تا نفر بعدی «یک متد کمکی انتزاعی» اضافه نکند و همهٔ لامبداهای تخفیف نشکنند.
 
-## ۲. چه چیزهایی Abstract Method شمرده نمی‌شوند؟
+پیش از پکیج `java.util.function` هم رابط تک‌متدی بود. `Runnable` با `run` کار بدون ورودی و خروجی است. `Callable<V>` با `call` کار با خروجی و استثنای بررسی‌شونده است. `Comparator<T>` با `compare` مقایسه است. `ActionListener` با `actionPerformed` رویداد رابط کاربری است. از جاوا ۸ خیلی‌ها متد پیش‌فرض گرفتند، مثل `Comparator.thenComparing`، بدون این‌که تابعی بودن را از دست بدهند. تابعی بودن یعنی «بدون حالت» نیست. `Counter` فقط `int next()` دارد و پیاده‌سازی ناشناس می‌تواند فیلد `n` را نگه دارد و هر بار یکی زیاد کند. با لامبدا هم می‌شود از فیلد بیرونی یا آرایهٔ تک‌عنصری حالت ساخت. برای حالت پیچیده معمولاً کلاس صریح خواناتر است. جزئیات گرفتن متغیر در [فصل ۳](03-lambda-syntax-target-typing-and-capture.md) است.
 
-این‌ها شمارش SAM را به هم نمی‌زنند:
+اگر رابط از چند رابط دیگر ارث ببرد و در مجموع بیش از یک متد انتزاعی متمایز بماند، دیگر تابعی نیست. `C` که هم `A` با `void a()` را گسترش دهد و هم `B` با `void b()` را، دو متد دارد. اگر هر دو `void go()` داشته باشند، امضاها ادغام می‌شوند و `C` یک متد انتزاعی دارد و تابعی است. نام‌گذاری ذهنی هنوز وارد پکیج نشده. پسوند نقش مثل `Runnable` و `Comparable` هست، هرچند `Comparable` برای لامبدا کمتر رایج است. در `java.util.function` نام نقش است. `Predicate`، `Function`، `Consumer`، `Supplier`. برای API خودتان یا از نوع استاندارد استفاده کنید یا نامی بگذارید که کسب‌وکار را بگوید، `RefundPolicy` و `TaxCalculator`، نه `MyFunction2`. راهنمای کامل در [فصل ۱۱](11-custom-functional-interfaces.md) است.
 
-| عضو | اثر روی SAM |
-|-----|-------------|
-| `default` method | شمارش نمی‌شود |
-| `static` method | شمارش نمی‌شود |
-| متدهای `public` ارث‌برده از `Object` که دوباره به‌صورت abstract اعلام شوند | معمولاً شمارش نمی‌شوند (مثلاً `equals` در Comparator) |
-| متدهای `private` (از Java 9) | شمارش نمی‌شوند |
+## ۲.۳ جمع‌بندی
 
-مثال معتبر:
+رابط تابعی دقیقاً یک متد انتزاعی است. پیش‌فرض و ایستا و متدهای `Object` مانع نیستند. حاشیه قرارداد را در زمان کامپایل قفل می‌کند. لامبدا فقط جایی کامپایل می‌شود که نوع هدف یک رابط تابعی باشد.
 
-```java
-@FunctionalInterface
-interface Parser {
-    int parse(String s);           // تنها SAM
-
-    default Parser andThenLog() {
-        return s -> {
-            int v = parse(s);
-            System.out.println(v);
-            return v;
-        };
-    }
-
-    static Parser ofInt() {
-        return Integer::parseInt;
-    }
-}
-```
-
-## ۳. حاشیهٔ `@FunctionalInterface`
-
-این Annotation (حاشیه):
-
-- **اجباری نیست** — اگر ننویسید و Interface واقعاً یک SAM داشته باشد، باز هم Functional است.
-- **توصیه می‌شود** برای API عمومی — کامپایلر اگر متد Abstract دوم اضافه شود خطا می‌دهد.
-- فقط روی Interface معنا دارد.
-
-```java
-@FunctionalInterface
-interface Broken {
-    void a();
-    void b(); // خطای کامپایل با @FunctionalInterface
-}
-```
-
-## ۴. نمونه‌های JDK که از قبل Functional بودند
-
-قبل از پکیج `java.util.function` هم SAM وجود داشت:
-
-| Interface | SAM | نقش |
-|-----------|-----|-----|
-| `Runnable` | `run()` | کار بدون ورودی/خروجی |
-| `Callable<V>` | `call()` | کار با خروجی + Checked Exception |
-| `Comparator<T>` | `compare(T,T)` | مقایسه |
-| `ActionListener` | `actionPerformed` | رویداد UI |
-
-از Java 8 به بعد بسیاری Default Method گرفتند (`Comparator.thenComparing`) بدون از دست دادن Functional بودن.
-
-## ۵. Functional بودن ≠ «بدون حالت»
-
-Interface می‌تواند Functional باشد و پیاده‌سازی‌اش State نگه دارد:
-
-```java
-@FunctionalInterface
-interface Counter {
-    int next();
-}
-
-Counter c = new Counter() {
-    int n = 0;
-    public int next() { return ++n; }
-};
-```
-
-با Lambda هم می‌توانید از فیلدهای بیرونی یا آرایهٔ تک‌عنصری State بسازید — اما برای State پیچیده معمولاً کلاس صریح خواناتر است. جزئیات Capture در [فصل ۳](03-lambda-syntax-target-typing-and-capture.md).
-
-## ۶. چند SAM پنهان در ارث‌بری
-
-اگر Interface از چند Interface دیگر ارث ببرد و در مجموع بیش از یک Abstract Method متمایز بماند، دیگر Functional نیست.
-
-```java
-interface A { void a(); }
-interface B { void b(); }
-interface C extends A, B {} // دو SAM → Functional نیست
-```
-
-اگر دو Interface همان Signature را داشته باشند، ادغام می‌شوند:
-
-```java
-interface A { void go(); }
-interface B { void go(); }
-interface C extends A, B {} // یک SAM → Functional است
-```
-
-## ۷. قرارداد نام‌گذاری ذهنی (پیش‌نمایش)
-
-هنوز وارد پکیج نشده‌ایم، اما قرارداد ذهنی مفید است:
-
-- `…able` / نقش واضح: `Runnable`, `Comparable` (دقت: `Comparable` برای Lambda کمتر رایج است)
-- در `java.util.function`: نام نقش — `Predicate`, `Function`, `Consumer`, `Supplier`
-
-برای API خودتان: یا از تایپ استاندارد استفاده کنید، یا نامی بگذارید که کسب‌وکار را بگوید (`RefundPolicy`, `TaxCalculator`) نه اینکه دوباره `MyFunction2` بسازید. راهنمای کامل در [فصل ۱۱](11-custom-functional-interfaces.md).
-
-## ۸. جمع‌بندی
-
-- Functional Interface = دقیقاً یک Abstract Method (SAM).
-- `default` / `static` / متدهای `Object` مانع نیستند.
-- `@FunctionalInterface` قرارداد را در Compile-time قفل می‌کند.
-- Lambda فقط جایی Compile می‌شود که Target Type یک Functional Interface باشد.
+فصل بعد نحو همان لامبدا را باز می‌کند. نوع از کجا می‌آید، و چرا متغیری که بعد از لامبدا عوض شود دیگر گرفته نمی‌شود.
 
 ---
 

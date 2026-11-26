@@ -26,138 +26,27 @@
  }
 </style>
 
-
 # ۵. مشخصات Reactive Streams
 
-**هدف یادگیری:** نقش‌های **Publisher (ناشر)**، **Subscriber (مشترک)**، **Subscription (اشتراک)** و **Processor (پردازنده)** را بشناسید؛ قوانین سیگنال‌دهی (serialization، ممنوعیت null، demand) را درک کنید؛ و با **`java.util.concurrent.Flow`** در JDK آشنا شوید.
+**هدف یادگیری:** نقش ناشر، مشترک، اشتراک و پردازنده را بشناسید، قوانین سیگنال‌دهی را درک کنید، و با `Flow` در JDK آشنا شوید.
 
-**پیش‌نیاز:** [فصل ۴](04-why-reactive-and-when-not-to.md) — انگیزه و backpressure.
+**پیش‌نیاز:** [فصل ۴](04-why-reactive-and-when-not-to.md).
 
-**خروجی پایان فصل:** می‌توانید یک Subscriber کوچک بنویسید که با `request(1)` pacing می‌کند؛ و بگویید چرا `onNext(null)` ممنوع است.
-
----
-
-## ۵.۱ چهار رابط اصلی
-
-| نوع | مسئولیت |
-|-----|---------|
-| `Publisher<T>` | منبع؛ `subscribe(Subscriber)` |
-| `Subscriber<T>` | مصرف؛ callbackهای lifecycle |
-| `Subscription` | `request(n)` و `cancel()` |
-| `Processor<T,R>` | هم Subscriber هم Publisher (operator) |
-
-در JDK 9+ این‌ها در **`java.util.concurrent.Flow`** به‌صورت nested interface آمده‌اند (spec بدون وابستگی به Reactor/RxJava).
+**خروجی پایان فصل:** مشترکی می‌نویسید که با درخواست یک آهنگ می‌گیرد، و می‌گویید چرا بعدی تهی ممنوع است.
 
 ---
 
-## ۵.۲ Subscriber — چهار callback
+## ۵.۱ چهار نقش قرارداد مشترک بین کتابخانه‌هاست
 
-```java
-void onSubscribe(Subscription s);
-void onNext(T item);
-void onError(Throwable t);
-void onComplete();
-```
+ناشر منبع است و مشترک را می‌پذیرد. مشترک مصرف می‌کند و فراخوان‌های عمر را می‌گیرد. اشتراک درخواست تعداد و لغو دارد. پردازنده هم مشترک است هم ناشر، مثل عملگر میانی. از جاوا ۹ این‌ها در `java.util.concurrent.Flow` آمده‌اند بدون وابستگی به رآکتور. مشخصات حداقل قرارداد همکاری است. ارگونومی عملگر و خطایابی در رآکتور ساخته می‌شود.
 
-**ترتیب منطقی:**
+ترتیب منطقی همیشه اشتراک اول است، بعد صفر یا چند بعدی، بعد یا تکمیل یا خطا نه هر دو، و بعد از پایانه دیگر بعدی نیست. درخواست تعداد تقاضا را اضافه می‌کند نه لزوماً بازنشانی. تعداد باید مثبت باشد وگرنه آرگومان غیرقانونی. لغو جریان را متوقف می‌کند و ناشر باید منابع را آزاد کند. پردازنده در خط لوله میانی است مثل map که از بالادست مشترک و به پایین‌دست ناشر است. ناشر به پردازنده به مشترک.
 
-- همیشه **`onSubscribe`** اول.
-- سپس صفر یا چند **`onNext`**.
-- سپس **یا** **`onComplete`** **یا** **`onError`** (نه هر دو).
-- بعد از terminal دیگر `onNext` نیست.
+سیگنال‌ها برای یک مشترک از منطق نخ سریال باشند. بعدی تهی ممنوع و خطای قرارداد است. ناشر بیش از تقاضای فعلی بعدی نزند. درخواست منفی ممنوع. پایانه یک‌بار. فراخوانی تکمیل بعد از خطا غلط است چون هر دو پایانه‌اند. شناسهٔ سفارش تهی را بعدی نکنید. یا مقدار معتبر یا خطا.
 
----
+## ۵.۲ مشترک یک‌به‌یک تقاضا را دست خودش نگه می‌دارد
 
-## ۵.۳ Subscription — demand و لغو
-
-```java
-public interface Subscription {
-    void request(long n);
-    void cancel();
-}
-```
-
-- `request(n)` demand را **اضافه** می‌کند (جمعی؛ نه reset لزوماً — بسته به implementation).
-- `n` باید **مثبت** باشد؛ در غیر این صورت `IllegalArgumentException` در subscriber side.
-- `cancel()` جریان را متوقف می‌کند؛ Publisher باید منابع را آزاد کند.
-
----
-
-## ۵.۴ Processor
-
-Processor در pipeline میانی است — مثل `map` در Reactor که از subscriber upstream و publisher downstream است.
-
-```text
-Publisher ──► Processor (map/filter) ──► Subscriber
-```
-
----
-
-## ۵.۵ قوانین مهم spec (خلاصهٔ عملی)
-
-| قانون | دلیل |
-|-------|------|
-| **Serialization** | `onNext` / terminalها برای یک subscriber از یک thread logic serial باشند |
-| **No null** | `onNext(null)` ممنوع — خطای قرارداد |
-| **Demand** | Publisher بیش از demand فعلی `onNext` نزند |
-| **Negative request** | ممنوع |
-| **Terminal once** | یک بار complete یا error |
-
-> **اشتباه رایج:** فراخوانی `onComplete` بعد از `onError` — هر دو terminal هستند.
-
----
-
-## ۵.۶ `java.util.concurrent.Flow`
-
-```java
-import java.util.concurrent.Flow.*;
-
-Publisher<String> pub = sub -> sub.onSubscribe(new Subscription() {
-    volatile boolean cancelled;
-    @Override public void request(long n) { /* emit up to n */ }
-    @Override public void cancel() { cancelled = true; }
-});
-```
-
-کتابخانه‌های Reactor و RxJava adapter دارند تا با `Flow.Publisher` interop کنند.
-
----
-
-## ۵.۷ اسکچ Subscriber کوچک
-
-```java
-class OneByOneSubscriber<T> implements Flow.Subscriber<T> {
-    private Flow.Subscription subscription;
-
-    @Override
-    public void onSubscribe(Flow.Subscription s) {
-        this.subscription = s;
-        s.request(1);
-    }
-
-    @Override
-    public void onNext(T item) {
-        System.out.println(item);
-        subscription.request(1);
-    }
-
-    @Override
-    public void onError(Throwable t) {
-        t.printStackTrace();
-    }
-
-    @Override
-    public void onComplete() {
-        System.out.println("done");
-    }
-}
-```
-
----
-
-## ۵.۸ جمع‌بندی
-
-Spec **حداقل قرارداد** برای interop است؛ ergonomics (operator، error handling) در Reactor/RxJava ساخته می‌شود. فصل بعد اکوسystem را مقایسه می‌کند.
+در اشتراک یک درخواست کنید. در بعدی چاپ کنید و دوباره یک درخواست. در خطا پشته را چاپ کنید. در تکمیل تمام. کتابخانه‌های رآکتور و RxJava برای همکاری با ناشر Flow آداپتر دارند. مشخصات حداقل است. فصل بعد اکوسیستم را مقایسه می‌کند تا ببینید چرا این دوره روی رآکتور می‌ماند.
 
 ---
 

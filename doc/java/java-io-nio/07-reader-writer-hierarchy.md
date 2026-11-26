@@ -28,174 +28,35 @@
 
 # ۷. سلسله‌مراتب Reader و Writer
 
-**هدف یادگیری:** سلسله‌مراتب کاراکتری `Reader` / `Writer` را بشناسید، تفاوتش با Stream بایتی را بگویید، و برای متن با Charset (کدگذاری) صریح و Buffering درست انتخاب کنید.
+**هدف یادگیری:** سلسله‌مراتب کاراکتری را بشناسید، تفاوتش با جریان بایت را بگویید، و برای متن مجموعهٔ نویسهٔ صریح و میانگیر درست انتخاب کنید.
 
-**پیش‌نیاز:** [فصل ۶ — سلسله‌مراتب InputStream و OutputStream](06-inputstream-outputstream-hierarchy.md)؛ مفهوم Charset از [فصل ۳](03-bytes-vs-characters-and-charset.md).
+**پیش‌نیاز:** [فصل ۶](06-inputstream-outputstream-hierarchy.md) و مجموعهٔ نویسه از [فصل ۳](03-bytes-vs-characters-and-charset.md).
 
-**خروجی پایان فصل:** برای فایل متنی، `BufferedReader`/`BufferedWriter` یا Bridgeهای `InputStreamReader`/`OutputStreamWriter` را با Charset صریح می‌نویسید؛ می‌دانید `FileReader`/`FileWriter` قدیمی چه دامی دارند و `lines()` را کجا به کار ببرید.
+**خروجی پایان فصل:** یادداشت سفارش را با `BufferedReader` یا پل `InputStreamReader` و UTF-8 می‌نویسید، دام `FileReader` قدیمی را می‌دانید، و `lines` را جایی به کار می‌برید که خط‌به‌خط بشمارد نه این‌که کل فایل را در حافظه بریزد.
 
 ---
 
-## ۷.۱ Reader/Writer در برابر Stream
+## ۷.۱ خواننده برای متن است و تصویر را فاسد می‌کند
 
-| لایه | واحد | مثال |
-|------|------|------|
-| بایت | `byte` | `InputStream` / `OutputStream` |
-| کاراکتر | `char` (UTF-16 در جاوا) | `Reader` / `Writer` |
+جریان بایت واحدش `byte` است. خواننده و نویسنده واحدشان `char` است، UTF-16 در جاوا. برای متن طراحی شده‌اند. زیر پوست هنوز بایت از دیسک یا شبکه می‌آید و مجموعهٔ نویسه بین بایت و `char` می‌نشیند. اگر داده تصویر یا ZIP یا پروتکل باینری است به جریان یا کانال بروید نه خواننده. `new FileReader("image.png")` داده را فاسد می‌کند چون بایت تصویر را کاراکتر تفسیر می‌کند. رسید متنی مشتری ۴۲ خواننده می‌خواهد. پیوست PNG همان سفارش جریان بایت.
 
-`Reader` و `Writer` برای **متن** طراحی شده‌اند. زیر پوست، هنوز بایت از دیسک/شبکه می‌آید؛ Charset بین بایت و `char` می‌نشیند. اگر داده تصویر، ZIP یا پروتکل باینری است، به Stream/Channel بروید — نه Reader.
+نسخه‌های قدیمی `FileReader` و `FileWriter` از مجموعهٔ نویسهٔ پیش‌فرض JVM استفاده می‌کردند. روی ویندوز قدیمی اغلب یک صفحهٔ کد محلی. فایلی که روی یک ماشین UTF-8 است روی ماشین دیگر خراب خوانده می‌شود. از جاوا ۱۱ سازنده با `Charset` اضافه شد. در کد تازه باز هم پل صریح بهتر است. `Files.newBufferedReader` و `newBufferedWriter` با `StandardCharsets.UTF_8` روی مسیر و خواهر `out.txt`. اگر مجبور به `FileReader` هستید حداقل UTF-8 را بدهید. `read` یک‌به‌یک کاراکتر معمولاً کند است. میانگیر کنید.
 
-```java
-// اشتباه رایج: فایل باینری را با Reader خواندن
-try (Reader r = new FileReader("image.png")) { /* فساد داده */ }
-```
+## ۷.۲ پل بایت را به خط تبدیل می‌کند و بستن بیرونی درونی را هم می‌بندد
 
-## ۷.۲ FileReader و FileWriter — دام Charset
+`InputStreamReader` و `OutputStreamWriter` یک جریان بایت می‌گیرند و با مجموعهٔ نویسه رمزگشایی یا رمزگذاری می‌کنند. فایل را باز کنید، خواننده با UTF-8، `BufferedReader`، و تا `readLine` تهی نشده خط را چاپ کنید. برای نوشتن نویسنده با UTF-8 و `BufferedWriter` و `write("سلام، دنیا")` و `newLine`. مجموعهٔ نویسه را همیشه صریح بنویسید. خواندن کاراکتربه‌کاراکتر بدون میانگیر یعنی فراخوانی سیستم زیاد. `BufferedReader` بافر داخلی دارد و `readLine` برای متن خط‌به‌خط مناسب است. می‌توانید اندازه را ۸۱۹۲ بدهید. `BufferedWriter` پیش از بستن یا `flush` ممکن است داده را نگه دارد. در try-with-resources با بستن درست خالی می‌شود. اگر طرف دیگر باید بلافاصله ببیند خودتان `flush` بزنید. لاگی که فرآیند دیگر همین حالا باید بخواند بدون خالی کردن هنوز در میانگیر شماست.
 
-نسخه‌های قدیمی `FileReader`/`FileWriter` از **Charset پیش‌فرض JVM** استفاده می‌کردند (روی Windows قدیمی اغلب یک Code Page محلی). نتیجه: فایلی که روی یک ماشین UTF-8 است روی ماشین دیگر خرابه خوانده می‌شود.
+برای متن در حافظه `StringReader` روی `"line1\nline2\n"` و `readLine` برابر `line1`. `CharArrayWriter` و `toCharArray`. `StringWriter` و `toString` برای جمع کردن خروجی. کاربرد رایج گرفتن خروجی متدی است که `Writer` می‌گیرد، بدون لمس دیسک. تست قالب رسید همین است.
 
-از جاوا ۱۱ سازنده‌هایی با `Charset` اضافه شد؛ باز هم در کد جدید ترجیح با Bridge صریح است:
+`PrintWriter` متدهای `print` و `println` و `printf` دارد و استثنا را به‌صورت پیش‌فرض قورت می‌دهد. باید `checkError` بزنید. برای لاگ و خروجی متنی راحت است. برای پروتکل حساس به خطا مراقب باشید. سازنده با `OutputStreamWriter` و UTF-8 و `true` یعنی خالی کردن خودکار روی `println`. `printf(Locale.ROOT, "count=%d%n", 42)` عدد را وابسته به زبان محلی عجیب نمی‌کند. مقایسه با `PrintStream` در [فصل ۹](09-buffering-filters-and-printing.md) است.
 
-```java
-Path path = Path.of("notes.txt");
-try (Reader r = Files.newBufferedReader(path, StandardCharsets.UTF_8);
-     Writer w = Files.newBufferedWriter(path.resolveSibling("out.txt"),
-             StandardCharsets.UTF_8)) {
-    // ...
-}
-```
+از جاوا ۸ `BufferedReader.lines` یک `Stream<String>` می‌دهد. فیلتر خط‌هایی که `ERROR` دارند و `count`. جریان را با بستن خواننده تمام کنید. معمولاً همان try روی خواننده کافی است. برای فایل خیلی بزرگ `lines` هنوز خط‌به‌خط می‌خواند و کل فایل را در حافظه نمی‌ریزد مگر جمع کنید. از جاوا ۱۱ `Files.readString` و `writeString` برای فایل کوچک مناسب‌اند. فصل ۱۰. شمارش خطای لاگ شبانه را با `lines` بشمارید نه با خواندن یک‌جا.
 
-اگر مجبور به `FileReader` هستید، حداقل Charset را بدهید:
+## ۷.۳ جمع‌بندی
 
-```java
-try (Reader r = new FileReader("a.txt", StandardCharsets.UTF_8)) {
-    int ch;
-    while ((ch = r.read()) != -1) {
-        // یک char در هر بار — معمولاً کند؛ Buffer کنید
-    }
-}
-```
+فایل متنی روزمره `Files.newBufferedReader` و Writer با UTF-8 است. بایت از شبکه به‌علاوهٔ متن یعنی پل و میانگیر. خروجی فرمت‌دار `PrintWriter` با آگاهی از خطا. تست بدون فایل `StringReader` و `StringWriter`. دادهٔ باینری جریان یا کانال است نه خواننده. فایل کوچک یک‌جا `readString` و `writeString`. `FileReader` بدون مجموعهٔ نویسه روی محیط چندزبانه، فراموش کردن میانگیر، فرض این‌که `readLine` جداکنندهٔ خط را هم برمی‌گرداند، و خواندن UTF-8 با Latin-1 که متن درهم می‌سازد، دام‌های این لایه‌اند. بستن فقط `BufferedReader` در زنجیرهٔ استاندارد معمولاً درونی را هم می‌بندد. زنجیره را خودتان با try-with-resources بسازید و به دو مالک تکیه نکنید.
 
-## ۷.۳ InputStreamReader و OutputStreamWriter (Bridge)
-
-این دو کلاس **پل** بین بایت و کاراکترند: یک `InputStream`/`OutputStream` می‌گیرند و با Charset Decode/Encode می‌کنند.
-
-```java
-try (InputStream in = new FileInputStream("data.txt");
-     Reader r = new InputStreamReader(in, StandardCharsets.UTF_8);
-     BufferedReader br = new BufferedReader(r)) {
-    String line;
-    while ((line = br.readLine()) != null) {
-        System.out.println(line);
-    }
-}
-```
-
-نوشتن:
-
-```java
-try (OutputStream out = new FileOutputStream("out.txt");
-     Writer w = new OutputStreamWriter(out, StandardCharsets.UTF_8);
-     BufferedWriter bw = new BufferedWriter(w)) {
-    bw.write("سلام، دنیا");
-    bw.newLine();
-}
-```
-
-قانون: **Charset را همیشه صریح بنویسید** (`UTF_8`، نه تکیه به Default).
-
-## ۷.۴ BufferedReader و BufferedWriter
-
-خواندن کاراکتربه‌کاراکتر بدون Buffer یعنی Syscall (فراخوانی سیستم) زیاد. `BufferedReader` یک بافر داخلی دارد و `readLine()` برای متن خط‌به‌خط ایده‌آل است.
-
-```java
-try (BufferedReader br = new BufferedReader(
-        new InputStreamReader(
-                new FileInputStream("log.txt"), StandardCharsets.UTF_8),
-        8192)) { // اندازه بافر اختیاری
-    String line;
-    while ((line = br.readLine()) != null) {
-        process(line);
-    }
-}
-```
-
-`BufferedWriter` قبل از بستن یا `flush` ممکن است داده را نگه دارد؛ در `try-with-resources` با بستن درست، Flush انجام می‌شود — ولی اگر بلافاصله طرف دیگر باید ببیند، `flush()` بزنید.
-
-## ۷.۵ CharArrayReader / CharArrayWriter و StringReader / StringWriter
-
-برای کار روی متن در حافظه (تست، Template، Parsing بدون فایل):
-
-```java
-String src = "line1\nline2\n";
-try (BufferedReader br = new BufferedReader(new StringReader(src))) {
-    assert "line1".equals(br.readLine());
-}
-
-CharArrayWriter caw = new CharArrayWriter();
-caw.write("buffer-me");
-char[] chars = caw.toCharArray();
-
-StringWriter sw = new StringWriter();
-sw.write("جمع‌آوری خروجی");
-String result = sw.toString();
-```
-
-کاربرد رایج: Capture خروجی یک متد که `Writer` می‌گیرد، بدون لمس دیسک.
-
-## ۷.۶ PrintWriter
-
-`PrintWriter` متدهای `print` / `println` / `printf` دارد و Exception را به‌صورت پیش‌فرض **قورت می‌دهد** (باید `checkError()` بزنید). برای لاگ و خروجی متنی راحت است؛ برای پروتکل حساس به خطا، مراقب باشید.
-
-```java
-try (PrintWriter pw = new PrintWriter(
-        new OutputStreamWriter(
-                new FileOutputStream("report.txt"), StandardCharsets.UTF_8),
-        true)) { // autoFlush روی println
-    pw.println("header");
-    pw.printf(Locale.ROOT, "count=%d%n", 42);
-}
-```
-
-مقایسهٔ عمیق‌تر با `PrintStream` در [فصل ۹](09-buffering-filters-and-printing.md).
-
-## ۷.۷ `lines()` و Stream API
-
-از جاوا ۸، `BufferedReader.lines()` یک `Stream<String>` می‌دهد:
-
-```java
-try (BufferedReader br = Files.newBufferedReader(Path.of("big.txt"),
-        StandardCharsets.UTF_8)) {
-    long errors = br.lines()
-            .filter(l -> l.contains("ERROR"))
-            .count();
-}
-```
-
-نکته‌ها:
-
-- Stream را باید با بستن Reader تمام کنید؛ معمولاً همان `try-with-resources` روی Reader کافی است.
-- برای فایل خیلی بزرگ، `lines()` هنوز خط‌به‌خط می‌خواند — کل فایل را در حافظه نمی‌ریزد مگر Collect کنید.
-- از جاوا ۱۱: `Files.readString` / `writeString` برای فایل‌های کوچک مناسب‌اند ([فصل ۱۰](10-nio2-path-and-files-everyday.md)).
-
-## ۷.۸ چه وقت کدام را انتخاب کنیم؟
-
-| سناریو | انتخاب پیشنهادی |
-|--------|------------------|
-| فایل متنی روزمره | `Files.newBufferedReader/Writer` + UTF-8 |
-| بایت‌استریم از شبکه + متن | `InputStreamReader` / `OutputStreamWriter` + Buffer |
-| خروجی فرمت‌دار / لاگ | `PrintWriter` (با آگاهی از خطا) |
-| تست واحد بدون فایل | `StringReader` / `StringWriter` |
-| داده باینری | Stream / Channel — نه Reader |
-| فایل کوچک یک‌جا | `Files.readString` / `writeString` |
-
-## ۷.۹ دام‌های رایج
-
-- استفاده از `FileReader` بدون Charset روی محیط‌های چندزبانه.
-- فراموش کردن `BufferedReader` و خواندن `read()` تکی روی فایل بزرگ.
-- فرض اینکه `readLine()` جداکنندهٔ خط را برمی‌گرداند — برنمی‌گرداند.
-- بستن فقط `BufferedReader` و فرض اینکه Stream زیرین بسته نمی‌شود — در زنجیرهٔ استاندارد، بستن بیرونی معمولاً درونی را می‌بندد؛ خودتان زنجیره را با try-with-resources بسازید.
-- Encoding اشتباه: فایل UTF-8 را با `ISO_8859_1` خواندن → mojibake (متن به‌هم‌ریخته).
+فصل بعد همان مسیر را با کلاس قدیمی `File` نشان می‌دهد و می‌گوید چرا `false` برگشتی به‌جای استثنا، دیسک پر را از «از قبل وجود داشت» جدا نمی‌کند.
 
 ---
 

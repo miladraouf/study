@@ -26,208 +26,29 @@
  }
 </style>
 
-
 # ۱۱. Error Handling و Retry
 
-**هدف یادگیری:** خطا را در Pipeline Reactive **صریح** مدیریت کنید؛ `onErrorReturn`، `onErrorResume`، `onErrorMap` و `doOnError` را در جای درست بگذارید؛ `retry`، `retryWhen` و backoff را بدون حلقهٔ بی‌پایان طراحی کنید؛ `timeout` را برای SLA به‌کار ببرید؛ و تفاوت **error** در برابر **empty** را حفظ کنید.
+**هدف یادگیری:** خطا را در خط لوله صریح مدیریت کنید، بازگشت و نگاشت و مشاهده را در جای درست بگذارید، تلاش دوباره را بدون حلقهٔ بی‌پایان طراحی کنید، مهلت را برای توافق سطح خدمت به‌کار ببرید، و فرق خطا با خالی را حفظ کنید.
 
-**پیش‌نیاز:** [فصل ۱۰](10-subscription-cold-hot-and-cancellation.md) — cancel و lifecycle؛ [فصل ۲](02-mental-model-streams-over-time.md) — `onError`.
+**پیش‌نیاز:** [فصل ۱۰](10-subscription-cold-hot-and-cancellation.md)؛ [فصل ۲](02-mental-model-streams-over-time.md).
 
-**خروجی پایان فصل:** برای failure شبکه یا DB مسیر fallback می‌نویسید؛ retry فقط روی خطاهای موقت و با حداکثر تلاش؛ و خطا را بدون «بلعیدن» خاموش log و propagate می‌کنید.
-
----
-
-## ۱۱.۱ خطا در Reactive Streams
-
-یک `Throwable` روی `onError` جریان را **تمام** می‌کند مگر Operator بازیابی interven کند. Subscriber باید error را handle کند یا propagate کند.
-
-```java
-Flux.just(1, 2, 0, 4)
-    .map(i -> 10 / i)
-    .subscribe(
-        System.out::println,
-        err -> System.err.println("failed: " + err)
-    );
-```
+**خروجی پایان فصل:** برای شکست شبکه یا پایگاه مسیر جایگزین می‌نویسید، تلاش دوباره فقط روی خطای موقت با سقف، و خطا را بدون بلعیدن خاموش لاگ و پخش می‌کنید.
 
 ---
 
-## ۱۱.۲ `onErrorReturn` — مقدار ثابت به‌جای خطا
+## ۱۱.۱ خطا جریان را تمام می‌کند مگر عملگر بازیابی کند
 
-```java
-Mono<String> mono = webClient.get()
-    .uri("/profile")
-    .retrieve()
-    .bodyToMono(String.class)
-    .onErrorReturn("{\"guest\":true}");
-```
+تقسیم بر صفر در map جریان را با خطا تمام می‌کند مگر مشترک یا عملگر دخالت کند. onErrorReturn مقدار ثابت به‌جای خطا برای پروفایل مهمان مناسب است نه پنهان کردن خطای امنیتی یا جایگزین ممیزی. onErrorResume ناشر جایگزین می‌دهد. یافت نشدن به خالی، بقیه به کش. return یک مقدار است. resume کل بقیهٔ دنباله از منبع دیگر. resume همهٔ خطاها به خالی بدون لاگ پایش را از بین می‌برد. onErrorMap نوع را برای لایهٔ API تمیز می‌کند مثل در دسترس نبودن سرویس به‌جای ورودی‌خروجی خام. doOnError فقط مشاهده می‌کند و پخش می‌کند. لاگ و متریک پیش از resume. هم‌خانواده doOnNext و doOnComplete و doFinally با نوع سیگنال شامل لغو.
 
-| مناسب | نامناسب |
-|--------|---------|
-| fallback UI ساده | پنهان کردن خطای امنیتی |
-| default config | جایگزین audit log |
+retry سه بار یعنی حداکثر سه اشتراک مجدد کل زنجیره. منبع سرد از اول دوباره اجرا می‌شود. POST بدون کلید بدون اثر از تکرار خطر تکراری دارد. پیش‌فرض همهٔ پرتاب‌پذیرها را محدود کنید مثلاً فقط ورودی‌خروجی. retryWhen با پس‌رفت نمایی پنج تلاش از دویست میلی‌ثانیه تا حداکثر پنج ثانیه فقط روی خطای پنج‌xx. پیش از تلاش لاگ شماره. بی‌نهایت روی خطای دائمی طوفان پردازنده و لاگ است. همیشه سقف یا صافی. timeout دو ثانیه بعد resume به دادهٔ کش‌شده. روی فلاکس مهلت فاصله بین بعدی‌هاست. موجودی چای اگر سرویس بالادست دیر جواب داد نباید نخ رویداد را تا ابد نگه دارد.
 
----
+## ۱۱.۲ خالی موفقیت بدون داده است و خطا شکست است
 
-## ۱۱.۳ `onErrorResume` — Publisher جایگزین
+تکمیل بدون قلم یعنی نتیجه‌ای نبود. خطا یعنی شکست. return و resume شکست را به موفقیت مصنوعی تبدیل می‌کنند. چهارصدوچهار به خالی. پانصد به نگاشت خطا. آیا نداشتن با خرابی یکی است؟ طراحی API باید جواب بدهد. ضدالگو resume به خالی بدون لاگ. بهتر doOnError متریک بعد resume امن. onErrorContinue برای ادامهٔ فلاکس بعد از خطای یک قلم استفادهٔ محدود چون حالت سخت می‌شود. شناسه‌های خراب را رد کنید و بقیه را بار کنید با هشدار. مقدار پیش‌فرض return. منبع جایگزین resume. استثنای تمیز map. لاگ doOnError. شبکهٔ موقت retry. توافق زمانی timeout.
 
-```java
-Mono<User> user = repository.findById(id)
-    .onErrorResume(NotFoundException.class, e -> Mono.empty())
-    .onErrorResume(e -> fallbackCache.get(id));
-```
+## ۱۱.۳ جمع‌بندی
 
-- **`onErrorReturn`:** یک value.
-- **`onErrorResume`:** کل **بقیهٔ sequence** از منبع دیگر (ممکن است `Flux` طولانی).
-
-> **دام:** `onErrorResume(e -> Mono.empty())` همهٔ خطاها را به «موفق خالی» تبدیل می‌کند — monitoring از بین می‌رود.
-
----
-
-## ۱۱.۴ `onErrorMap` — تبدیل نوع خطا
-
-```java
-.flatMap(id -> client.fetch(id))
-.onErrorMap(IOException.class, e -> new ServiceUnavailableException("upstream", e));
-```
-
-برای لایهٔ API: exception دامنه‌ای به‌جای stack داخلی.
-
----
-
-## ۱۱.۵ `doOnError` — side effect بدون بلعیدن
-
-```java
-.doOnError(e -> log.warn("pipeline failed", e))
-.onErrorResume(...)
-```
-
-`doOnError` خطا را ** propagate** می‌کند؛ فقط observe. برای metric و log قبل از resume.
-
-هم‌خانواده: `doOnNext`، `doOnComplete`، `doFinally` (signalType شامل cancel).
-
----
-
-## ۱۱.۶ `retry` — subscribe مجدد ساده
-
-```java
-Mono<String> call = unstableService.call()
-    .retry(3); // حداکثر ۳ بار resubscribe کل chain
-```
-
-| نکته | توضیح |
-|------|--------|
-| Resubscribe | Cold source از **اول** دوباره اجرا می‌شود |
-| Idempotency | POST بدون idempotency key → خطر duplicate |
-| همهٔ خطاها | پیش‌فرض همه `Throwable` — محدود کنید |
-
-```java
-.retry(3, e -> e instanceof IOException)
-```
-
----
-
-## ۱۱.۷ `retryWhen` و backoff
-
-```java
-Retry backoff = Retry.backoff(5, Duration.ofMillis(200))
-    .maxBackoff(Duration.ofSeconds(5))
-    .filter(e -> e instanceof WebClientResponseException w
-        && w.getStatusCode().is5xxServerError());
-
-Mono<Result> result = service.invoke()
-    .retryWhen(backoff);
-```
-
-`Retry` (Reactor 3.4+) jitter و max attempts دارد:
-
-```java
-Retry.fixedDelay(3, Duration.ofSeconds(1))
-    .doBeforeRetry(sig -> log.info("retry #{}", sig.totalRetries()))
-```
-
-> **دام:** `retryWhen` بی‌نهایت روی خطای دائمی → CPU و log storm؛ همیشه `maxAttempts` یا filter.
-
----
-
-## ۱۱.۸ `timeout`
-
-```java
-Mono<Data> data = source
-    .timeout(Duration.ofSeconds(2))
-    .onErrorResume(TimeoutException.class, e -> Mono.just(Data.cached()));
-```
-
-`timeout` معمولاً `TimeoutException` (یا `ReactiveException` wrap) می‌فرستد. برای هر item در `Flux`:
-
-```java
-Flux.eventStream()
-    .timeout(Duration.ofMillis(500)) // gap بین onNext
-```
-
----
-
-## ۱۱.۹ Error در برابر Empty
-
-| سیگنال | معنی برای consumer |
-|--------|---------------------|
-| `onComplete` بدون item | «نتیجه‌ای نبود» — `Mono.empty()` |
-| `onError` | شکست — باید handle شود |
-| `onErrorReturn` / resume | شکست تبدیل به success مصنوعی |
-
-```java
-// 404 → empty (موفق بدون داده)
-.onErrorResume(WebClientResponseException.NotFound.class, e -> Mono.empty())
-
-// 500 → error (شکست واقعی)
-.onErrorMap(WebClientResponseException.InternalServerError.class, ...)
-```
-
-API طراحی: آیا «نداشتن» با «خرابی» یکی است؟
-
----
-
-## ۱۱.۱۰ خطا را خاموش نبلعید
-
-**Anti-pattern:**
-
-```java
-.onErrorResume(e -> Mono.empty()) // بدون log
-```
-
-**بهتر:**
-
-```java
-.doOnError(e -> meter.increment("errors"))
-.onErrorResume(this::safeFallback)
-```
-
-یا `onErrorContinue` (Reactor 3.3+) برای **ادامهٔ Flux** بعد از خطای روی یک item (استفادهٔ محدود — state سخت می‌شود):
-
-```java
-Flux.fromIterable(ids)
-    .flatMap(this::load)
-    .onErrorContinue((err, badId) -> log.warn("skip {}", badId))
-```
-
----
-
-## ۱۱.۱۱ جدول انتخاب سریع
-
-| هدف | Operator |
-|-----|----------|
-| default value | `onErrorReturn` |
-| منبع جایگزین | `onErrorResume` |
-| exception تمیز | `onErrorMap` |
-| log/metric | `doOnError` |
-| شبکهٔ موقت | `retry` / `Retry.backoff` |
-| SLA زمانی | `timeout` |
-
----
-
-## ۱۱.۱۲ جمع‌بندی
-
-در Reactive، خطا **first-class** است؛ retry یعنی **اشتراک مجدد** نه فقط loop؛ error و empty قرارداد متفاوتی به consumer می‌دهند — قاطی نکنید.
+خطا درجه یک است. تلاش دوباره اشتراک مجدد است نه فقط حلقه. خطا و خالی قرارداد متفاوت به مصرف‌کننده می‌دهند. قاطی نکنید. فصل بعد دام‌های روزمره را جمع می‌کند تا پیش از ادغام بوی بد را بشناسید.
 
 ---
 

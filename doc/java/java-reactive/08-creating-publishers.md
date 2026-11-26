@@ -26,155 +26,31 @@
  }
 </style>
 
-
 # ۸. ساخت Publisherها در Reactor
 
-**هدف یادگیری:** factoryهای رایج **`just`**, **`empty`**, **`error`**, **`fromIterable`**, **`fromArray`**, **`range`**, **`defer`**, **`fromCallable`/`fromSupplier`** را بشناسید؛ تفاوت **`create`**، **`generate`** و **`push`** را بدانید؛ بدانید **`defer`** چرا per-subscribe مهم است؛ و دام‌های **`create`** (backpressure، cancel) را اجتناب کنید.
+**هدف یادگیری:** کارخانه‌های رایج just و empty و error و fromIterable و range و defer و fromCallable را بشناسید، فرق create و generate و push را بدانید، بفهمید چرا defer به‌ازای هر اشتراک مهم است، و دام‌های create را اجتناب کنید.
 
-**پیش‌نیاز:** [فصل ۷](07-reactor-setup-mono-and-flux.md) — Mono/Flux و subscribe.
+**پیش‌نیاز:** [فصل ۷](07-reactor-setup-mono-and-flux.md).
 
-**خروجی پایان فصل:** برای سناریوهای دادهٔ ثابت، lazy و stateful مناسب‌ترین factory را انتخاب کنید.
-
----
-
-## ۸.۱ جدول انتخاب سریع
-
-| نیاز | API پیشنهادی |
-|------|----------------|
-| مقادیر ثابت | `just`, `fromArray`, `fromIterable` |
-| بازهٔ عددی | `range` |
-| بدون مقدار | `empty` |
-| شکست فوری | `error` |
-| اجرا هنگام subscribe | `defer`, `fromCallable` |
-| state machine / demand-aware | `generate` |
-| buffer/event loop (محدود) | `push` |
-| bridge legacy callback | `create` (با احتیاط) |
+**خروجی پایان فصل:** برای دادهٔ ثابت و تنبل و حالت‌دار مناسب‌ترین کارخانه را انتخاب می‌کنید.
 
 ---
 
-## ۸.۲ just، empty، error
+## ۸.۱ ثابت را همین حالا بسازید و تنبل را موقع اشتراک
 
-```java
-Flux.just("a", "b");
-Mono.empty();
-Mono.error(new IllegalStateException("boom"));
-```
+مقادیر ثابت just و fromArray و fromIterable. بازهٔ عددی range. بدون مقدار empty. شکست فوری error. اجرا هنگام اشتراک defer و fromCallable. ماشین حالت و آگاه از تقاضا generate. حلقهٔ رویداد محدود push. پل فراخوان برگشتی قدیمی create با احتیاط. `just("a","b")`، مونو خالی، مونو خطا. just تهی قبول نمی‌کند و در ساخت NPE می‌دهد. fromIterable روی فهرست، fromArray، range از یک با شمار ده یعنی یک تا ده. برای مجموعهٔ متناهی در حافظه مناسب و فشار معکوس را رآکتور مدیریت می‌کند. خطوط ثابت سفارش را این‌طور بسازید.
 
-`just` null قبول نمی‌کند — `NullPointerException` در ساخت.
+`just(counter.incrementAndGet())` یک‌بار ارزیابی می‌شود و برای همهٔ اشتراک‌ها همان مقدار را می‌دهد. defer هر اشتراک را تازه می‌سازد و شمارنده یکی یکی بالا می‌رود. fromCallable و fromSupplier یک مقدار را موقع اشتراک تولید می‌کنند. پایهٔ پیچیدن مخزن مسدود، بعداً با زمان‌بند. بار پیکربندی فروشگاه را defer کنید تا هر درخواست پیکربندی تازه ببیند نه عکس فوری ساخت کلاس.
 
----
+## ۸.۲ generate تقاضا را احترام می‌کند و create قدرت خطرناک است
 
-## ۸.۳ fromIterable، fromArray، range
+generate با حالت اولیه صفر و سینک همگام. اگر حالت بزرگ‌تر از سه تکمیل، وگرنه بعدی و حالت به‌علاوهٔ یک. ترجیح نسبت به create وقتی الگوی حالت‌دار و دوست فشار معکوس می‌خواهید. push برای صف یک‌مصرفه از یک نخ تولیدکننده مثل شنونده با سیاست سرریز مهم. برای مبتدی کمتر از generate یا create با میانگیر فشار معکوس. create با onRequest حلقه تا n، چک لغو، بعدی، و راهبرد میانگیر. دام‌ها: گسیل بدون توجه به درخواست نقض فشار معکوس، نگه داشتن ارجاع سینک بعد از لغو نشت، میانگیر بی‌حد زیر بار حافظه. اشتباه رایج create برای هر چیز است. اول fromCallable و generate و عملگر موجود را ببینید.
 
-```java
-Flux.fromIterable(List.of(1, 2, 3));
-Flux.fromArray(new String[]{"x", "y"});
-Flux.range(1, 10); // start, count — 1..10
-```
+generate فشار داخلی همگام برای شمارنده و پارسر. push با راهبرد برای یک نخ تولیدکننده. create با onRequest دستی برای API فراخوان برگشتی قدیمی. مثال ترکیبی: defer بار پیکربندی، flatMapMany روی نقاط پایانی، صافی فعال، اشتراک لاگ آدرس یا پشتهٔ خطا. ساخت صحیح منبع پایهٔ عملگرهای بعدی است.
 
-برای مجموعهٔ finite در حافظه مناسب؛ backpressure از طرف Reactor مدیریت می‌شود.
+## ۸.۳ جمع‌بندی
 
----
-
-## ۸.۴ defer و callable — lazy per subscribe
-
-```java
-AtomicInteger counter = new AtomicInteger();
-Flux<Integer> sharedBad = Flux.just(counter.incrementAndGet()); // یک بار evaluate
-
-Flux<Integer> perSub = Flux.defer(() ->
-    Flux.just(counter.incrementAndGet())); // هر subscribe +1
-
-perSub.subscribe(System.out::println); // 1
-perSub.subscribe(System.out::println); // 2
-```
-
-**`Mono.fromCallable` / `Mono.fromSupplier`:** یک مقدار async/blocking را **موقع subscribe** تولید می‌کند — پایهٔ wrap کردن blocking repo (بعداً با scheduler).
-
-```java
-Mono.fromCallable(() -> repo.findById(id));
-```
-
----
-
-## ۸.۵ generate — state + demand
-
-برای تولید sequential با **`SynchronousSink`** و رعایت `request`:
-
-```java
-Flux.generate(
-    () -> 0,
-    (state, sink) -> {
-        if (state > 3) {
-            sink.complete();
-            return state;
-        }
-        sink.next(state);
-        return state + 1;
-    }
-).subscribe(System.out::println);
-```
-
-**ترجیح** نسبت به `create` وقتی الگوی stateful و backpressure-friendly می‌خواهید.
-
----
-
-## ۸.۶ push — multi-threaded emit محدود
-
-برای queue یک‌مصرفه از یک producer thread (مثلاً listener) — **overflow** policy مهم است. برای مبتدی کمتر از `generate`/`Flux.create` با `onBackpressureBuffer` استفاده شود.
-
----
-
-## ۸.۷ create — قدرتمند و خطرناک
-
-```java
-Flux.create(sink -> {
-    sink.onRequest(n -> {
-        for (long i = 0; i < n; i++) {
-            if (sink.isCancelled()) return;
-            sink.next("item-" + i);
-        }
-    });
-}, FluxSink.OverflowStrategy.BUFFER);
-```
-
-**دام‌ها:**
-
-- emit بدون توجه به `request` → نقض backpressure.
-- نگه داشتن reference به `sink` بعد از cancel → leak.
-- BUFFER بی‌حد → OOM تحت بار.
-
-> **اشتباه رایج:** `Flux.create` برای هر چیز — اول `fromCallable` / `generate` / operator موجود را بررسی کنید.
-
----
-
-## ۸.۸ create در برابر generate در برابر push
-
-| API | backpressure | use case |
-|-----|--------------|----------|
-| `generate` | built-in sync | counter، parser token |
-| `push` | با strategy | single producer thread |
-| `create` | manual `onRequest` | API callback قدیمی |
-
----
-
-## ۸.۹ مثال ترکیبی
-
-```java
-Mono.defer(() -> Mono.fromCallable(() -> loadConfig()))
-    .flatMapMany(cfg -> Flux.fromIterable(cfg.getEndpoints()))
-    .filter(ep -> ep.isEnabled())
-    .subscribe(
-        ep -> log.info("endpoint {}", ep.getUrl()),
-        Throwable::printStackTrace
-    );
-```
-
----
-
-## ۸.۱۰ جمع‌بندی
-
-ساخت صحیح source پایهٔ operatorهای بعدی است. فصل بعد **Transforming operators** (`map`, `flatMap`, …) روی همین Publisherها کار می‌کند.
+ثابت را just کنید. تنبل را defer یا callable. حالت و تقاضا را generate. create را آخرین انتخاب و با احترام به درخواست. فصل بعد عملگرهای تبدیل map و flatMap روی همین ناشرها کار می‌کنند.
 
 ---
 

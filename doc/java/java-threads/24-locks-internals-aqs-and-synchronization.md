@@ -28,85 +28,37 @@
 
 # ۲۴. داخل قفل‌ها: Monitor، AQS و Synchronization
 
-**هدف یادگیری:** تصویر داخلی Intrinsic Lock و `AbstractQueuedSynchronizer` را داشته باشید تا Dump، Contention و تفاوت `synchronized` با `ReentrantLock` را از روی مکانیزم توضیح دهید — نه از روی حفظ API.
+**هدف یادگیری:** تصویر داخلی قفل ذاتی و `AbstractQueuedSynchronizer` را داشته باشید تا دامپ، رقابت، و فرق `synchronized` با `ReentrantLock` را از روی مکانیزم بگویید نه از روی حفظ API.
 
 **پیش‌نیاز:** [فصل ۷](07-synchronized-monitors-and-intrinsic-locks.md)، [فصل ۱۴](14-explicit-locks-reentrantlock-rwlock-condition.md)، [فصل ۱۹](19-java-memory-model-and-happens-before.md). جزئیات HotSpot: [java-internals — فصل ۱۶](../java-internals/16-locks-internals-monitors-synchronized-aqs.md)
 
-**خروجی پایان فصل:** مسیر سریع بدون Contention را از Inflating به ObjectMonitor جدا می‌کنید؛ صف CLH-مانند AQS و نقش `LockSupport.park` را شرح می‌دهید؛ و می‌گویید چرا `BLOCKED` مخصوص Monitor است.
+**خروجی پایان فصل:** مسیر سریع بدون رقابت را از باد شدن به ObjectMonitor جدا می‌کنید، صف AQS و نقش `LockSupport.park` را شرح می‌دهید، و می‌گویید چرا `BLOCKED` مخصوص مانیتور است.
 
 ---
 
-## ۲۴.۱ دو دنیا، یک هدف
+## ۲۴.۱ هر دو انحصار و انتشار حافظه می‌خواهند و زبان دامپشان فرق دارد
 
-هر دو Mutual Exclusion + HB می‌خواهند:
+قفل ذاتی با بایت‌کد `monitorenter` و `monitorexit` است. JVM روی Mark Word سرآیند شیء آن را بهینه کرده. AQS کتابخانهٔ جاواست. یک حالت عددی و یک صف منتظر. `ReentrantLock` و `Semaphore` و `CountDownLatch` و `FutureTask` و خیلی از صف‌ها روی آن سوارند. انتخاب API اغلب سادگی در برابر قابلیت است. از نظر حافظه هر دو مانع دارند. موجودی اگر با `synchronized` گرفته شود در دامپ `BLOCKED` است. اگر با `ReentrantLock` گرفته شود `WAITING` روی park است. جست‌وجوی فقط یکی صف را نصفه نشان می‌دهد.
 
-- **Intrinsic / Monitor:** bytecode `monitorenter`/`monitorexit`؛ سخت‌افزار و JVM روی Mark Word Object بهینه کرده‌اند.
-- **AQS:** کتابخانهٔ جاوا؛ state عددی + صف Waiter؛ `ReentrantLock`، `Semaphore`، `CountDownLatch`، `FutureTask`، خیلی از Queueها روی آن سوارند.
+در HotSpot سرآیند شیء Mark Word دارد که در مسیر بدون رقابت قفل را سبک نگه می‌دارد. تاریخچه شامل قفل نازک است و قفل متمایل در JDKهای جدیدتر منسوخ یا حذف شده. جزئیات دقیق نسخه را بخوانید نه از حافظهٔ یک مقالهٔ قدیمی. وقتی رقابت واقعی می‌شود قفل باد می‌شود به `ObjectMonitor` با صف ورود و صف `wait`. نخ منتظر ورود در دامپ `BLOCKED (on object monitor)` است. `wait` و `notify` روی همین مانیتورند و صف انتظار از صف ورود جداست. به همین دلیل `notify` اشتباه می‌تواند منتظری را بیدار کند که شرطش هنوز غلط است. فصل ۸. بازورود یعنی شمارنده در مانیتور. همان نخ دوباره `monitorenter` می‌کند بدون خواب.
 
-انتخاب API اغلب سادگی در برابر قابلیت است؛ از نظر حافظه هر دو Fence دارند.
+## ۲۴.۲ AQS اول CAS می‌زند و اگر نشد park می‌کند
 
-## ۲۴.۲ Monitor در HotSpot (مدل ذهنی)
+`AbstractQueuedSynchronizer` یک `int state` دارد، یا long در نسخهٔ بلند، و یک صف دوطرفه از گره‌های نخ منتظر. زیرکلاس معنی حالت را تعریف می‌کند. در `ReentrantLock` صفر آزاد است و بزرگ‌تر از صفر تعداد نگه‌داشتن است و مالک جدا نگه داشته می‌شود. در `Semaphore` تعداد مجوز باقی است. در `CountDownLatch` شمارندهٔ باقی است و صفر یعنی باز. در `ReentrantReadWriteLock` بیت‌های خواننده و نویسنده در همان حالت فشرده‌اند. مسیر این است. اول CAS روی حالت، بدون صف. شکست یعنی گره بساز، به صف وصل کن، و اگر لازم شد `LockSupport.park`. باز کردن حالت را آزاد می‌کند و جانشین را `unpark` می‌کند. قفل عادلانه فقط اگر صف خالی است یا نوبت توست CAS می‌زند. توان کمتر و گرسنگی کمتر.
 
-Object Header شامل **Mark Word** است که در مسیر بدون رقابت، قفل را «سبک» نگه می‌دارد (تاریخچه: Thin Lock؛ Biased Locking در JDKهای جدیدتر deprecate/حذف شده — Exact نسخه را بخوانید).
+`park` یعنی این نخ را تا `unpark` یا قطع یا گاهی بیداری جعلی بخوابان. برخلاف `wait` به مانیتور شیء کاربر وصل نیست. دامپ می‌گوید `WAITING (parking)` و `parking to wait for` یک `ReentrantLock$NonfairSync`. `unpark` می‌تواند مجوز یک‌تایی را از قبل بگذارد تا park بعدی فوری برگردد. این طراحی گم شدن بیداری را بین «می‌خواهم بخوابم» و خود park کم می‌کند. `Condition` در AQS صف جدا از صف قفل دارد. `await` قفل را کاملاً رها می‌کند، همهٔ نگه‌داشتن‌ها را، به صف Condition می‌رود و park می‌شود. بعد از signal باید قفل را مثل ورود اولیه دوباره بگیرد. شمارندهٔ بازورود حفظ می‌شود. تولیدکنندهٔ بافر فقط صف خالی را بیدار می‌کند نه صف ورود قفل را.
 
-وقتی رقابت واقعی می‌شود، قفل **Inflate** می‌شود به `ObjectMonitor` با صف ورود و صف `wait`. Thread منتظر ورود در Dump: `BLOCKED (on object monitor)`.
+## ۲۴.۳ مسیر بدون رقابت را با قفل هوشمندتر عوض نکنید
 
-`wait`/`notify` روی همین ObjectMonitor است؛ صف Wait با صف Entry جدا است. به همین دلیل `notify` اشتباه می‌تواند Waiter شرط غلط را بیدار کند (فصل ۸).
+مسیر بدون رقابت مانیتور در JVM با CAS روی Mark Word بسیار کوتاه است و JIT آن را خوب می‌شناسد. حذف قفل، درشت کردن، و باد شدن فقط در رقابت. `ReentrantLock` انعطاف دارد ولی یک لایهٔ شیء و فراخوانی جاوا اضافه می‌کند. قانون تجربی تکرارشده این است. بدون نیاز به `tryLock` یا Condition، `synchronized` را ترجیح دهید مگر پروفایل خلاف بگوید. در دامپ `BLOCKED` به‌علاوهٔ `waiting to lock` یعنی ObjectMonitor. صاحب را با همان آدرس پیدا کنید. `parking to wait for` یعنی AQS. در بعضی JDKها `locked ownable synchronizers` مالک را نشان می‌دهد. `wait` یعنی `WAITING (on object monitor)` در صف انتظار نه صف ورود. اگر همه روی یک `ArrayBlockingQueue` park کرده‌اند، ظرفیت صفر شده یا مصرف‌کننده مرده. این فشار برگشتی است نه قفل طراحی شما.
 
-Reentrancy: شمارنده در Monitor؛ همان Thread دوباره `monitorenter` می‌کند بدون خواب.
+همگام‌ساز سفارشی تقریباً ننویسید. اگر نوشتید فقط با ارث از AQS، با `tryAcquire` و `tryRelease` درست، و تست jcstress. باگ گم شدن بیداری در park دستی بسیار آسان است.
 
-## ۲۴.۳ AQS در یک تصویر
+## ۲۴.۴ جمع‌بندی
 
-`AbstractQueuedSynchronizer` یک `int state` (یا long در نسخهٔ Long) و یک صف دوطرفه از Nodeهای Thread منتظر دارد.
+مانیتور قفل داخل شیء و JVM است. AQS حالت به‌علاوهٔ صف به‌علاوهٔ park در کتابخانه است. هر دو در رقابت نخ را می‌خوابانند. دامپ زبان این دو دنیا را متفاوت حرف می‌زند. مسیر بدون رقابت را جدی بگیرید. رقابت را با دانه‌بندی و طراحی کم کنید نه با قفل هوشمندتر به‌تنهایی.
 
-زیرکلاس معنی `state` را تعریف می‌کند:
-
-| کلاس | معنی تقریبی state |
-|--------|-------------------|
-| `ReentrantLock` | ۰ آزاد؛ >۰ تعداد hold (و owner جدا) |
-| `Semaphore` | تعداد مجوز باقی |
-| `CountDownLatch` | شمارندهٔ باقی؛ ۰ یعنی باز |
-| `ReentrantReadWriteLock` | بیت‌های reader/writer فشرده در state |
-
-عملیات:
-
-1. تلاش CAS روی `state` (مسیر سریع، بدون صف).
-2. شکست → Node بساز، به صف وصل کن، در صورت نیاز `LockSupport.park`.
-3. Unlock: `state` را آزاد کن، Successor را `unpark`.
-
-Fair lock: فقط اگر صف خالی یا نوبت تو است CAS بزن — Throughput کمتر، Starvation کمتر.
-
-## ۲۴.۴ `LockSupport.park` / `unpark`
-
-Park یعنی «این Thread را تا unpark یا Interrupt یا (گاهی) spurious بخوابان». برخلاف `wait`، به Monitor شیء کاربر وصل نیست. به همین دلیل Dump می‌گوید `WAITING (parking)` و `parking to wait for <0x…> (a ReentrantLock$NonfairSync)`.
-
-`unpark` مجوز را «از قبل» هم می‌تواند بگذارد (permit یک‌تایی) تا park بعدی فوری برگردد — طراحی برای جلوگیری از Lost Wakeup بین «می‌خواهم بخوابم» و park.
-
-## ۲۴.۵ ConditionObject
-
-`Condition` در AQS صف جدا از صف قفل است. `await`: قفل را کاملاً رها کن (همهٔ holdها)، برو صف Condition، park؛ بعد از signal دوباره باید قفل را مثل ورود اولیه بگیری. شمارندهٔ reentrant حفظ می‌شود.
-
-## ۲۴.۶ چرا هنوز `synchronized` سریع است؟
-
-مسیر بدون رقابت Monitor در JVM با CAS روی Mark Word بسیار کوتاه است و JIT آن را خوب می‌شناسد (قفل‌زدایی، Coarsening، Inflating فقط در رقابت). `ReentrantLock` انعطاف دارد ولی یک لایهٔ شیء و فراخوانی جاوا اضافه می‌کند.
-
-قانون تجربی تکرارشده در ادبیات: بدون نیاز به `tryLock`/Condition، `synchronized` را ترجیح دهید مگر پروفایل خلاف بگوید.
-
-## ۲۴.۷ خواندن Dump با این مدل
-
-- `BLOCKED` + `waiting to lock <addr>` → ObjectMonitor؛ owner را با همان addr پیدا کنید.
-- `parking to wait for <sync>` → AQS؛ `locked ownable synchronizers` در dump بعضی JDKها owner را نشان می‌دهد.
-- `wait()` → `WAITING (on object monitor)` در صف wait نه entry.
-
-اگر همه در `park` روی یک `ArrayBlockingQueue` هستند، ظرفیت صفر شده یا Consumer مرده — قفل طراحی شما نیست، Backpressure است.
-
-## ۲۴.۸ نوشتن Synchronizer سفارشی
-
-تقریباً نکنید. اگر کردید: فقط با ارث از AQS، `tryAcquire`/`tryRelease` صحیح، و تست jcstress. باگ Lost Wakeup در park دستی بسیار آسان است.
-
-## ۲۴.۹ جمع‌بندی
-
-Monitor = قفل داخل Object و JVM؛ AQS = state+صف+park در کتابخانه. هر دو در رقابت Thread را می‌خوابانند. Dump زبان این دو دنیا را متفاوت حرف می‌زند. مسیر بدون رقابت را مقدس بدانید؛ رقابت را با دانه‌بندی و طراحی کم کنید نه با «قفل هوشمندتر» به‌تنهایی.
+فصل بعد همان رقابت را از خط کش پردازنده اندازه می‌گیرد. اشتراک کاذب متریک موجودی، و این‌که عوض کردن نوع قفل صف داغ را حذف نمی‌کند.
 
 ---
 

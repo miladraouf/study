@@ -36,135 +36,19 @@
 
 ---
 
-## ۱۰.۱ سه واژه
+## ۱۰.۱ فاز جا برای کار است و Goal خود کار است
 
-- **Phase (فاز):** یک نام در فهرست مرتب چرخه، مثل `compile` یا `package`. فاز خالی از منطق است.
-- **Plugin (افزونه):** یک Artifact که کد اجرایی Build را دارد، مثل Maven Compiler Plugin.
-- **Goal (هدف):** یک کار مشخص داخل Plugin، مثل `compile` داخل Compiler Plugin. نام خط فرمان: `compiler:compile`.
+فاز یک نام در فهرست مرتب چرخه است مثل compile یا package و خالی از منطق است. افزونه یک آرتیفکت که کد اجرایی ساخت را دارد مثل Compiler Plugin. Goal یک کار مشخص داخل افزونه مثل compile داخل Compiler Plugin با نام خط فرمان compiler:compile. اتصال Goal به فاز را binding می‌گویند. packaging نوع jar یک دسته binding پیش‌فرض دارد و شما می‌توانید binding اضافه کنید. در چرخهٔ default تا فاز خواسته‌شده از بالا به پایین اجرا می‌شود. validate و initialize و تولید و پردازش سورس و منبع، compile ترجمهٔ سورس اصلی، بعد تست‌کامپایل و test، بعد package و در صورت نیاز integration و verify و install و deploy. همهٔ این فازها همیشه افزونهٔ مخصوص شما را ندارند. فاز بدون binding سریع رد می‌شود. وجود اسم فاز یعنی جا برای کار هست نه این‌که الان کار سنگینی اینجاست. چرخهٔ clean جداست. mvn clean package دو چرخه را درخواست می‌کند اول پاک‌سازی بعد default تا package. فازهای پیش و پس یکپارچه در میون ۴ با مدل before و after جایگزین شده‌اند. رفتار روزمرهٔ ۳.۹ همان جدول کلاسیک است. [فصل ۲۶](26-maven-4-versus-3-9.md).
 
-اتصال Goal به فاز را **binding** می‌گویند. packaging نوع `jar` یک دسته binding پیش‌فرض دارد. شما می‌توانید binding اضافه کنید.
+برای packaging برابر jar اتصال‌های معروف این‌هاست. process-resources به resources:resources. compile به compiler:compile. process-test-resources به resources:testResources. test-compile به compiler:testCompile. test به surefire:test. package به jar:jar. install به install:install. deploy به deploy:deploy. پس mvn compile یعنی تا فاز compile از جمله کپی منبع و ترجمهٔ سورس اصلی. تست اجرا نمی‌شود. JAR ساخته نمی‌شود. برنامه Run نمی‌شود. mvn package تا jar:jar می‌رود و بنابراین surefire:test را هم زده است. شکست تست یعنی JAR فاز package ساخته نمی‌شود چون چرخه همان‌جا قطع می‌شود. mvn test تا تست می‌رود و JAR نمی‌سازد. کلاس‌ها در target/classes هستند. ساخت شبانهٔ سرویس سفارش اگر تست موجودی قرمز شود بسته نمی‌سازد حتی اگر ترجمه سبز بوده باشد.
 
-## ۱۰.۲ چرخهٔ default در Maven ۳
+## ۱۰.۲ فاز را صدا بزنید نه Goal بسته‌بندی را به‌تنهایی
 
-تا فاز خواسته‌شده، از بالا به پایین اجرا می‌شود:
+jar:jar یک Goal است. اگر مستقیم صدا بزنید منطق همهٔ فازهای قبلی الزاماً مثل وقتی که فاز package را خواسته‌اید طی نمی‌شود. ممکن است JAR از کلاس‌های کهنهٔ target ساخته شود چون compile در این مسیر انجام نشده. عادت سالم برای ساخت متعارف فاز را صدا بزنید. Goal مستقیم برای کار موردی و تشخیص مثل dependency:tree. skipTests تست‌ها را اجرا نمی‌کند اما سورس تست هنوز compile می‌شود در مسیر معمول. maven.test.skip هم compile تست و هم اجرا را رد می‌کند. ساخت سبز با این پرچم‌ها یعنی بسته‌بندی بدون شواهد تست نه کیفیت تأیید شد. در CI این پرچم باید استثنا باشد. verify را وقتی بخواهید که چک‌های بعد از بسته‌بندی بخشی از تعریف تمام باشند. اگر بخواهید قبل از بسته‌بندی کار اضافه شود execution را به فاز وصل می‌کنید مثل enforcer روی validate. نسخه را روی افزونه سنجاق کنید. افزونه بدون نسخه از مجموعهٔ پیش‌فرض میون نسخه می‌گیرد و با ارتقای میون ممکن است رفتارش عوض شود. [فصل ۲۴](24-supply-chain-and-trusted-builds.md). لاگ معمولی خط‌های --- را نشان می‌دهد. نام افزونه، نسخه، Goal، شناسهٔ execution، نام ماژول. اگر خطا بعد از compiler آمده در ترجمه هستید. اگر بعد از surefire آمده ترجمه رد شده و تست شکست خورده. [فصل ۱۹](19-reading-build-failures.md). تمرین روی پروژهٔ فصل ۷: بعد از compile آیا JAR هست؟ بعد از test آیا کلاس تست در test-classes هست؟ بعد از clean آیا target مانده؟
 
-| فاز | نقش در مدل ذهنی |
-|---|---|
-| `validate` | بررسی اولیه که پروژه اطلاعات کافی دارد |
-| `initialize` | مقداردهی |
-| `generate-sources` | ساخت سورس اضافه |
-| `process-sources` | پردازش سورس |
-| `generate-resources` | ساخت resource |
-| `process-resources` | کپی resourceهای اصلی به `target/classes` |
-| `compile` | ترجمهٔ سورس اصلی |
-| `process-classes` | پردازش `.class`، مثلاً بهبود بایت‌کد |
-| `generate-test-sources` | سورس تست تولیدشده |
-| `process-test-sources` | پردازش آن |
-| `generate-test-resources` | resource تست |
-| `process-test-resources` | کپی resource تست |
-| `test-compile` | ترجمهٔ تست |
-| `process-test-classes` | پردازش کلاس تست |
-| `test` | اجرای تست واحد |
-| `prepare-package` | کار درست قبل از بسته‌بندی |
-| `package` | ساخت JAR/WAR |
-| `pre-integration-test` | آماده‌سازی محیط یکپارچه |
-| `integration-test` | تست یکپارچه |
-| `post-integration-test` | جمع کردن محیط |
-| `verify` | بررسی نهایی کیفیت |
-| `install` | کپی Artifact در مخزن محلی |
-| `deploy` | ارسال به مخزن راه دور |
+## ۱۰.۳ جمع‌بندی
 
-همهٔ این فازها همیشه Plugin مخصوص شما را ندارند. فازِ بدون binding سریع رد می‌شود. وجود اسم فاز یعنی «جا برای کار هست» نه «الان کار سنگینی اینجاست».
-
-چرخهٔ `clean` جداست: `pre-clean`، `clean`، `post-clean`. فرمان `mvn clean package` دو چرخه را درخواست می‌کند: اول پاک‌سازی، بعد default تا `package`.
-
-فازهای `pre-integration-test` و `post-integration-test` در Maven ۴ با مدل `before:` و `after:` جایگزین شده‌اند. رفتار روزمرهٔ Maven ۳٫۹ همان جدول بالاست. تفاوت‌ها در [فصل ۲۶](26-maven-4-versus-3-9.md).
-
-## ۱۰.۳ binding پیش‌فرض برای JAR
-
-برای packaging برابر `jar`، اتصال‌های معروف این‌ها هستند:
-
-| فاز | Goal |
-|---|---|
-| `process-resources` | `resources:resources` |
-| `compile` | `compiler:compile` |
-| `process-test-resources` | `resources:testResources` |
-| `test-compile` | `compiler:testCompile` |
-| `test` | `surefire:test` |
-| `package` | `jar:jar` |
-| `install` | `install:install` |
-| `deploy` | `deploy:deploy` |
-
-پس `mvn compile` یعنی: تا فاز `compile`، از جمله کپی resource و ترجمهٔ سورس اصلی. **تست اجرا نمی‌شود. JAR ساخته نمی‌شود. برنامه Run نمی‌شود.**
-
-`mvn package` تا `jar:jar` می‌رود و بنابراین `surefire:test` را هم زده است. شکست تست یعنی JARِ فاز `package` ساخته نمی‌شود، چون چرخه همان‌جا قطع می‌شود.
-
-`mvn test` تا تست می‌رود و JAR نمی‌سازد. کلاس‌ها در `target/classes` هستند.
-
-## ۱۰.۴ `mvn package` با `mvn jar:jar` یکی نیست
-
-`jar:jar` یک Goal است. اگر مستقیم صدا بزنید، منطق «همهٔ فازهای قبلی» الزاماً مثل وقتی که فاز `package` را خواسته‌اید طی نمی‌شود. ممکن است JAR از کلاس‌های کهنهٔ `target` ساخته شود چون `compile` در این مسیر انجام نشده. عادت سالم: برای ساخت متعارف، **فاز** را صدا بزنید (`package`، `verify`). Goal مستقیم برای کار موردی و تشخیص است (`dependency:tree`، `help:describe`).
-
-## ۱۰.۵ رد شدن از تست، معنی‌اش را بدانید
-
-```bash
-mvn package -DskipTests
-```
-
-تست‌ها را اجرا نمی‌کند اما سورس تست هنوز compile می‌شود (در مسیر معمول). 
-
-```bash
-mvn package -Dmaven.test.skip=true
-```
-
-هم compile تست و هم اجرای آن را رد می‌کند (قرارداد رایج Compiler Plugin و Surefire).
-
-Build سبز با این پرچم‌ها یعنی «بسته‌بندی بدون شواهد تست»، نه «کیفیت تأیید شد». در CI این پرچم باید استثنا باشد و دلیل داشته باشد. `verify` را وقتی بخواهید که چک‌های بعد از بسته‌بندی (و تست یکپارچه اگر وصل کرده باشید) بخشی از تعریف «تمام» باشند.
-
-## ۱۰.۶ اضافه کردن یک binding
-
-اگر بخواهید قبل از بسته‌بندی یک کار اضافه شود، execution را به فاز وصل می‌کنید:
-
-```xml
-<plugin>
-  <groupId>org.apache.maven.plugins</groupId>
-  <artifactId>maven-enforcer-plugin</artifactId>
-  <version>3.5.0</version>
-  <executions>
-    <execution>
-      <goals>
-        <goal>enforce</goal>
-      </goals>
-      <phase>validate</phase>
-    </execution>
-  </executions>
-</plugin>
-```
-
-نسخه را روی Plugin سنجاق کنید. Plugin بدون نسخه از مجموعهٔ پیش‌فرض Maven نسخه می‌گیرد و با ارتقای Maven ممکن است رفتارش عوض شود. چرا اجراشدن Plugin موضوع اعتماد است: [فصل ۲۴](24-supply-chain-and-trusted-builds.md).
-
-## ۱۰.۷ ترتیب را از لاگ بخوانید
-
-یک Build واقعی را با لاگ معمولی بزنید و خط‌های `---`:
-
-```text
---- compiler:3.13.0:compile (default-compile) @ hello ---
---- surefire:3.5.0:test (default-test) @ hello ---
---- jar:3.4.2:jar (default-jar) @ hello ---
-```
-
-هر خط: نام Plugin، نسخه، Goal، شناسهٔ execution، و نام ماژول. این خط‌ها جواب «Maven الان چه کار می‌کند» هستند. اگر خطا بعد از خط compiler آمده، در ترجمه هستید. اگر بعد از surefire آمده، ترجمه رد شده و تست شکست خورده. [فصل ۱۹](19-reading-build-failures.md).
-
-## ۱۰.۸ تمرین
-
-روی پروژهٔ فصل ۷ این‌ها را جدا اجرا کنید و محتوای `target/` را بعد از هر کدام ببینید:
-
-1. `mvn compile`
-2. `mvn test`
-3. `mvn package`
-4. `mvn clean`
-
-سؤال: بعد از `compile` آیا JAR هست؟ بعد از `test` آیا کلاس تست در `target/test-classes` هست؟ بعد از `clean` آیا `target` مانده؟
+فاز مرحله است. Goal کار است. package تست را هم می‌زند مگر صریح رد کنید. فصل بعد وابستگی و Scope و گذرا را باز می‌کند.
 
 ---
 

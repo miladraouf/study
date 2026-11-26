@@ -28,171 +28,41 @@
 
 # ۲. نقشهٔ پکیج‌ها: `java.io` در برابر `java.nio` و زیرپکیج‌ها
 
-**هدف یادگیری:** نقشهٔ ذهنی پکیج‌های IO جاوا را بسازید تا قبل از باز کردن Javadoc بدانید کدام API برای کدام کار است و تاریخچهٔ NIO / NIO.2 چه معنایی دارد.
+**هدف یادگیری:** نقشهٔ ذهنی پکیج‌های ورودی‌خروجی را بسازید تا پیش از باز کردن سند بدانید کدام API برای کدام کار است و NIO و NIO.2 چه معنایی دارند.
 
-**پیش‌نیاز:** [فصل ۱](01-prerequisites-files-fd-and-bytes.md) — مدل فایل، FD و بایت از دید OS.
+**پیش‌نیاز:** [فصل ۱](01-prerequisites-files-fd-and-bytes.md)
 
-**خروجی پایان فصل:** بتوانید برای یک سناریو بگویید سراغ `java.io` بروید، `java.nio.file`، `Buffer`/`Channel`، یا `Charset`؛ و مرز «چه چیزی داخل این پکیج‌ها نیست» را روشن کنید.
+**خروجی پایان فصل:** برای رسید، لاگ، و سوکت سفارش می‌گویید سراغ `java.io` بروید یا `java.nio.file` یا میانگیر و کانال یا مجموعهٔ نویسه، و مرز آنچه داخل این پکیج‌ها نیست را روشن می‌کنید.
 
 ---
 
-## ۲.۱ تصویر کلی — چند پکیج، یک هدف
+## ۲.۱ پنج پکیج یک هدف دارند و لایه‌شان فرق می‌کند
 
-همهٔ این پکیج‌ها حول **ورود/خروج داده** می‌چرخند، اما لایه‌ها فرق دارند:
+همه حول ورود و خروج داده‌اند. `java.io` جریان کلاسیک بایت و کاراکتر است، `File` قدیمی، و سریال‌سازی پایه. `java.nio` میانگیرهاست، `ByteBuffer` و خانواده‌اش. `java.nio.channels` کانال و Selector و لوله و انتقال فایل و شبکه است. `java.nio.charset` مجموعهٔ نویسه و رمزگذار و رمزگشا است. `java.nio.file` همان NIO.2 است. `Path` و `Files` و ویژگی و `WatchService`. کار روزمره با مسیر و فایل ترجیحاً `java.nio.file` است. جریان سادهٔ بایت با ترکیب تزئین‌کننده‌ها هنوز `java.io` زنده و مفید است. کنترل دقیق حافظه و غیرمسدود یعنی کانال به‌علاوهٔ میانگیر. متن و کدگذاری را همیشه صریح در نظر بگیرید حتی اگر در نام پکیج کانال نباشد.
 
-| پکیج | نقش اصلی |
-|------|----------|
-| `java.io` | Stream کلاسیک بایت/کاراکتر، `File` قدیمی، Serialization پایه |
-| `java.nio` | Bufferها (`ByteBuffer` و خانواده‌اش) |
-| `java.nio.channels` | Channel، Selector، Pipe، انتقال فایل/شبکه |
-| `java.nio.charset` | Charset، Encoder، Decoder |
-| `java.nio.file` | NIO.2: `Path`، `Files`، Attribute، `WatchService` |
+خط زمان این است. JDK ۱.۰ در ۱۹۹۶ `java.io` را آورد. جریان ورودی و خروجی، خواننده و نویسنده، `File`. JDK ۱.۱ خواننده و نویسنده و پل جریان کاراکتر را بهتر کرد. JDK ۱.۴ در ۲۰۰۲ NIO را آورد. `java.nio` و channels و charset. میانگیر، کانال، Selector. JDK ۱.۷ در ۲۰۱۱ NIO.2 را آورد. `java.nio.file`. مسیر، `Files`، دیده‌بان، ویژگی. JDK ۱۱ به بعد بهبود جزئی `Files`، کلاینت HTTP جدا، و try-with-resources آشناتر. NIO مخفف New I/O بود. امروز معمولاً به مدل میانگیر و کانال و Selector گفته می‌شود. NIO.2 بیشتر API فایل‌سیستم مدرن است و جایگزین کامل `java.io` برای جریان نیست. هیچ‌کدام دیگری را حذف نکرده‌اند. `FileInputStream` هنوز معتبر است. برای مسیر و پوشه معمولاً `Path` و `Files` بهتر است.
 
-قانون سرانگشتی:
+## ۲.۲ جریان وقتی کتابخانه لوله می‌خواهد و میانگیر وقتی پروتکل در حافظه است
 
-- کار روزمره با **مسیر و فایل** → ترجیحاً `java.nio.file`.
-- جریان سادهٔ بایت با ترکیب Decoratorها → `java.io` هنوز زنده و مفید است.
-- کنترل دقیق حافظه و Non-blocking → `channels` + `nio` Buffer.
-- متن و Encoding → همیشه `charset` را صریح در نظر بگیرید.
+`java.io` مناسب است وقتی کتابخانه `InputStream` یا `OutputStream` می‌گیرد، که بسیار رایج است، یا تزئین‌کننده‌هایی مثل `BufferedInputStream` و `DataInputStream` و `ObjectInputStream` لازم دارید، یا مدل «لولهٔ یک‌طرفهٔ متوالی» کافی است. ترکیب کلاسیک فایل خام را در `BufferedInputStream` می‌پیچد، میانگیر ۸۱۹۲ بایتی می‌سازد، و تا وقتی `read` برابر `-1` نشده `n` بایت را پردازش می‌کند. کلاس `java.io.File` هنوز هست. محدودیت و مهاجرت به `Path` در فصل ۸ است.
 
-## ۲.۲ خط زمانی تاریخی
+`java.nio` عمدتاً میانگیر است. پنجرهٔ حافظه با `position` و `limit` و `capacity`. `ByteBuffer.allocate(1024)` بعد `putInt(42)` بعد `flip` بعد `getInt` همان ۴۲ را برمی‌گرداند. بدون کانال هم میانگیر مفید است، مثلاً پروتکل باینری در حافظه. قدرت واقعی‌اش با کانال خواندنی و نوشتنی دیده می‌شود. عمق در فصل ۱۴ است. شناسهٔ سفارش اگر به‌صورت عدد چهاربایتی در حافظه چیده شود همین میانگیر است، پیش از این‌که به فایل برسد.
 
-```
-JDK 1.0 (1996)   java.io — InputStream/OutputStream، Reader/Writer، File
-JDK 1.1          بهبود Reader/Writer و پل‌های Character Stream
-JDK 1.4 (2002)   NIO: java.nio، channels، charset — Buffer، Channel، Selector
-JDK 1.7 (2011)   NIO.2: java.nio.file — Path، Files، WatchService، Attribute
-JDK 11+          بهبودهای جزئی Files، HttpClient جدا، الگوی مدرن‌تر try-with-resources
-```
+برای تقریباً هر کار تازه با فایل و پوشه `Path.of("logs", "app.log")` و `Files.readAllLines` با `StandardCharsets.UTF_8` و `Files.createDirectories` روی والد. این‌جا کپی و جابه‌جایی و ویژگی و پیوند نمادین و `FileVisitor` و `WatchService` و عمل اتمی‌تر را پیدا می‌کنید. فصل ۱۰ نقطهٔ شروع کار روزانه است. لاگ فروشگاه را با این مسیر بخوانید نه با ساختن `File` تازه بدون دلیل.
 
-نکات مهم:
+## ۲.۳ کانال وقتی کنترل می‌خواهید و مجموعهٔ نویسه همیشه مسئلهٔ جداست
 
-- **NIO** مخفف New I/O بود؛ امروز معمولاً به مدل Buffer/Channel/Selector گفته می‌شود.
-- **NIO.2** بیشتر API فایل‌سیستم مدرن است؛ جایگزین کامل `java.io` برای Stream نیست.
-- هیچ‌کدام دیگری را «حذف» نکرده‌اند؛ کد قدیمی با `FileInputStream` هنوز معتبر است، ولی برای مسیر و Directory معمولاً `Path`/`Files` بهتر است.
+کانال اتصال به موجودیت ورودی‌خروجی است که اغلب می‌تواند بخواند و بنویسد و گاهی غیرمسدود یا نگاشت حافظه شود. `FileChannel`، `SocketChannel` و `ServerSocketChannel`، `DatagramChannel`، `Pipe`، کانال‌های ناهمگام فایل و سوکت، و `Selector` برای چندتایی کردن. باز کردن `FileChannel` با `StandardOpenOption.READ`، میانگیر ۴۰۹۶، حلقه تا `read` بزرگ‌تر از صفر، `flip`، مصرف، `clear`. اگر فقط محتوای یک فایل متنی را می‌خواهید معمولاً `Files` ساده‌تر از کانال دستی است. کانال وقتی می‌درخشد که موقعیت، `transferTo`، نگاشت، یا شبکهٔ مقیاس‌پذیر لازم باشد.
 
-## ۲.۳ `java.io` — چه وقت؟
+`StandardCharsets.UTF_8` و `getBytes` و `new String` پل بایت و کاراکترند. `Charset.forName("UTF-8")` و `StandardCharsets` ریشه در `java.nio.charset` دارند. رمزگذار و رمزگشا در فصل ۱۶ است. مبانی بایت و کاراکتر در فصل ۳. برای فایل متنی کوچک `Files.readString` یا `readAllLines` با مجموعهٔ نویسهٔ صریح. کپی باینری ساده `Files.copy` یا جریان با میانگیر. اگر کتابخانه فقط جریان می‌خواهد `java.io` یا `Files.newInputStream`. پروتکل باینری با فیلد نوع‌دار `ByteBuffer` یا `DataInputStream`. سرور با اتصال زیاد کانال به‌علاوهٔ Selector یا چارچوب بالاتر. نظارت بر تغییر پوشه `WatchService`. کدگذاری نامشخص از کاربر را صریح کنید و هرگز فقط پیش‌فرض نگذارید.
 
-مناسب وقتی:
+عمداً جای دیگر است. کلاینت HTTP مدرن در `java.net.http` از جاوا ۱۱، نه داخل `java.io`. جریان SQL در `java.sql` و فقط گاهی `InputStream` برای BLOB. gzip در `java.util.zip` روی جریان سوار می‌شود نه به‌عنوان پکیج nio. JSON و XML پکیج جدا یا کتابخانهٔ ثالث. Netty و gRPC خارج JDKاند و روی همان مفهوم کانال و میانگیر بنا شده‌اند. در `java.nio` دنبال HTTP نگردید.
 
-- باید با API یا Libraryای کار کنید که `InputStream`/`OutputStream` می‌گیرد (بسیار رایج).
-- Decoratorهایی مثل `BufferedInputStream`، `DataInputStream`، `ObjectInputStream` لازم دارید.
-- مدل ذهنی «لولهٔ یک‌طرفهٔ متوالی» کافی است.
+## ۲.۴ جمع‌بندی
 
-نمونهٔ ترکیب کلاسیک:
+پنج پکیج و نقش هرکدام را از هم جدا کنید. خط زمان از ۱.۰ به ۱.۴ و بعد ۱.۷ است. برای فایل روزمره اول `java.nio.file`. `java.io` برای جریان و سازگاری هنوز حیاتی است. NIO همیشه سریع‌تر از IO نیست. برای فایل کوچک اغلب فرق محسوس نیست یا جریان ساده‌تر برنده است. NIO را با NIO.2 قاطی نکنید. `File` را در API تازه بدون دلیل نگذارید. کدگذاری را چون در پکیج کانال نیست فراموش نکنید. کانال و میانگیر بدون فهم `flip` و `clear` باگ خاموش می‌سازد. فصل ۱۴.
 
-```java
-try (InputStream raw = new FileInputStream("data.bin");
-     BufferedInputStream in = new BufferedInputStream(raw)) {
-    byte[] buf = new byte[8192];
-    int n;
-    while ((n = in.read(buf)) != -1) {
-        // پردازش n بایت
-    }
-}
-```
-
-کلاس `java.io.File` هنوز وجود دارد؛ محدودیت‌ها و مهاجرت به `Path` در فصل ۸ می‌آید.
-
-## ۲.۴ `java.nio` — پکیج Buffer
-
-این پکیج عمدتاً **Buffer** است: پنجرهٔ حافظه با `position`، `limit`، `capacity`.
-
-```java
-ByteBuffer buf = ByteBuffer.allocate(1024);
-buf.putInt(42);
-buf.flip();
-int v = buf.getInt();
-```
-
-بدون Channel هم Buffer مفید است (مثلاً پروتکل باینری در حافظه)، اما قدرت واقعی‌اش با `ReadableByteChannel` / `WritableByteChannel` دیده می‌شود. عمق Buffer در فصل ۱۴ است؛ اینجا فقط جای آن را روی نقشه بدانید.
-
-## ۲.۵ `java.nio.file` — NIO.2 روزمره
-
-برای تقریباً هر کار جدید با فایل و Directory:
-
-```java
-Path p = Path.of("logs", "app.log");
-List<String> lines = Files.readAllLines(p, StandardCharsets.UTF_8);
-Files.createDirectories(p.getParent());
-```
-
-اینجا پیدا می‌کنید: کپی/جابه‌جایی، خواندن Attribute، Symlink، `FileVisitor`، `WatchService`، و عملیات اتمیک‌تر. فصل ۱۰ نقطهٔ شروع Daily Use است.
-
-## ۲.۶ `java.nio.channels` — Endpoint دوسویه و پیشرفته
-
-**Channel (کانال)** اتصال به موجودیت IO است که اغلب می‌تواند بخواند و بنویسد، و گاهی Non-blocking یا Memory-Mapped شود:
-
-- `FileChannel`
-- `SocketChannel` / `ServerSocketChannel`
-- `DatagramChannel`
-- `Pipe`
-- `AsynchronousFileChannel` / `AsynchronousSocketChannel`
-- `Selector` برای Multiplexing
-
-```java
-try (FileChannel ch = FileChannel.open(Path.of("a.bin"),
-        StandardOpenOption.READ)) {
-    ByteBuffer buf = ByteBuffer.allocate(4096);
-    while (ch.read(buf) > 0) {
-        buf.flip();
-        // مصرف بایت‌ها
-        buf.clear();
-    }
-}
-```
-
-اگر فقط «محتوای یک فایل متنی را بخوان» دارید، معمولاً `Files` ساده‌تر از Channel دستی است. Channel وقتی می‌درخشد که کنترل موقعیت، `transferTo`، Mapping، یا شبکهٔ مقیاس‌پذیر لازم باشد.
-
-## ۲.۷ `java.nio.charset` — پل بایت ↔ کاراکتر
-
-```java
-Charset utf8 = StandardCharsets.UTF_8;
-byte[] bytes = "سلام".getBytes(utf8);
-String s = new String(bytes, utf8);
-```
-
-`Charset.forName("UTF-8")` و `StandardCharsets` اینجا ریشه دارند. Encoder/Decoder برای جریان‌های پیشرفته در فصل ۱۶ می‌آید؛ فصل ۳ مبانی byte/char را می‌سازد.
-
-## ۲.۸ جدول تصمیم سریع
-
-| سناریو | انتخاب اولیه |
-|--------|----------------|
-| خواندن کل فایل متنی کوچک | `Files.readString` / `readAllLines` + Charset صریح |
-| کپی باینری ساده | `Files.copy` یا Stream با Buffer |
-| Library فقط `InputStream` می‌خواهد | `java.io` یا `Files.newInputStream` |
-| پروتکل باینری با Fieldهای typed | `ByteBuffer` یا `DataInputStream` |
-| سرور با اتصال زیاد | Channel + Selector یا Framework بالاتر |
-| نظارت روی تغییر Directory | `WatchService` (`java.nio.file`) |
-| Encoding نامشخص از کاربر | Charset صریح؛ هرگز فقط Default |
-
-## ۲.۹ چه چیزی داخل این پکیج‌ها نیست؟
-
-عمداً جای دیگر:
-
-- **HTTP Client کامل مدرن** → `java.net.http` (از ۱۱)، نه داخل `java.io`.
-- **SQL / JDBC Stream** → `java.sql`؛ فقط گاهی `InputStream` برای BLOB.
-- **Compression gzip به‌عنوان پکیج nio** → `java.util.zip` روی Stream سوار می‌شود.
-- **JSON/XML parsers** → پکیج‌های جدا یا Library ثالث.
-- **Netty / gRPC** → خارج از JDK؛ روی همان مفاهیم Channel/Buffer بنا شده‌اند.
-
-دانستن مرز جلوی «در `java.nio` دنبال HTTP بگردم» را می‌گیرد.
-
-## ۲.۱۰ دام‌های رایج
-
-- فکر کردن که «NIO همیشه سریع‌تر از IO است» — برای فایل کوچک اغلب فرق محسوس نیست یا حتی Stream ساده‌تر برنده است.
-- قاطی کردن **NIO** (Buffer/Channel) با **NIO.2** (`Path`/`Files`).
-- استفاده از `File` در API جدید بدون دلیل، در حالی که `Path` غنی‌تر است.
-- فراموش کردن Charset چون «در پکیج channels نیست» — Encoding همیشه مسئلهٔ جداست.
-- باز کردن Channel و مدیریت Buffer بدون فهم `flip`/`clear` (فصل ۱۴).
-
-## ۲.۱۱ چک‌لیست
-
-- [ ] پنج پکیج اصلی و نقش هر کدام را بلدم.
-- [ ] خط زمانی ۱.۰ → ۱.۴ → ۱.۷ را می‌دانم.
-- [ ] برای فایل روزمره اول `java.nio.file` را در نظر می‌گیرم.
-- [ ] می‌دانم `java.io` برای Stream و سازگاری هنوز حیاتی است.
-- [ ] مرز HTTP/ZIP/JSON را با IO قاطی نمی‌کنم.
+فصل بعد همان بایت رسید را از کاراکتر نام مشتری جدا می‌کند و می‌گوید چرا مجموعهٔ نویسهٔ پیش‌فرض ماشین، «سلام» را روی سرور دیگر درهم می‌کند.
 
 ---
 

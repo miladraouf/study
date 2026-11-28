@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -28,541 +22,116 @@
 
 # استراتژی‌های تجزیه و مرز سرویس
 
-پس از شناخت Bounded Context، این فصل **چگونگی Cut** را عملی می‌کند: تجزیه بر اساس **Business Capability (قابلیت کسب‌وکار)**، **Subdomain**، **Volatility (نوسان‌پذیری)** و **Data Ownership (مالکیت داده)**؛ برش‌های اشتباه (Layer، Technology)؛ افسانه‌های اندازه؛ **God Service**؛ قرارداد مرز خوب؛ و مثال کار‌شده E-commerce.
+**هدف یادگیری:** مرز سرویس را از روی قابلیت، زیردامنه، نرخ تغییر و مالکیت داده ببرید، نه از روی لایه یا موجودیت.
 
-## فهرست مطالب
+**پیش‌نیاز:** [فصل ۴](04-ddd-bounded-contexts-and-ubiquitous-language.md). زمینه و زبان باید قبل از برش حاضر باشند.
 
-1. [اهداف یادگیری](#۱-اهداف-یادگیری)
-2. [اصول کلی تجزیه](#۲-اصول-کلی-تجزیه)
-3. [تجزیه بر اساس Business Capability](#۳-تجزیه-بر-اساس-business-capability)
-4. [تجزیه بر اساس Subdomain](#۴-تجزیه-بر-اساس-subdomain)
-5. [Volatility و Pace of Change](#۵-volatility-و-pace-of-change)
-6. [Data Ownership و Database per Service](#۶-data-ownership-و-database-per-service)
-7. [برش‌های اشتباه](#۷-برشهای-اشتباه)
-8. [افسانه‌های اندازه سرویس](#۸-افسانههای-اندازه-سرویس)
-9. [شناسایی God Service](#۹-شناسایی-god-service)
-10. [قرارداد مرز خوب](#۱۰-قرارداد-مرز-خوب)
-11. [مثال کار‌شده E-commerce](#۱۱-مثال-کارشده-e-commerce)
-12. [چک‌لیست و Workshop عملی](#۱۲-چکلیست-و-workshop-عملی)
-13. [تمرین‌ها](#۱۳-تمرینها)
-14. [جمع‌بندی](#۱۴-جمعبندی)
-15. [خروجی پایان فصل](#۱۵-خروجی-پایان-فصل)
+**خروجی پایان فصل:** برای `POST /orders` مشتری ۴۲ یک برش نامزد از سفارش و موجودی و پرداخت و اعلان می‌کشید و برش غلط را در بازبینی رد می‌کنید.
 
-## ۱. اهداف یادگیری
+**قبلی:** [زبان دامنه و زمینهٔ محدود](04-ddd-bounded-contexts-and-ubiquitous-language.md) | **بعدی:** [ارتباط هم‌زمان](06-synchronous-communication-rest-grpc-graphql.md)
 
-پس از پایان این فصل می‌توانید:
+---
 
-- حداقل چهار **استراتژی تجزیه** (Capability، Subdomain، Volatility، Data) را با مثال به کار ببرید；
-- برش **By Layer** و **By Technology** را رد و جایگزین Business-oriented پیشنهاد دهید；
-- **Service Size Myths** را critique کنید；
-- نشانه‌های **God Service** را در Architecture فعلی پیدا کنید；
-- **Contract of a Good Boundary** (قرارداد مرز خوب) را برای سرویس جدید Checklist کنید；
-- نقشهٔ سرویس Order/Catalog/Payment/Inventory را برای E-commerce طراحی و Trade-off توضیح دهید.
+## ۱. چهار عدسی روی یک سفارش
 
-## پیش‌نیاز
+تجزیه وقتی سالم است که چیزهایی که با هم تغییر می‌کنند با هم مستقر شوند. این Cohesion (چسبندگی) است. Coupling (جفت‌شدگی) بین سرویس‌ها باید کم و از قرارداد پایدار باشد.
 
-- [فصل ۴: DDD و Bounded Context](04-ddd-bounded-contexts-and-ubiquitous-language.md)
-- [فصل ۳: Trade-off و سازمان](03-when-to-use-tradeoffs-and-organization.md)
+سؤال کارگاه این است: اگر فردا قاعدهٔ مالیات چای عوض شود، کدام فایل‌ها و کدام تیم‌ها باید تغییر کنند؟ همان خوشه، سرویس نامزد است. برش اول کامل نیست. Merge (ادغام) و Split (شکاف) بعدی با بازخورد داده و تیم بهتر از انفجار بزرگ است.
 
-## ۲. اصول کلی تجزیه
+چهار بعد باید با هم جفت شوند و یکی کافی نیست. Business Capability (قابلیت کسب‌وکار) می‌گوید کسب‌وکار چه می‌کند، نه نرم‌افزار چطور ساخته شده. مدیریت اطلاعات محصول، پردازش پرداخت، تحقق سفارش، مدیریت رابطهٔ مشتری.
 
-### ۲.۱ High Cohesion، Loose Coupling
+این‌ها از چارت سازمانی کهنه مستقل‌اند. نقشهٔ قابلیت، اطلاعات محصول را هسته و نامزد کاتالوگ می‌گذارد، سبد را پشتیبان و شاید حالت BFF، ثبت سفارش را هسته، پردازش پرداخت را عام یا خریدنی، و کنترل موجودی را پشتیبان. چارت «تیم فرانت» و «تیم بک» قابلیت نیست. تسویه‌حسابِ سرتاسری قابلیت است و Inverse Conway (مانور وارونهٔ کانوی) تیم را دور همان می‌چیند.
 
-- **Cohesion (چسبندگی داخلی)**: چیزهایی که با هم تغییر می‌کنند، با هم Deploy شوند.
-- **Coupling (جفت‌شدگی)**: وابستگی بین سرویس‌ها Minimal و از طریق Contract پایدار.
+بستهٔ یک‌پارچهٔ `controller` و `service` و `repository` برش نیست. نگاشت درست، `catalog/` به سرویس کاتالوگ است و `checkout/` به سفارش به‌علاوهٔ یکپارچگی پرداخت. `admin/` اغلب یک BFF مدیریتی است جلوی چند سرویس، نه یک سرویس خدا. سرویس کنترلر و سرویس مخزن نسازید.
 
-### ۲.۲ مرز = مرز تغییر
+عدسی دوم زیردامنه است و با فصل قبل جفت می‌شود. هر زمینهٔ محدود یک نامزد است. هسته بیشترین سرمایه‌گذاری را می‌گیرد. عام خریده می‌شود یا پوششی نازک است. موتور پیشنهاد را از مولد PDF فاکتور جدا کنید چون مقیاس و مهارت فرق دارد. زیردامنهٔ «قالب ایمیل» به‌تنهایی سرویس نیست. نویز عملیاتی است و داخل زمینهٔ اعلان جا می‌شود.
 
-سوال کلیدی Workshop:
+عدسی سوم Volatility (نوسان) است، نرخ تغییر نیاز و کد. سئوی کاتالوگ بالا نوسان است و سرویس یا انتشار مکرر می‌خواهد. قاعدهٔ مالیات متوسط است.
 
-> «اگر فردا قانون مالیات عوض شود، کدام فایل‌ها/تیم‌ها باید تغییر کنند؟»
+طرح گزارش حسابرسی پایین است و کتابخانهٔ مشترک برایش کافی است، نه پایگاه مشترک. هستهٔ پایدار API نسخه‌دار دارد و آزمایش در سرویس یا پیمانهٔ پرتغییر می‌ماند تا هسته نسوزد. هر نوسانی سرویس نمی‌خواهد.
 
-همان Cluster = Candidate Service.
+Feature Flag (پرچم قابلیت) داخل پیمانه گاهی کافی است تا مرز روشن شود. آزمون الف و ب روی پیشنهاد می‌تواند روزانه منتشر شود در حالی که سفارش هفتگی است. این تفاوت ریتم، دلیل جدایی است.
 
-### ۲.۳ تجزیه Iterative
+عدسی چهارم مالکیت داده است. هر سرویس دادهٔ خودش را دارد و دادهٔ دیگری را فقط از API یا رویداد می‌خواند، نه از جدول. الگوها این‌ها هستند.
 
-مرز اول Perfect نیست. **Merge** یا **Split** بعداً با Data و Team Feedback. بهتر از Big Bang.
+پایگاه به‌ازای سرویس، نمونه یا طرح جدا. طرح به‌ازای پیمانه، در مرحلهٔ یک‌پارچهٔ پیمانه‌ای. رونوشت مدل خواندن، غیرنرمال از راه رویداد.
 
-### ۲.۴ چهار بعد تجزیه
+ارجاع با شناسه، `customerId`، نه JOIN. شکافتن پایگاه پنج قدم است. مالک جدول را نام ببرید.
 
-```mermaid
-graph TB
- C[Business Capability]
- S[Subdomain / Context]
- V[Volatility]
- D[Data Ownership]
- C --> B[Service Boundary]
- S --> B
- V --> B
- D --> B
-```
+کلید خارجی بین‌طرح را در کد تازه ممنوع کنید. برای خواندن میراث، نما یا API بگذارید. نوشتن را مهاجرت دهید.
 
-همهٔ چهار بعد باید Align شوند؛ یک بعد کافی نیست.
+دسترسی مشترک را خاموش کنید. Data Gravity (گرانش داده) یعنی داده سخت جابه‌جا می‌شود. سرویس باید کنار مالکی بنشیند که داده مال اوست. اگر نود درصد پرس‌وجو به جدول محصول است، کاتالوگ مالک آن داده است، نه برعکس.
 
-## ۳. تجزیه بر اساس Business Capability
+## ۲. برش‌هایی که سفارش را بدتر می‌کنند
 
-### ۳.۱ Business Capability چیست؟
+برش لایه‌ای، خدمت نمایش و کاربرد و دامنه و پایداری، هر قابلیت را به چهار پرش شبکه تبدیل می‌کند. تأخیر ضربدر چهار می‌شود، تراکنش روی مرز ناممکن است، و کسی نمی‌داند باگ مال کیست. برش فناوری، سرویس جاوا و دات‌نت و نود، تیم را از روی پشته می‌شکند نه از روی کسب‌وکار، و یک مورد استفاده از چند پشته رد می‌شود.
 
-**Business Capability** آنچه Business **does** (می‌کند)، نه How (چگونه فنی). مثلاً:
+برش موجودیت، سرویس مشتری و سفارش و ردیف سفارش به‌صورت CRUD، قابلیت نیست. ردیف بدون سفارش بی‌معنی است و جفت‌شدگی پنهان معمولاً پایگاه مشترک است. برش فعل، سرویس ساخت سفارش و به‌روزرسانی و خواندن، نانوسرویس است و هزینهٔ عملیات از ارزش بیشتر می‌شود.
 
-- Manage Product Catalog
-- Process Payment
-- Fulfill Order
-- Manage Customer Relationship
+جایگزین، برش عمودی حول قابلیت یا تجمیع است، نه موجودیت کم‌خون و نه سیلو فنی. «ریز یعنی کوچک» افسانه است. ریز یعنی محدود و مستقل قابل استقرار، نه تعداد خط.
 
-مستقل از Org Chart فعلی (که ممکن است Legacy باشد).
+دو هزار خط با یک تجمیع و API روشن، از ده سرویس دویست‌خطیِ جفت بهتر است. یک نقطهٔ پایانی یک سرویس نیست. `GET /products` و `POST /products` هر دو مال کاتالوگ‌اند.
 
-### ۳.۲ Capability Map
+هر توسعه‌دهنده یک سرویس، مالکیت تیمی را به فرد گره می‌زند و ضریب اتوبوس و کشیک را خراب می‌کند. سرویس درشت با مرز دامنهٔ روشن، مثلاً کاتالوگ با جست‌وجو و دسته، تا وقتی بار ذهن تیم را نترکاند بد نیست.
 
-| Capability | Level | Candidate Service |
-|------------|-------|-------------------|
-| Product Information Management | Core | catalog-service |
-| Shopping Cart Management | Supporting | cart-service / BFF state |
-| Order Capture | Core | order-service |
-| Payment Processing | Generic/Buy | payment-service |
-| Inventory Control | Supporting | inventory-service |
+اندازه را با این‌ها بسنجید، نه با خط کد. بسامد استقرار هر سرویس باید مستقل باشد. وابستگی چرخه‌ای باید صفر باشد. تعداد API نسبت به تیم باید فهمیدنی باشد و صد نقطهٔ پایانی برای یک تیم هشدار است. تراکنش عبوری باید Saga یا رویداد باشد، نه تعهد دوفازی همه‌جا.
 
-### ۳.۳ Capability vs Org Chart
+God Service ده‌ها دامنهٔ بی‌ربط را یک‌جا دارد و تیم همه‌کاره را خسته می‌کند. بویش بستهٔ `everything` است که سفارش و کاربر و صورتحساب و گزارش و اعلان و پیکربندی را قاطی کرده. بیش از سه زمینه در یک مخزن، نام‌هایی مثل `platform-service` یا `core-service` بدون دامنه، عبور هفتاد درصد ترافیک از یک در، و آزمون یکپارچه‌ای که از یک ورودی کل سیستم را می‌خواهد، همین بوست.
 
-Org: «Team Frontend»، «Team Backend» — Capability: «Checkout» End-to-End.
+درمان، نقشه روی همان سرویس، درز طبیعی قابلیت، استخراج یکی با خفه‌کردن، جدا کردن مالکیت داده، و تکرار است. سرویس سکو مثل احراز هویت و پرچم، API عمومی و دامنهٔ محدود دارد و خدا نیست. خدا یعنی منطق کسب‌وکار بی‌ربط در یک جا.
 
-**Inverse Conway**: Team را حول Capability بچینید.
+## ۳. قرارداد مرز خوب، روی ثبت فنجان
 
-### ۳.۴ مثال Mapping از Monolith
+مرز خوب ده قرار دارد. یک قابلیت یا یک زمینه، با واژه‌نامهٔ یکپارچه. دادهٔ خودمختار، بدون کلید خارجی به جدول دیگری.
 
-Monolith Package:
+استقرار مستقل، طوری که بیش از نود درصد انتشارها بی‌نیاز از دیگری باشند. رابط منتشرشدهٔ پایدار و نسخه‌دار. یک تیم جریان.
 
-```
-com.shop.controller.*
-com.shop.service.*
-com.shop.repository.*
-```
+ایزولهٔ خرابی، طوری که خواب یکی بقیه را به تنزل ببرد نه به مرگ. قرارداد قابل مشاهده، با هدف خدمت برای هر API. زنجیرهٔ هم‌زمان کوتاه، معمولاً حداکثر دو یا سه پرش برای مسیر اصلی.
 
-Capability Mapping:
+بدون وابستگی حلقوی، یعنی نقشه یک گراف جهت‌دار بی‌دور باشد. و قابل جایگزینی، طوری که بازنویسی یک سرویس کل سیستم را گروگان نگیرد.
 
-```
-catalog/     → catalog-service
-checkout/    → order-service + payment integration
-admin/       → admin-bff + multiple services
-```
+روی مرز، فرمان برای کنش است مثل ثبت سفارش، پرس‌وجو برای خواندن مثل گرفتن محصول، و رویداد برای واقعیت مثل `OrderPlaced`. DTO مخصوص مرز است و موجودیت دامنه نباید نشت کند. رویداد منتشرشده شناسهٔ سفارش، شناسهٔ مشتری ۴۲، ردیف‌ها با `sku` و تعداد و قیمت واحد، و زمان ثبت را حمل می‌کند.
 
-نه `controller-service`، `repository-service`.
+موجودی قیمت را عکس می‌گیرد. اگر کاتالوگ بعداً قیمت را عوض کند، سفارش دیروز تکان نمی‌خورد.
 
-## ۴. تجزیه بر اساس Subdomain
+پرچم قرمز بازبینی این جمله‌هاست. «فعلاً از جدولشان JOIN می‌زنیم.» «بعداً رویداد می‌گذاریم.» «کتابخانهٔ مشترک مدل دامنه.» «فقط یک فراخوانی هم‌زمان دیگر لازم است.» هر کدام مرز را سوراخ می‌کند.
 
-### ۴.۱ Align با DDD
+کارگاه سبک Event Storming (توفان رویداد)، دو تا چهار ساعت، خروجی نامزد و نقشه است. رویدادها را بنویسید، مثل ثبت شد و پرداخت وصول شد. فرمان‌ها را بنویسید، مثل ثبت کن و وصول کن.
 
-هر **Bounded Context** (Subdomain با Model مستقل) → Service Candidate.
+تجمیع را نام ببرید، سفارش و پرداخت. خط زمینه را بکشید. سیستم بیرونی را جدا کنید، درگاه پرداخت و ERP. قبل از استخراج، نقشهٔ قابلیت را کسب‌وکار تأیید کند، واژه‌نامه و سند مالکیت جدول حاضر باشد، وابستگی هم‌زمان حلقوی نباشد، طرح Saga برای جریان عبوری کشیده شده باشد، پیش‌نویس هدف خدمت و تخصیص تیم و مسیر خفه‌کردن موجود باشد. در بازبینی بپرسید اگر پرداخت بخوابد، ورق زدن کاتالوگ زنده می‌ماند؟ آخرین استقرار مستقل کی بود؟ کدام دو سرویس همیشه با هم منتشر می‌شوند؟ کدام جدول مشترک هنوز مانده؟
 
-از [فصل ۴](04-ddd-bounded-contexts-and-ubiquitous-language.md):
+## ۴. برش کارشدهٔ چای‌فروشی
 
-- Core Domain → سرویس با بیشترین Investment
-- Generic → Buy یا سرویس Thin Wrapper
+دامنه این است: ورق زدن، سبد، ثبت، پرداخت، رزرو موجودی، خبر دادن. Client از دروازه وارد می‌شود. دروازه به کاتالوگ و سفارش می‌رود. سفارش با پرداخت و موجودی حرف می‌زند و اعلان را ناهم‌زمان خبر می‌کند.
 
-### ۴.۲ Core vs Supporting Split
+کاتالوگ محصول و دسته و فهرست قیمت را دارد و `ProductPriceChanged` بیرون می‌دهد. سفارش، سفارش و ردیف را دارد و ثبت و لغو می‌کند و `OrderPlaced` و `OrderCancelled` می‌فرستد. پرداخت، پرداخت و بازپرداخت را دارد و مجاز کردن و وصول و برگرداندن را انجام می‌دهد. موجودی، stock و رزرو را دارد.
 
-**Recommendation Engine** (Core) جدا از **Invoice PDF Generator** (Supporting) — Scale و Skill متفاوت.
+اعلان، قالب و گزارش تحویل را دارد و مصرف‌کننده است. توالی `POST /orders` این‌طور پیش می‌رود. سفارش اعتبارسنجی می‌کند و وضعیت ثبت‌شده را ماندگار می‌کند. پرداخت را صدا می‌زند، هم‌زمان یا با فرمان.
 
-### ۴.۳ Risk Over-split Subdomain
+اگر پول برسد، `PaymentCaptured` می‌آید و رزرو موجودی شروع می‌شود. اگر موجودی برسد، `StockReserved` می‌آید، سفارش تأیید می‌شود، `OrderConfirmed` ناهم‌زمان به اعلان می‌رود، و Client کد ۲۰۱ می‌گیرد. اگر موجودی نرسد، پرداخت جبران می‌شود و Client تعارض یا تلاش دوباره می‌بیند. اگر خود پرداخت شکست بخورد، Client خطای پرداخت می‌بیند و موجودی اصلاً لمس نمی‌شود.
 
-Subdomain «Email Template» جدا به‌عنوان Microservice — Operational Noise. داخل **Notification** Context کافی.
+عکس قیمت داخل ردیف، کاتالوگ را مستقل می‌کند و بهایش تکرار داده است. پرداخت هم‌زمان، تجربهٔ فوری می‌دهد و بهایش جفت‌شدگی تأخیر است. اعلان ناهم‌زمان، تاب‌آوری می‌دهد و بهایش دیر رسیدن نامه است. موجودی جدا، مقیاس انبار می‌دهد و بهایش پیچیدگی Saga است.
 
-## ۵. Volatility و Pace of Change
+سبد عمداً ادغام‌نشده می‌ماند و می‌تواند سمت Client به‌علاوهٔ BFF باشد، مگر همگام‌سازی چند دستگاه لازم شود. نمایهٔ مشتری اگر ساده باشد با شناسه داخل سفارش یا کاتالوگ می‌ماند. CRM بزرگ، سرویس مشتری جدا می‌خواهد. رویداد منتشرشدهٔ همان ثبت، قرارداد مرز است نه موجودیت داخلی.
 
-### ۵.۱ Volatility
-
-**Volatility**: نرخ تغییر Requirement/Code.
-
-| بخش | Volatility | استرategia |
-|-----|------------|------------|
-| Product Catalog SEO | بالا | سرویس جدا، Deploy مکرر |
-| Tax Calculation Rules | متوسط | سرویس یا Module |
-| Audit Log Schema | پایین | Shared Library OK (نه DB) |
-
-### ۵.۲ جدا کردن Fast-changing از Stable
-
-Stable Core با API Version پایدار؛ Experimental Feature در سرویس یا Module پرتغییر بدون Risk Core.
-
-### ۵.۳ Feature Flag vs Service Split
-
-همهٔ Volatility نیازمند Microservice نیست. **Feature Flag** در Monolith Modular گاهی کافی تا مرز روشن شود.
-
-### ۵.۴ مثال
-
-A/B Test روی Recommendation — `recommendation-service` Deploy روزانه؛ `order-service` هفتگی.
-
-## ۶. Data Ownership و Database per Service
-
-### ۶.۱ اصل
-
-**Each Service Owns Its Data** — فقط از API/Event سرویس دیگر بخوانید، نه Table.
-
-### ۶.۲ Data Decomposition Patterns
-
-| Pattern | توضیح |
-|---------|--------|
-| Database per Service | DB Instance یا Schema جدا |
-| Schema per Module | مرحلهٔ Modular Monolith |
-| Read Model Copy | Denormalized copy via Event |
-| Reference by ID | `customerId` نه JOIN |
-
-### ۶.۳ Split Database مراحل
-
-1. Identify Table Ownership
-2. Forbid Cross-schema FK در Application جدید
-3. View یا API برای Read Legacy
-4. Migrate Write
-5. Decommission Shared Access
-
-### ۶.۴ Data Gravity
-
-**Data Gravity**: داده سخت جابه‌جا می‌شود. سرویس نزدیک Data Owner که باید باشد — نه برعکس.
-
-اگر ۹۰٪ Query به Product Table است، Catalog Service مالک Product Data.
-
-## ۷. برش‌های اشتباه
-
-### ۷.۱ Decompose by Layer
-
-```
-presentation-service
-application-service
-domain-service
-persistence-service
-```
-
-**مشکلات**:
-
-- هر Feature = ۴ Network Call
-- Latency × 4
-- Transaction مرزی ناممکن
-- Ownership: «Bug کجاست؟»
-
-### ۷.۲ Decompose by Technology
-
-```
-java-services
-dotnet-services
-node-services
-```
-
-Technology Stack تیم‌ها را Split می‌کند نه Business. Cross-tech Call برای یک Use Case.
-
-### ۷.۳ Decompose by Entity (CRUD)
-
-```
-customer-service (CRUD)
-order-service (CRUD)
-orderline-service (CRUD)
-```
-
-Entity ≠ Capability. OrderLine بدون Order بی‌معنی؛ Coupling پنهان با Shared DB.
-
-### ۷.۴ Decompose by Verb
-
-```
-create-order-service
-update-order-service
-get-order-service
-```
-
-Nano-services؛ هزینه Ops >> Value.
-
-### ۷.۵ جدول Anti-Pattern
-
-| برش | چرا غلط | جایگزین |
-|-----|---------|---------|
-| Layer | Chatty، No Business Cohesion | Vertical Slice |
-| Entity CRUD | Anemic | Aggregate/Capability |
-| Team silo فنی | Conway بد | Stream Team |
-| «Micro = 100 LOC» | Nano | Two-pizza cohesion |
-
-## ۸. افسانه‌های اندازه سرویس
-
-### ۸.۱ «Micro یعنی کوچک»
-
-Micro = **Bounded** و **Independently Deployable**، نه LOC.
-
-سرویس ۲۰۰۰ LOC با یک Aggregate و API واضح > ۱۰ سرویس ۲۰۰ LOC Coupled.
-
-### ۸.۲ «یک Endpoint یک سرویس»
-
-REST Resource ≠ Service. `GET /products` و `POST /products` در catalog-service.
-
-### ۸.۳ «هر Developer یک سرویس»
-
-Ownership تیمی است نه فردی. Bus Factor و On-call فاجعه می‌شود.
-
-### ۸.۴ «سرویس بزرگ = Monolith بد»
-
-سرویس درشت با مرز Domain واضح (مثلاً catalog با Search + Category) OK تا Cognitive Load تیم را نشنکند.
-
-### ۸.۵ اندازه‌گیری سالم
-
-| Metric | سالم | هشدار |
-|--------|------|-------|
-| Deploy frequency per service | مستقل | همیشه با دیگری |
-| Cyclic dependency | 0 | حلقه A→B→C→A |
-| API count vs Team | قابل فهم | ۱۰۰+ Endpoint یک تیم |
-| Cross-service TX | Saga/Event | 2PC everywhere |
-| Lines per service | secondary | — |
-
-## ۹. شناسایی God Service
-
-### ۹.۱ تعریف
-
-**God Service**: سرویسی که:
-
-- ده‌ها Domain unrelated；
-- همه به آن Sync Call می‌زنند；
-- هر Feature نیاز به Deploy آن دارد；
-- Database بزرگ با Tableهای heterogene；
-- تیم «همه‌کاره» overloaded.
-
-### ۹.۲ نشانه‌ها
-
-```
-# Smell: package structure
-com.platform.everything.*
-  orders, users, billing, reports, notifications, config
-```
-
-- بیش از ۳ Bounded Context در یک Repo
-- «platform-service» یا «core-service» بدون Domain واضح
-- ۷۰٪ Traffic از یک Service عبور می‌کند
-- Integration Test کل سیستم از یک Entry
-
-### ۹.۳ درمان
-
-1. Context Map روی God Service بکشید
-2. Identify Natural Seams (Capability)
-3. Strangler Extract یک Capability
-4. Data Ownership جدا
-5. تکرار — نه Big Bang split
-
-### ۹.۴ Platform vs God
-
-**Platform Service** (Auth، Feature Flags) API عمومی و Scope محدود — God نیست.
-
-God = Business Logic unrelated در یک جا.
-
-## ۱۰. قرارداد مرز خوب
-
-### ۱۰.۱ Contract of a Good Boundary
-
-مرز سرویس **خوب** وقتی:
-
-| # | قرارداد | تست |
-|---|---------|-----|
-| 1 | **Single Business Capability** (یا Context واحد) | Glossary یکپارچه |
-| 2 | **Autonomous Data** | بدون FK به Table دیگر |
-| 3 | **Independent Deploy** | ۹۰٪+ Deploy بدون دیگری |
-| 4 | **Stable Published Interface** | Versioned API/Event |
-| 5 | **Team Ownership** | یک Stream Team |
-| 6 | **Failure Isolation** | Down شدن، بقیه Degrade |
-| 7 | **Observable Contract** | SLO per API |
-| 8 | **Minimal Sync Chain** | ≤ 2–3 Sync hop برای Use Case اصلی |
-| 9 | **No Circular Dependency** | DAG در Context Map |
-| 10 | **Replaceable** | بتوانید Rewrite بدون کل سیستم |
-
-### ۱۰.۲ Interface Design at Boundary
-
-- **Commands** برای Action (PlaceOrder)
-- **Queries** برای Read (GetProduct)
-- **Events** برای Fact (OrderPlaced)
-- DTO مخصوص Boundary — Domain Entity leak نکنید
+قیمت واحد عکس لحظهٔ سفارش است.
 
 ```json
-// Published Event — Order Context
 {
   "eventType": "OrderPlaced",
   "orderId": "ord-42",
-  "customerId": "cust-1",
+  "customerId": "42",
   "lines": [
-    { "sku": "BOOK-101", "quantity": 2, "unitPrice": 29.99 }
+    { "sku": "TEA-CUP", "quantity": 2, "unitPrice": 45000 }
   ],
   "placedAt": "2026-08-02T10:00:00Z"
 }
 ```
 
-Inventory `unitPrice` snapshot می‌گیرد — Catalog قیمت بعداً عوض شود.
-
-### ۱۰.۳ Red Flags در Review
-
-- «فعلاً از Tableشون Join می‌زنیم»
-- «بعداً Event می‌ذاریم»
-- «Shared Library Domain Model»
-- «فقط یک Call دیگه Sync لازمه»
-
-## ۱۱. مثال کار‌شده E-commerce
-
-### ۱۱.۱ Domain Scope
-
-فروشگاه آنلاین: مرور کatalog، سبد، ثبت سفارش، پرداخت، رزرو موجودی، اطلاع‌رسانی.
-
-### ۱۱.۲ Candidate Services
-
-```mermaid
-graph TB
- Client[Web/Mobile Client]
- GW[API Gateway]
- CAT[catalog-service]
- ORD[order-service]
- PAY[payment-service]
- INV[inventory-service]
- NOT[notification-service]
-
- Client --> GW
- GW --> CAT
- GW --> ORD
- ORD --> PAY
- ORD --> INV
- ORD --> NOT
- PAY -.->|PaymentCaptured| ORD
- INV -.->|StockReserved| ORD
-```
-
-### ۱۱.۳ Responsibility Matrix
-
-| Service | Owns Data | Key Operations | Events Out |
-|---------|-----------|----------------|------------|
-| catalog-service | Product, Category, Price List | Search, GetProduct | ProductPriceChanged |
-| order-service | Order, OrderLine | PlaceOrder, CancelOrder | OrderPlaced, OrderCancelled |
-| payment-service | Payment, Refund | Authorize, Capture, Refund | PaymentCaptured, PaymentFailed |
-| inventory-service | Stock, Reservation | Reserve, Release | StockReserved, StockInsufficient |
-| notification-service | Template, DeliveryLog | SendEmail (async) | — (consumer) |
-
-### ۱۱.۴ Place Order — Sequence
-
-```mermaid
-sequenceDiagram
- participant C as Client
- participant O as order-service
- participant P as payment-service
- participant I as inventory-service
- participant N as notification-service
-
- C->>O: POST /orders
- O->>O: Validate + persist PLACED
- O->>P: POST /payments (sync or cmd)
- alt payment OK
- P->>O: PaymentCaptured
- O->>I: ReserveStock
- alt stock OK
- I->>O: StockReserved
- O->>O: CONFIRMED
- O->>N: OrderConfirmed (async)
- O->>C: 201 Order
- else stock fail
- I->>O: StockInsufficient
- O->>P: Refund (compensate)
- O->>C: 409 / retry
- end
- else payment fail
- P->>O: PaymentFailed
- O->>C: 402
- end
-```
-
-### ۱۱.۵ Trade-offs این Cut
-
-| تصمیم | مزیت | هزینه |
-|-------|------|-------|
-| Price snapshot در OrderLine | Catalog مستقل | Duplication |
-| Sync Payment | UX فوری | Coupling Latency |
-| Async Notification | Resilience | تأخیر Email |
-| inventory جدا | Scale انبار | Saga Complexity |
-
-### ۱۱.۶ چه چیزی عمداً Merge نشد
-
-- **Cart**: می‌تواند Client-side + BFF؛ سرویس جدا اگر Multi-device sync لازم
-- **Customer Profile**: اگر ساده، داخل order یا catalog با ID ref؛ CRM بزرگ → customer-service
-
-### ۱۱.۷ Wrong Cut مثال
-
-```
-# غلط
-sql-service → همه Query
-business-rules-service → همه Rule
-```
-
-همه Use Case از دو سرویس عبور → God + Layer Anti-pattern.
-
-## ۱۲. چک‌لیست و Workshop عملی
-
-### ۱۲.۱ Event Storming Lite (۲–۴ ساعت)
-
-1. Domain Event بنویسید (نارنجی): OrderPlaced، PaymentCaptured، ...
-2. Command (آبی): PlaceOrder، CapturePayment
-3. Aggregate (زرد): Order، Payment
-4. Boundary (خط): Context
-5. External System (صورتی): PSP، ERP
-
-خروجی: Candidate Services + Context Map.
-
-### ۱۲.۲ Pre-Extract Checklist
-
-- [ ] Capability Map تایید Business
-- [ ] Glossary per Context
-- [ ] Table Ownership Document
-- [ ] No circular Sync dependency
-- [ ] Saga sketch for cross-service flow
-- [ ] SLO draft per service
-- [ ] Team assignment
-- [ ] Strangler route plan
-
-### ۱۲.۳ سوالات Review Architecture
-
-1. اگر payment-service down شود، catalog browse کار می‌کند؟
-2. آخرین Deploy مستقل کی بود؟
-3. کدام دو سرویس همیشه با هم Release می‌شوند؟ (باید Merge یا Fix Coupling)
-4. کدام Shared Table هنوز مانده؟
-
-## ۱۳. تمرین‌ها
-
-### تمرین ۱
-
-Monolith با Module: Web، Reports، Orders، Products. سه Service Boundary پیشنهاد دهید.
-
-### تمرین ۲
-
-«User Service» با Login، Profile، Order History، Loyalty Points — God Service است؟ چ how Split؟
-
-### تمرین ۳
-
-Place Order بدون Sync Payment — Event-only طراحی کنید؛ UX چه تغییر می‌کند؟
-
-### تمرین ۴
-
-Contract of Good Boundary را برای `inventory-service` Score 0–10 بدهید (فرض: Shared `products` table هنوز).
-
-<details>
-<summary>راهنمای کوتاه</summary>
-
-**۱**: catalog (Products)، order (Orders)، reporting (Read models) — Reports از Events.
-
-**۲**: بله — Split: auth (Generic)، customer-profile، order (history via API)، loyalty Context.
-
-**۳**: «سفارش ثبت شد؛ پرداخت در حال پردازش» — Polling/Webhook.
-
-**۴**: Score پایین تا Table جدا شود — Data Ownership نقض.
-
-</details>
-
-## ۱۴. جمع‌بندی
-
-تجزیه موفق: **Business Capability** + **Bounded Context** + **Volatility** + **Data Ownership**. Layer، Technology و Entity CRUD Anti-Pattern‌اند. اندازه سرویس را با Cohesion و Cognitive Load بسنجید، نه LOC. **God Service** را با Context Map ببرید. **Contract of Good Boundary** قبل Extract الزامی است. E-commerce مثال: catalog، order، payment، inventory با Snapshot، Saga و Event.
-
-مرز ضعیف را زود Merge کنید؛ مرز درست را با Strangler Extract.
-
-## ۱۵. خروجی پایان فصل
-
-- Capability Map و Service Map Draft دارید；
-- God Service و Wrong Cut را در سیستم خود شناسایی می‌کنید；
-- Place Order E-commerce را Cross-service توضیح می‌دهید；
-- آمادهٔ [فصل ۶: ارتباط هم‌زمان REST، gRPC و GraphQL](06-synchronous-communication-rest-grpc-graphql.md) هستید.
+برش غلط این است که یک سرویس همهٔ پرس‌وجوها را داشته باشد و سرویس دیگر همهٔ قاعده‌ها را. هر مورد استفاده از هر دو رد می‌شود و هم خدا دارید هم لایه. این فصل مرز را روی کاغذ می‌بندد. فصل بعد همان مرز را با قرارداد هم‌زمان طی می‌کند.
 
 ---
 
-**قبلی:** [DDD و Bounded Context](04-ddd-bounded-contexts-and-ubiquitous-language.md)  
-**بعدی:** [ارتباط هم‌زمان: REST، gRPC و GraphQL](06-synchronous-communication-rest-grpc-graphql.md)
+**جمع‌بندی:** مرز خوب یک قابلیت، دادهٔ خودمختار، استقرار مستقل و زنجیرهٔ کوتاه است. لایه و موجودیت و فعل، سفارش مشتری ۴۲ را گران‌تر و شکننده‌تر می‌کنند.
+
+**قبلی:** [زبان دامنه و زمینهٔ محدود](04-ddd-bounded-contexts-and-ubiquitous-language.md) | **بعدی:** [ارتباط هم‌زمان](06-synchronous-communication-rest-grpc-graphql.md)

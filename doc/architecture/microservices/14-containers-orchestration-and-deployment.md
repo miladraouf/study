@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -26,185 +20,80 @@
  }
 </style>
 
-# ۱۴. Container (کانتینر)، Orchestration (هماهنگ‌سازی) و Deployment (استقرار)
+# Container، Orchestration و Deployment
 
-## فهرست
+**هدف یادگیری:** تصویر سفارش را تغییرناپذیر بسازید و پرداخت را بدون هم‌انتشار با بقیه، با راه بازگشت روشن، مستقر کنید.
 
-1. [اهداف یادگیری](#اهداف-یادگیری)
-2. [پیش‌نیازها](#پیش‌نیازها)
-3. [Container Image (تصویر کانتینر)؛ Best Practice](#container-image-تصویر-کانتینر-best-practice)
-4. [مفاهیم Orchestration](#مفاهیم-orchestration)
-5. [Desired State (حالت مطلوب)، Probe و Resource](#desired-state-حالت-مطلوب-probe-و-resource)
-6. [استراتژی‌های Deploy: Rolling، Blue-Green، Canary](#استراتژی‌های-deploy-rolling-blue-green-canary)
-7. [Independent Deployability (استقرار مستقل)](#independent-deployability-استقرار-مستقل)
-8. [CI/CD برای چند سرویس](#cicd-برای-چند-سرویس)
-9. [Rollback (بازگشت)](#rollback-بازگشت)
-10. [Config و Secret در Deploy](#config-و-secret-در-deploy)
-11. [هماهنگی Release چندسرویسی بدون قفل همه‌جا](#هماهنگی-release-چندسرویسی-بدون-قفل-همه‌جا)
-12. [خطاهای رایج Deploy](#خطاهای-رایج-deploy)
-13. [تمرین‌های عملی](#تمرین‌های-عملی)
-14. [جمع‌بندی](#جمع‌بندی)
-15. [خروجی پایان فصل](#خروجی-پایان-فصل)
+**پیش‌نیاز:** [فصل ۲](02-monolith-soa-and-microservices-landscape.md)، [فصل ۸](08-api-contracts-versioning-and-gateway.md) و [فصل ۱۱](11-service-discovery-config-and-mesh.md). استقرار مستقل و پروب سلامت باید آشنا باشند.
+
+**خروجی پایان فصل:** برای نسخهٔ تازهٔ سفارش بین غلتان و آبی-سبز و قناری انتخاب می‌کنید و می‌دانید مهاجرت پایگاه چرا بازگشت را سخت می‌کند.
+
+**قبلی:** [مشاهده‌پذیری](13-observability-slo-and-troubleshooting.md) | **بعدی:** [آزمون و قرارداد](15-testing-contracts-and-quality.md)
 
 ---
 
-## اهداف یادگیری
+## ۱. تصویر سفارش تغییر نمی‌کند؛ نمونهٔ تازه جای آن را می‌گیرد
 
-پس از مطالعهٔ این فصل می‌توانید:
+Container Image (تصویر کانتینر) لایه‌های فقط‌خواندنی فایل‌سیستم به‌علاوهٔ فراداده است و Runtime از آن نمونه می‌سازد. برای سفارش، پایه را رسمی و کمینه انتخاب کنید، مثل JRE آلپاین با خلاصهٔ sha256 سنجاق‌شده، نه برچسب شناور. کاربر غیرریشه بسازید، وابستگی را طوری کپی کنید که کش ساخت بماند، و برچسب منبع OCI را بگذارید.
 
-- **Container Image** امن و کوچک با **Best Practice** بسازید.
-- **Orchestrator (هماهنگ‌کننده)** را با **Desired State**، **Probe** و **Resource Limit** توضیح دهید.
-- **Rolling Update**، **Blue-Green** و **Canary** را انتخاب و Trade-off بدهید.
-- **Independent Deployability** را در Pipeline و Contract حفظ کنید.
-- **CI/CD** برای ده‌ها سرویس بدون Monolithic Pipeline طراحی کنید.
-- **Rollback** سریع و **Config/Secret** در Deploy را درست مدیریت کنید.
-- **Multi-service Release** را بدون Deploy هم‌زمان همهٔ سرویس‌ها هماهنگ کنید.
+راز هرگز داخل تصویر نیست. BuildKit می‌تواند راز را فقط در زمان ساخت سوار کند. ریشهٔ فقط‌خواندنی و کاربر غیرریشه سطح حمله را کوچک می‌کند.
 
-> **اصل Microservices:** هدف «یک دکمه همه را Deploy کند» نیست؛ هدف «هر سرویس بدون هماهنگی دستی با ۲۰ سرویس دیگر Deploy شود» است — با Contract Versioning.
+ساخت چندمرحله‌ای کامپایلر را در تصویر نهایی جا نمی‌گذارد. distroless و باینری ایستا برای پرداخت همین کار را می‌کنند. برچسب، نسخهٔ معنایی به‌علاوهٔ SHA گیت است، نه فقط `latest`. Trivy یا Grype در خط لوله آسیب شناخته‌شده را سد می‌کنند و SBOM (سیاههٔ مواد نرم‌افزار) زنجیرهٔ تأمین را قابل حسابرسی می‌کند.
 
----
+تغییرناپذیری یعنی تصویر مستقرشده عوض نمی‌شود. اصلاح، تصویر تازه و استقرار تازه است. اشکال‌زدایی عملیاتی با ظرف موقت است، نه نصب بسته داخل ظرف در حال اجرا. اگر کسی با exec بسته نصب کند، نمونه‌ای دارید که هیچ مخزنی نمی‌تواند دوباره بسازد و بازگشت بی‌معنی می‌شود.
 
-## پیش‌نیازها
+Orchestration (هماهنگ‌سازی) چرخهٔ حیات را در خوشه اداره می‌کند. زمان‌بندی روی گره، تعداد رونوشت، خودترمیمی بعد از سقوط، به‌روزرسانی غلتان، و کشف و توازن بار. در Kubernetes صفحهٔ کنترل سرور API و زمان‌بند و مدیر کنترل و etcd است.
 
-- [فصل ۱۱: Discovery و Health](11-service-discovery-config-and-mesh.md) — Probe و ConfigMap.
-- [فصل ۸: API Versioning](08-api-contracts-versioning-and-gateway.md) — سازگاری قرارداد.
-- [فصل ۱۳: SLO](13-observability-slo-and-troubleshooting.md) — Error Budget و Rollback Decision.
+گره کارگر kubelet و شبکه دارد و Pod سفارش و پرداخت روی آن می‌نشیند. Deployment رونوشت و راهبرد غلتان را نگه می‌دارد. StatefulSet هویت پایدار و دیسک می‌خواهد.
 
----
+DaemonSet یک Pod در هر گره است، معمولاً عامل. Job و CronJob کار دسته‌ای‌اند. Service نقطهٔ شبکهٔ پایدار است.
 
-## Container Image (تصویر کانتینر)؛ Best Practice
+Ingress یا Gateway API ورود HTTP از بیرون خوشه است. مدل اعلانی حالت مطلوب را می‌نویسد، مثلاً سه رونوشت از `orders:2.4.1`. کنترل‌کننده حالت واقعی را به مطلوب می‌رساند و انحراف دستی سرانجام آشتی می‌شود.
 
-### Image چیست؟
+Request (درخواست منبع) به زمان‌بند می‌گوید این Pod چقدر CPU و حافظه برای جاگیری می‌خواهد و ردهٔ کیفیت را تعیین می‌کند. Limit سقف است و عبور حافظه می‌تواند به OOM Kill برسد. بدون درخواست، Pod در فشار گره اول کشته می‌شود.
 
-**Container Image (تصویر کانتینر)** لایه‌های Read-only (فقط‌خواندنی) Filesystem + Metadata — **Runtime (زمان اجرا)** Instance می‌سازد.
+نمونه: درخواست ۲۵۰ میلی‌هسته و ۵۱۲ مبی‌بایت، سقف یک هسته و یک گیبی‌بایت. پروب راه‌اندازی صبر می‌کند، پروب زنده بودن ظرف را بازراه می‌اندازد، و پروب آمادگی Pod را از نقطهٔ سرویس برمی‌دارد. PodDisruptionBudget حداقل تعداد آماده را در نگهداری گره حفظ می‌کند تا غلتان، همهٔ سفارش را یکجا بر ندارد.
 
-### Dockerfile اصول
+## ۲. غلتان، آبی-سبز، و قناری روی همان ثبت سفارش
 
-```dockerfile
-# 1. Base image مشخص و minimal
-FROM eclipse-temurin:21-jre-alpine@sha256:abc123...
+Rolling Update (به‌روزرسانی غلتان) Pod تازه را بالا می‌آورد و بعد از آمادگی، کهنه را برمی‌دارد. `maxSurge: 1` و `maxUnavailable: 0` یعنی همیشه ظرفیت بماند و یکی اضافه شود. منبع دوبرابر نمی‌خواهید و مسیر پیوسته است.
 
-# 2. Non-root user
-RUN addgroup -S app && adduser -S app -G app
-WORKDIR /app
+ریسک این است که دو نسخه همزمان زنده‌اند، پس قرارداد باید پس‌سازگار باشد. وگرنه پیشخوان قدیمی به نمونهٔ تازه می‌خورد و `POST /orders` می‌شکند.
 
-# 3. Dependency layer cache-friendly
-COPY target/orders-service.jar app.jar
-RUN chown app:app app.jar
-USER app
+Blue-Green (آبی-سبز) محیط موازی با نسخهٔ تازه است. آبی تولید فعلی است و سبز کنارش. سوییچ ترافیک یکجا از متعادل‌کننده یا Ingress انجام می‌شود و بازگشت یعنی سوییچ برعکس.
 
-# 4. Metadata
-LABEL org.opencontainers.image.source="https://github.com/org/orders"
-EXPOSE 8080
+هزینه دو محیط کامل است و مهاجرت پایگاه سخت‌تر، چون داده باید هر دو رنگ را برای مدتی بفهمد. Canary (قناری) درصد کمی، مثلاً پنج درصد، را به نسخهٔ تازه می‌دهد. اگر نرخ خطا و تأخیر در هدف بماند، به بیست‌وپنج و بعد به صد می‌رسد.
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
-```
+Flagger و Argo Rollouts و VirtualService در Istio و خود مش این وزن را جابه‌جا می‌کنند. دروازهٔ سنجش قبل از ارتقا، همان SLO فصل قبل است نه حس «سبز به نظر می‌رسد». غلتان بازگشت کندتر و هزینهٔ پایین و مواجههٔ متوسط دارد.
 
-### Best Practice
+آبی-سبز بازگشت سریع و هزینهٔ بالا و مواجههٔ کوتاه دارد. قناری بازگشت تدریجی و هزینهٔ متوسط و مواجههٔ کنترل‌شده دارد. برای سفارش پرترافیک، قناری با دروازهٔ خطا منطقی است. برای پرداخت کم‌ترافیک و حساس، آبی-سبز با سوییچ فوری اغلب امن‌تر است، اگر داده اجازه بدهد.
 
-| موضوع | توصیه |
-|-------|-------|
-| **Base Image** | Official، Minimal (distroless/alpine)، Pin digest |
-| **Layer** | Copy dependency قبل از source؛ Cache Build |
-| **Secret** | هرگز در Image — BuildKit secret mount |
-| **User** | Non-root؛ `readOnlyRootFilesystem` |
-| **Size** | Multi-stage Build؛ JRE نه JDK در Runtime |
-| **Tag** | Semantic Version + Git SHA؛ نه فقط `latest` |
-| **Scan** | Trivy/Grype در CI — CVE Block |
-| **SBOM** | Software Bill of Materials برای Supply Chain |
+Independent Deployability (استقرار مستقل) یعنی پرداخت بدون استقرار همزمان سفارش و موجودی و اعلان برود، اگر قرارداد رعایت شود. پیش‌شرط پایگاه به‌ازای سرویس و مهاجرت مستقل، API پس‌سازگار و تغییر افزودنی، طرح رویداد نسخه‌دار یا حالت سازگاری، و کتابخانهٔ مشترکِ بدون شکست یا با سنجاق نسخه است. «هر پانزده سرویس با برچسب `release-2026-08-02` بروند» یک‌پارچهٔ توزیع‌شده در لباس انتشار است.
 
-### Multi-stage Build
+قبل از استقرار ارائه‌دهنده، آزمون قرارداد مصرف‌کننده در خط لوله باید سبز باشد. جزئیات آزمون فصل بعد است.
 
-```dockerfile
-FROM golang:1.22 AS builder
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY . .
-RUN CGO_ENABLED=0 go build -o /out/payment .
+## ۳. خط لوله، بازگشت، و ترتیبی که راز را عقب‌تر از کد نمی‌گذارد
 
-FROM gcr.io/distroless/static-debian12
-COPY --from=builder /out/payment /payment
-USER nonroot:nonroot
-ENTRYPOINT ["/payment"]
-```
+Monorepo (تک‌مخزن) با پالایش مسیر فقط سرویس عوض‌شده را می‌سازد و مستقر می‌کند. Polyrepo (چندمخزن) برای هر مخزن خط لولهٔ مستقل دارد. هر دو می‌توانند استقرار مستقل بدهند.
 
-### Immutability (تغییرناپذیری)
+فرق در هزینهٔ هماهنگی تغییر مشترک است، نه در تعداد پوشه. مراحل استاندارد این است. ثبت، پرلینت و آزمون واحد، ساخت تصویر، پویش، هل دادن به ثبات، استقرار میانی، آزمون قرارداد و یکپارچگی، سپس ارتقا به عملیاتی.
 
-Image Deploy شده **تغییر نمی‌کند** — Fix = Image جدید + Deploy جدید. Debug در Production با `kubectl debug` Ephemeral Container — نه `docker exec` و نصب Package در Running Container.
+خط لوله به‌ازای سرویس است و تیم سکو قالب قابل‌استفادهٔ مجدد می‌دهد تا هر سرویس راه طلایی را از نو اختراع نکند. دروازهٔ کیفیت همان‌جا می‌نشیند: پویش، آزمون، و بودجهٔ خطا.
 
----
+بازگشت چند شکل دارد. برگرداندن سوییچ در آبی-سبز فوری است. برگرداندن غلتان به تصویر قبلی کندتر است و اگر مهاجرت پایگاه ناسازگار رفته باشد، تصویر قبلی دیگر بالا نمی‌آید.
 
-## مفاهیم Orchestration
+تصمیم بازگشت را از روی نرخ خطا و تأخیر و بودجه بگیرید، نه از روی عجله. مهاجرت را افزودنی طراحی کنید: ستون تازه اختیاری، پر کردن تدریجی، و حذف ستون کهنه در انتشار بعدی. بازگشت کد بدون بازگشت طرح، بدترین ترکیب است.
 
-**Orchestration (هماهنگ‌سازی)** مدیریت Lifecycle (چرخهٔ حیات) Container در Cluster:
+ترتیب استقرار پیکربندی و راز را قبل از تصویر تازه‌ای بگذارید که به آن‌ها وابسته است. اگر سفارش نسخهٔ تازه کلید تازه می‌خواهد و راز هنوز نرسیده، آمادگی باید شکست بخورد نه اینکه ترافیک ۵۰۰ بدهد. Helm یا Kustomize مقدار محیط عملیاتی را از کد جدا می‌کند و نسخهٔ پیکربندی هم باید قابل بازگشت باشد. تغییرناپذیری تصویر، حالت مطلوب اعلانی، قرارداد پس‌سازگار، و مهاجرت برگشت‌پذیر، چهار چیزی است که اجازه می‌دهد پرداخت امروز برود و سفارش فردا، بدون اینکه مشتری ۴۲ بین دو نسخهٔ ناسازگار گیر کند.
 
-- Schedule (زمان‌بندی) روی Node (گره).
-- Scale Replica.
-- Self-heal — Pod Crash → Restart.
-- Rolling Update.
-- Service Discovery و Load Balance.
-
-### Kubernetes اجزای کلیدی
-
-```mermaid
-flowchart TB
- subgraph Control["Control Plane"]
- API[API Server]
- SCH[Scheduler]
- CM[Controller Manager]
- ETCD[etcd]
- end
- subgraph Worker["Worker Node"]
- KUBELET[kubelet]
- PROXY[kube-proxy / CNI]
- subgraph Pods
- P1[Pod orders]
- P2[Pod payment]
- end
- end
- API --> KUBELET
- KUBELET --> P1
- KUBELET --> P2
-```
-
-| Resource | نقش |
-|----------|-----|
-| **Deployment** | ReplicaSet + Rolling Update Strategy |
-| **StatefulSet** | Identity پایدار، Disk |
-| **DaemonSet** | یک Pod per Node — Agent |
-| **Job/CronJob** | Batch |
-| **Service** | Stable Network Endpoint |
-| **Ingress/Gateway API** | HTTP Routing خارج Cluster |
-
-### Declarative (اعلامی) vs Imperative (دستوری)
+غلتان را طوری تنظیم کنید که ظرفیت صفر نشود. یک Pod اضافه بالا می‌آید، آمادگی سبز می‌شود، بعد کهنه کنار می‌رود. دو نسخه همزمان زنده‌اند، پس پاسخ نسخهٔ تازه باید برای پیشخوان قدیمی هنوز قابل فهم باشد.
 
 ```yaml
-# Declarative — Desired State
-spec:
-  replicas: 3
-  template:
-    spec:
-      containers:
-        - name: orders
-          image: registry/orders:2.4.1
-```
-
-Controller **Actual State** را به **Desired** می‌رساند — Drift (انحراف) دستی eventual reconcile (هماهنگ‌سازی).
-
----
-
-## Desired State (حالت مطلوب)، Probe و Resource
-
-### Desired State
-
-- `replicas: 5` — همیشه ۵ Pod سالم (با توجه به Readiness).
-- `image: orders:2.4.1` — Version مطلوب.
-- `resources` — CPU/Memory Request و Limit.
-
-### Resource Request و Limit
-
-```yaml
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
 resources:
   requests:
     cpu: "250m"
@@ -214,342 +103,12 @@ resources:
     memory: "1Gi"
 ```
 
-- **Request:** Scheduler برای Placement؛ QoS.
-- **Limit:** سقف؛ OOM Kill اگر Memory تجاوز کند.
-- **بدون Request:** BestEffort — اول Kill در فشار Node.
+تصویر `registry/orders:2.4.1` است نه `latest`. پایه با خلاصهٔ sha256 سنجاق شده، فرایند با کاربر غیرریشه بالا می‌آید، و راز در لایهٔ تصویر نیست. اگر مهاجرت پایگاه ستون را حذف کرده باشد، برگشت به تصویر قبلی بالا نمی‌آید.
 
-### Probe — مراجعه به فصل ۱۱
-
-| Probe | عمل شکست |
-|-------|-----------|
-| **startupProbe** | Wait قبل از Liveness |
-| **livenessProbe** | Restart Container |
-| **readinessProbe** | حذف از Service Endpoint |
-
-### PodDisruptionBudget (PDB)
-
-حداقل Available در Maintenance:
-
-```yaml
-apiVersion: policy/v1
-kind: PodDisruptionBudget
-metadata:
-  name: orders-pdb
-spec:
-  minAvailable: 2
-  selector:
-    matchLabels:
-      app: orders
-```
+ستون تازه را اختیاری اضافه کنید، پر کنید، و حذف را به انتشار بعد بسپارید. قناری پنج درصد ترافیک `POST /orders` را با نگاه به نرخ خطا و صدک تأخیر جلو می‌برد. برچسب واحد `release-2026-08-02` برای هر پانزده سرویس یعنی هنوز یک قطار دارید، فقط ایستگاه‌هایش از هم دور شده‌اند.
 
 ---
 
-## استراتژی‌های Deploy: Rolling، Blue-Green، Canary
+**جمع‌بندی:** تصویر را نپزید و عوض نکنید. نسخهٔ تازه را با غلتان یا قناری یا سوییچ رنگی وارد کنید، فقط وقتی قرارداد و طرح پایگاه راه برگشت دارند. استقرار همزمان همهٔ سرویس‌ها یعنی هنوز یک انتشار است.
 
-### Rolling Update (به‌روزرسانی تدریجی)
-
-```yaml
-strategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxSurge: 1
-    maxUnavailable: 0
-```
-
-- Pod جدید بالا می‌آید؛ Readiness OK → Pod قدیمی Terminate.
-- **مزیت:** بدون Resource دوبرابر؛ پیوسته.
-- **ریسک:** دو Version هم‌زمان — Contract Backward Compatible لازم.
-
-```mermaid
-flowchart LR
- V1[v1 Pod]
- V1b[v1 Pod]
- V2[v2 Pod]
- V1 --> V2
- V1b --> V2b[v2 Pod]
-```
-
-### Blue-Green
-
-- **Blue:** Production فعلی.
-- **Green:** Environment موازی با Version جدید.
-- Switch Traffic یکجا — Load Balancer/Ingress.
-- **مزیت:** Rollback فوری — Switch back.
-- **هزینه:** دو Environment کامل؛ Database Migration سخت‌تر.
-
-### Canary (استقرار آزمایشی)
-
-- ۵٪ Traffic به Version جدید؛ Metric OK → ۲۵٪ → ۱۰۰٪.
-- **ابزار:** Flagger، Argo Rollouts، Istio VirtualService، Mesh.
-- **Metric Gate:** Error Rate، Latency SLO قبل از Promote.
-
-| استراتژی | Rollback | هزینه | Risk Exposure |
-|----------|----------|-------|---------------|
-| Rolling | کندتر | پایین | متوسط |
-| Blue-Green | سریع | بالا | کوتاه |
-| Canary | تدریجی | متوسط | کنترل‌شده |
-
----
-
-## Independent Deployability (استقرار مستقل)
-
-**Independent Deployability** یعنی Deploy سرویس A بدون Deploy هم‌زمان B، C، D — **اگر Contract رعایت شود**.
-
-### پیش‌شرط‌ها
-
-1. **Database per Service** — Migration مستقل.
-2. **Backward Compatible API** — فصل ۸؛ Additive Change.
-3. **Async Event Schema** — Version Topic یا Compatibility Mode.
-4. **No Shared Library Breaking** — یا Version Pin داخلی.
-
-### Anti-Pattern: Distributed Monolith Deploy
-
-«همهٔ ۱۵ سرویس باید با Tag `release-2026-08-02` بروند» — Coupling پنهان.
-
-### Consumer-Driven Contract
-
-قبل از Deploy Provider، Contract Test در CI Consumer سبز باشد — [فصل ۱۵](15-testing-contracts-and-quality.md).
-
----
-
-## CI/CD برای چند سرویس
-
-### Monorepo vs Polyrepo
-
-| مدل | CI/CD |
-|-----|-------|
-| **Monorepo** | Path filter — فقط سرویس تغییرکرده Build/Deploy |
-| **Polyrepo** | Pipeline per Repo — مستقل |
-
-### Pipeline مراحل استاندارد
-
-```mermaid
-flowchart LR
- C[Commit] --> L[Lint/Test Unit]
- L --> B[Build Image]
- B --> S[Scan Image]
- S --> P[Push Registry]
- P --> D[Deploy Staging]
- D --> CT[Contract + Integration]
- CT --> PR[Promote Prod]
-```
-
-### Per-service Pipeline
-
-- **Trigger:** تغییر در `services/orders/**`.
-- **Artifact:** `orders:2.4.1-sha-abc123`.
-- **Deploy:** Helm/Kustomize overlay `production/orders`.
-- **GitOps:** Argo CD/Flux — Manifest در Git؛ Cluster Sync.
-
-### Quality Gate
-
-- Unit Test سبز.
-- Coverage حداقل (با احتیاط Metric).
-- Contract Test.
-- Security Scan — Block Critical CVE.
-- Manual Approval فقط Production — نه Staging.
-
-### Platform Team
-
-Template Pipeline مشترک — سرویس فقط `service.yaml` می‌دهد:
-
-```yaml
-# .github/workflows/service-deploy.yaml — reusable
-name: Deploy Service
-on:
-  workflow_call:
-    inputs:
-      service_name:
-        required: true
-      image_tag:
-        required: true
-```
-
----
-
-## Rollback (بازگشت)
-
-### انواع Rollback
-
-| نوع | سرعت | دقت |
-|-----|------|-----|
-| **Kubernetes rollout undo** | ثانیه | Version قبلی Deployment |
-| **GitOps revert** | دقیقه | Manifest Git |
-| **Blue-Green switch** | ثانیه | Traffic برگشت |
-| **Feature Flag off** | فوری | فقط Logic؛ نه Binary |
-| **Database Migration rollback** | سخت | نیاز Script معکوس |
-
-```bash
-kubectl rollout undo deployment/orders -n production
-kubectl rollout history deployment/orders -n production
-kubectl rollout status deployment/orders -n production
-```
-
-### Rollback Decision
-
-- **Error Budget Burn** — فصل ۱۳.
-- **SLO Violation** پس از Deploy.
-- **Automated Canary Abort** — Flagger.
-
-### Database
-
-**Expand/Contract Migration:**
-
-1. Deploy کد سازگار با Schema قدیم و جدید (Expand).
-2. Migrate Data.
-3. Deploy کد فقط جدید (Contract).
-
-Rollback بدون Expand = خطر Data Inconsistency.
-
----
-
-## Config و Secret در Deploy
-
-### ترتیب Deploy
-
-1. **ConfigMap/Secret** جدید (اگر تغییر کرد).
-2. **Rollout Restart** یا Deploy Image — Pod env جدید بگیرد.
-3. **Feature Flag** در Config Server — مستقل از Image.
-
-### Helm/Kustomize
-
-```yaml
-# values-production.yaml
-orders:
-  replicaCount: 5
-  image:
-    tag: "2.4.1"
-  config:
-    paymentTimeoutMs: 3000
-  secrets:
-    existingSecret: orders-db-credentials
-```
-
-### Config Versioning
-
-Config در Git با Tag — Rollback Manifest = Rollback Config + Image هم‌راستا.
-
-### ۱۲-Factor در K8s
-
-- Config در env از ConfigMap.
-- Secret از External Secrets Operator.
-- **نه** `config/application-prod.yml` داخل Image.
-
----
-
-## هماهنگی Release چندسرویسی بدون قفل همه‌جا
-
-گاهی Feature به تغییر **چند سرویس** نیاز دارد — بدون Big Bang Deploy.
-
-### الگوی ۱: Expand/Contract API
-
-1. **orders** فیلد جدید `shippingTier` optional اضافه می‌کند — Deploy.
-2. **shipping** Logic جدید — Deploy.
-3. **orders** فیلد required می‌کند — Deploy بعدی.
-
-### الگوی ۲: Feature Flag
-
-Flag off — کد جدید در Production ولی غیرفعال؛ سرویس‌ها یک‌یک Deploy؛ Flag on.
-
-### الگوی ۳: Strangler / Parallel Run
-
-مسیر قدیم و جدید؛ Traffic تدریجی.
-
-### الگوی ۴: Event Schema Version
-
-Topic `order.created.v2`؛ Consumer dual-write یا dual-read موقت.
-
-### Release Train (قطار انتشار)
-
-- **زمان‌بندی** هماهنگ — نه **Deploy اجباری هم‌زمان**.
-- هر سرویس در Window خود Commit می‌کند؛ Integration Test در Staging کامل.
-- **Risk:** Train Delay — یک سرویس Block نکند همه را؛ Contract Mock.
-
-### جدول تصمیم
-
-| سناریو | راه‌حل |
-|--------|--------|
-| Breaking API | Version `/v2` + Deprecation Period |
-| DB Column جدید | Expand/Contract |
-| Logic Cross-service | Flag + Async Event |
-| Emergency Fix | Single Service Hotfix Pipeline |
-
----
-
-## خطاهای رایج Deploy
-
-### ۱. `:latest` در Production
-
-Node Image متفاوت Cache — رفتار غیرقابل پیش‌بینی. **Pin Tag + Digest**.
-
-### ۲. Rolling بدون maxUnavailable: 0
-
-Capacity نصف — Latency Spike.
-
-### ۳. Migration قبل از Backward Compatible Code
-
-Column NOT NULL — سرویس قدیم Crash.
-
-### ۴. Secret در Helm values plain
-
-Git Leak. **Sealed Secret / External Secret**.
-
-### ۵. No Resource Limit
-
-Noisy Neighbor — یک Pod Cluster را فشار می‌دهد.
-
-### ۶. Deploy جمعه عصر
-
-Error Budget برای Recovery نیست. **Change Window + On-call**.
-
----
-
-## تمرین‌های عملی
-
-### تمرین ۱ — Dockerfile
-
-Dockerfile سرویس خود را با Multi-stage، non-root و Scan CI بازنویسی کنید.
-
-### تمرین ۲ — Rolling vs Canary
-
-برای Payment با SLO 99.99% کدام استراتژی؟ Metric Gate چیست؟
-
-### تمرین ۳ — GitOps
-
-Manifest Deployment با image tag از CI؛ Rollback با Git revert شبیه‌سازی کنید.
-
-### تمرین ۴ — Expand/Contract
-
-اضافه کردن فیلد `currency` به Order — سه فاز Deploy را بنویسید.
-
-### تمرین ۵ — Pipeline
-
-Monorepo با ۵ سرویس — Path-based Trigger طراحی کنید.
-
----
-
-## جمع‌بندی
-
-- **Image** کوچک، امن، Immutable و Scan‌شده.
-- **Orchestration** Desired State را با Probe و Resource enforce می‌کند.
-- **Rolling / Blue-Green / Canary** Trade-off سرعت Rollback و Risk.
-- **Independent Deploy** نیازمند Contract و Migration Discipline.
-- **CI/CD per service** با Quality Gate — نه Deploy دستی Monolith.
-- **Rollback** Plan برای App و Database جدا.
-- **Multi-service Feature** با Expand/Contract، Flag و Version — نه قفل همه‌جا.
-
----
-
-## خروجی پایان فصل
-
-پس از این فصل باید بتوانید:
-
-1. Dockerfile Production-ready بنویسید.
-2. Deployment Kubernetes با Probe و Resource تعریف کنید.
-3. استراتژی Deploy مناسب SLO انتخاب کنید.
-4. Pipeline CI/CD مستقل per service طراحی کنید.
-5. Release چندسرویسی را با Expand/Contract برنامه‌ریزی کنید.
-
----
-
-← [فصل قبل: Observability و SLO](13-observability-slo-and-troubleshooting.md) | [فصل بعد: Testing، Contract و کیفیت](15-testing-contracts-and-quality.md) →
+**قبلی:** [مشاهده‌پذیری](13-observability-slo-and-troubleshooting.md) | **بعدی:** [آزمون و قرارداد](15-testing-contracts-and-quality.md)

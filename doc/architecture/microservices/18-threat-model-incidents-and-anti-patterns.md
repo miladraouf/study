@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -26,362 +20,84 @@
  }
 </style>
 
-# ۱۸. مدل تهدید، رخداد و Anti-Patternها
+# مدل تهدید، رخداد و Anti-Patternها
 
-این فصل Microservices را از زاویهٔ **Threat Model (مدل تهدید)**، **Incident (رخداد)** و **Anti-Pattern (الگوی اشتباه)** می‌بیند. امنیت فصل ۱۲ و Observability فصل ۱۳ را پیش‌فرض می‌گیرد و روی شکست‌های معماری، سازمانی و عملیاتی تمرکز می‌کند — به‌ویژه تشخیص زودهنگام **Distributed Monolith**.
+**هدف یادگیری:** تهدید مسیر `POST /orders` را قبل از حادثه نام ببرید و یک‌پارچهٔ توزیع‌شده را از روی نشانه بشناسید، نه از روی تعداد مخزن.
 
-> **اصل:** مهاجم و خرابی هر دو از Weakest Link (ضعیف‌ترین حلقه) وارد می‌شوند: اغلب Identity بین‌سرویسی سست، Shared Database، Chatty Sync بدون Deadline، یا تیم بدون Owner. مدل تهدید را برای مسیر واقعی بنویسید، نه برای «معماری به‌طور کلی».
+**پیش‌نیاز:** [فصل ۱۲](12-security-identity-and-zero-trust.md)، [فصل ۱۳](13-observability-slo-and-troubleshooting.md) و [فصل ۱۷](17-operations-platform-cost-and-evolution.md).
 
-## فهرست
+**خروجی پایان فصل:** برای نشت توکن سرویس، آبشار مهلت تسویه، و پیام سمی یک بازی کوتاه رخداد دارید و می‌دانید کدام ضدالگو را ابزار تازه درمان نمی‌کند.
 
-1. [اهداف یادگیری](#اهداف-یادگیری)
-2. [پیش‌نیازها](#پیش‌نیازها)
-3. [روش ساخت Threat Model برای Microservices](#روش-ساخت-threat-model-برای-microservices)
-4. [دارایی‌ها و مرزهای اعتماد](#داراییها-و-مرزهای-اعتماد)
-5. [سناریوهای تهدید رایج](#سناریوهای-تهدید-رایج)
-6. [Incident Response در سیستم توزیع‌شده](#incident-response-در-سیستم-توزیعشده)
-7. [کاتالوگ Anti-Patternها](#کاتالوگ-anti-patternها)
-8. [تشخیص Distributed Monolith](#تشخیص-distributed-monolith)
-9. [Playbookهای نمونه](#playbookهای-نمونه)
-10. [خطاهای رایج در پاسخ و طراحی](#خطاهای-رایج-در-پاسخ-و-طراحی)
-11. [تمرین‌های عملی](#تمرین‌های-عملی)
-12. [جمع‌بندی](#جمع‌بندی)
-13. [خروجی پایان فصل](#خروجی-پایان-فصل)
+**قبلی:** [عملیات، سکو و تکامل](17-operations-platform-cost-and-evolution.md) | **بعدی:** [آزمایشگاه‌ها](19-hands-on-labs-and-expert-projects.md)
 
 ---
 
-## اهداف یادگیری
+## ۱. دارایی و مرز اعتماد، قبل از فهرست ترس
 
-پس از مطالعهٔ این فصل می‌توانید:
+Threat Model (مدل تهدید) برای ریزسرویس یک سند تزئینی نیست. از یک جریان واقعی شروع می‌کند، دارایی را نام می‌برد، مرز اعتماد را می‌کشد، و می‌پرسد در هر عبور چه چیزی جعل یا دستکاری یا افشا یا متوقف می‌شود. جریان این فصل همان ثبت سفارش مشتری ۴۲ است: دروازه، سفارش، موجودی، پرداخت، میان‌افزار، اعلان.
 
-- Threat Model را برای یک مسیر درخواست End-to-End بسازید.
-- دارایی، Trust Boundary و مهاجم را در سطح سرویس و Platform مشخص کنید.
-- رخداد توزیع‌شده را با Containment بدون نابودکردن شواهد مدیریت کنید.
-- Anti-Patternهای معماری و سازمانی را قبل از Production تشخیص دهید.
-- Distributed Monolith را با نشانه‌های عینی از Microservices واقعی تفکیک کنید.
-- Playbook کوتاه برای نشت Secret، Poison Message و Cascade Failure بنویسید.
+دارایی فراتر از پایگاه است. توکن کاربر و اطلاعات شخصی، گواهی و توکن سرویس، داده در سکون و در حرکت، راز خط لوله، و تصویر و وابستگی. مرز اعتماد هر جا عوض می‌شود که فرض «این طرف امن است» دیگر رایگان نیست.
 
----
+اینترنت تا دروازه یک مرز است. دروازه تا سرویس مرز بعدی است، اگر سرآیند داخلی را بدون بازسنجی بپذیرید. سرویس تا پایگاه مرز سوم است.
 
-## پیش‌نیازها
+تولیدکننده تا مصرف‌کنندهٔ رویداد مرز چهارم است، چون پیام ممکن است تکرار یا سمی باشد. خوشه تا خط لوله مرز پنجم است، چون توکن CI اگر بیش از حد اختیار داشته باشد از بیرون کد را عوض می‌کند.
 
-- [فصل ۱۲: امنیت، Identity و Zero Trust](12-security-identity-and-zero-trust.md)
-- [فصل ۱۳: Observability، SLO و عیب‌یابی](13-observability-slo-and-troubleshooting.md)
-- [فصل ۵ و ۹ و ۱۰](05-decomposition-strategies-and-service-boundaries.md) برای مرز، داده و Resilience
-- [فصل ۱۷](17-operations-platform-cost-and-evolution.md) برای مالکیت و Platform
+سناریوهای رایج را روی همین مرزها بگذارید. Lateral Movement (حرکت جانبی) یعنی نفوذ به یک Pod و از آنجا به سرویس همسایه، اگر سیاست شبکه و mTLS و حداقل امتیاز نباشد. توکن دزدیده‌شده و پخش دوباره یعنی JWT یا توکن سرویس در گزارش یا در رشتهٔ پرس‌وجو مانده و هنوز معتبر است.
 
----
+پیام سمی یا بدخواه طرح را می‌شکند یا موجودی را به حالت غلط می‌برد اگر صندوق ورودی و امضای پیام نباشد. زنجیرهٔ تأمین یعنی تصویر یا وابستگی آلوده، یا SBOM که هیچ‌کس در خط لوله سدش نکرده. انکار سرویس از وابستگی و شکست آبشاری یعنی کندی پرداخت، طوفان تلاش مجدد، و خوابیدن پیشخوان.
 
-## روش ساخت Threat Model برای Microservices
+خودی و خط لولهٔ بیش‌اختیار یعنی یک شغل CI با `cluster-admin` همان کاری را می‌کند که مهاجم بیرونی آرزو دارد. مدل را یک بار برای همیشه نمی‌نویسند. هر استخراج سرویس تازه، مرز تازه است.
 
-گام‌ها (مشابه STRIDE کاربردی، بدون وسواس فرمول):
+## ۲. رخداد توزیع‌شده و سه بازی کوتاه
 
-1. **دامنه:** کدام Use Case؟ مثلاً `Checkout` از Client تا Payment.
-2. **دارایی:** پول، PII، Inventory صحت، Availability فروش.
-3. **نقشهٔ جریان:** Gateway → سرویس‌ها → DB/Broker → سیستم خارجی.
-4. **مرز اعتماد:** User، Edge، Service Mesh، Data Store، Vendor.
-5. **مهاجم:** External، Insider، Supply Chain، همسایهٔ شبکه‌ای در Cluster.
-6. **سوءاستفاده:** Spoofing، Tampering، Repudiation، Info Disclosure، DoS، Elevation.
-7. **کنترل و شکاف:** چه چیزی هست، چه چیزی فقط روی کاغذ است.
-8. **ریسک باقیمانده:** پذیرفته با Owner و تاریخ بازبینی.
+رخداد یک‌پارچه اغلب یک رد پشته و یک بازگشت است. رخداد توزیع‌شده چند تیم، چند دفتر، و حالت «شاید پول رفته باشد» است. چرخهٔ کوتاه این است.
 
-```mermaid
-flowchart LR
- User -->|HTTPS| GW[API Gateway]
- GW -->|mTLS?| O[Order]
- O -->|Event| B[Broker]
- O -->|HTTP| P[Payment]
- P -->|API Key?| PSP[Payment Provider]
- O --> ODB[(Order DB)]
-```
+اثر کاربر را بسنجید، شعاع را کوچک کنید، شواهد را نگه دارید، فرض را با رد و سنجه امتحان کنید، کم کنید یا برگردانید، و بعد اصلاح پایدار و مرور. راه‌اندازی مجدد تنها ابزار نیست. اگر مدار باز است یا پیام سمی صف را گرفته، کشتن Pod علامت را پاک می‌کند و علت را نه.
 
-برای هر فلش بپرسید: احراز هویت چیست؟ مجوز چیست؟ اگر طرف خراب یا مخرب باشد چه می‌شود؟
+شواهد را قبل از اینکه نمونه بمیرد بردارید. شناسهٔ رد همان `POST /orders`، وضعیت مدار، عمق صندوق خروجی و صف مرده، نسخهٔ تصویر، و اینکه توکن هنوز معتبر است یا چرخیده. سرزنش فرد به‌جای سیستم، بار بعدی را پنهان می‌کند.
 
----
+بدون معیار خروج، حادثه تا ابد «تحت نظر» می‌ماند. معیار خروج برای تسویه این است که صدک تأخیر برگشته، شارژ دوباره صفر است، و بودجهٔ خطا دیگر با نرخ اضطراری نمی‌سوزد.
 
-## دارایی‌ها و مرزهای اعتماد
+بازی اول، نشت توکن سرویس. فرض کنید توکن سفارش به پرداخت در گزارش آمده. کار فوری ابطال و چرخش است، نه فقط پاک کردن خط لاگ.
 
-### دارایی‌ها (فراتر از Database)
+بعد ببینید آن توکن چه دامنه داشته و آیا فراخوانی غیرعادی به پرداخت ثبت شده. پیشگیری، توکن کوتاه‌عمر، ممنوعیت توکن در گزارش، و ممیزی استفاده است. بازی دوم، آبشار مهلت در تسویه.
 
-- Token کاربر، Refresh، Session
-- Service Identity (SPIFFE/cert، API Key داخلی)
-- Secret در Vault و نسخهٔ قدیمی در Memory/Log
-- Schema و Contract API/Event
-- پیام در Broker (PII در Payload؟)
-- Backup و Snapshot
-- Pipeline و Artifact Registry (Supply Chain)
-- Feature Flag و Config که رفتار امنیتی را عوض می‌کند
-- کلید رمزنگاری Projection/ES (Crypto-shredding)
+پرداخت کند است، سفارش نخ‌هایش را پر می‌کند، دروازه ۵۰۴ می‌دهد، و مشتری دوباره دکمه را می‌زند. اگر کلید یک‌باراجرایی نباشد، تکرار خودش حادثهٔ مالی است. اقدام فوری، ریختن بار یا باز کردن مدار پرداخت، خاموش کردن تکرار کور، و تنزل پیشنهاد و مسیرهای غیراصلی است.
 
-### مرزهای اعتماد متداول
+بعد بودجهٔ مهلت و دیواره را با رد واقعی تنظیم کنید. بازی سوم، پیام سمی و عقب‌ماندگی صف. یک `OrderPlaced` بد همهٔ تکرارها را می‌شکند و اعلان عقب می‌ماند.
 
-| مرز | خطر اگر سست باشد |
-|-----|-------------------|
-| اینترنت ↔ Gateway | Auth فقط روی UI؛ API مستقیم باز |
-| Gateway ↔ Services | Flat Network؛ هر Pod به همه |
-| Service ↔ Service | Trust به IP داخلی |
-| Service ↔ Broker | Topic بدون ACL؛ هر Consumer همه را می‌خواند |
-| Service ↔ DB | Credential مشترک یا Network Policy ندارد |
-| CI ↔ Prod | Deploy با اجازهٔ بیش از حد |
-| Vendor ↔ شما | Callback بدون Verify امضا |
+پیام را به صف مرده ببرید، عمق را هشدار دهید، طرح را اصلاح کنید، و فقط با همان شناسهٔ یک‌باراجرایی بازپخش کنید. قالب حداقل هر بازی چهار خط است: نشانه، اقدام فوری، شواهد، و معیار خروج.
 
-Zero Trust اینجا شعار نیست: **هر hop هویت و مجوز مستقل می‌خواهد.**
+## ۳. کاتالوگ ضدالگو و تشخیص یک‌پارچهٔ توزیع‌شده
+
+ضدالگوی معماری و داده این‌هاست. پایگاه مشترک «موقت». کلید خارجی بین‌سرویسی.
+
+نوشتن دوتایی بدون صندوق. انتظار ACID سراسری. برش لایه یا موجودیت یا فعل.
+
+سرویس خدا. دروازهٔ خدا. رویداد خدا.
+
+ضدالگوی امنیت و عملیات این‌هاست. اعتماد به شبکهٔ داخلی، توکن ابرقدرت، راز در تصویر یا ConfigMap، مشاهده‌پذیری موکول به بعد، استقرار همزمان همهٔ سرویس‌ها، و مش یا Kubernetes به‌جای مرز دامنه. ضدالگوی سازمانی این‌هاست.
+
+معماری از روی چارت کهنه، سکو به‌شکل صف تیکت، کپی شرکت بزرگ بدون مقیاس، و شکاف قبل از زبان مشترک.
+
+Distributed Monolith را از این نشانه‌ها بشناسید. سرویس‌ها باید با یک برچسب منتشر شوند. آزمون یکپارچهٔ همهٔ سرویس‌ها برای هر درخواست ادغام اجباری است.
+
+حلقهٔ فراخوانی هم‌زمان هست. یک نفر مالک طرح «همه» است. قرارداد هر هفته می‌شکند.
+
+خوابیدن یکی، بقیه را بی‌تنزل می‌خواباند. درمان، ادغام سرویس‌های جفت، برگشت موقت به پیمانه، و کشیدن دوبارهٔ نقشهٔ زمینه است. ابزار براق روی این شکل، فقط هزینهٔ عملیاتی را بیشتر می‌کند.
+
+مدل تهدید یک‌بار برای همیشه، راه‌اندازی مجدد به‌عنوان تنها پاسخ، سرزنش فرد، و نبود معیار خروج، حادثه را طولانی می‌کنند. ضدالگو را با نام ابزار نپوشانید. اگر `POST /orders` هنوز بدون مهلت و بدون کلید و بدون صاحب داده از سه جدول مشترک رد می‌شود، نام معماری هر چه باشد، مشتری ۴۲ همان ریسک یک‌پارچه را دارد به‌علاوهٔ شبکه. سطح خبره یعنی این را قبل از تولید ببینید و حداقل پیچیدگی کافی را انتخاب کنید، نه بیشترین الگو را.
+
+بازی را روی کاغذ هم می‌شود قبل از میز حادثه نوشت. نشانه، اقدام فوری، شواهد، معیار خروج. برای توکن لو رفته، اقدام فوری چرخش است نه پاک کردن لاگ.
+
+شواهد، دامنهٔ توکن و فراخوانی‌های غیرعادی پرداخت است. خروج یعنی توکن قبلی دیگر پذیرفته نمی‌شود و شارژ ناآشنا صفر است. برای آبشار مهلت، مدار پرداخت را باز کنید و تکرار کور را خاموش کنید تا دکمهٔ دوبارهٔ مشتری ۴۲ پول را دو بار نکشد.
+
+برای پیام سمی، صف اصلی را با بردن به نامهٔ مرده آزاد کنید و فقط بعد از اصلاح طرح بازپخش کنید.
+
+اگر سرویس‌ها یک برچسب می‌خواهند، هر ادغام آزمون همهٔ سیستم را بالا می‌آورد، یک نفر مالک طرح همه است، و خواب یکی بقیه را بی‌تنزل می‌خواباند، نام درست یک‌پارچهٔ توزیع‌شده است. Kubernetes و مش این تشخیص را عوض نمی‌کنند. مدل تهدید را با هر سرویس تازه‌ای که از پیشخوان بیرون می‌کشید به‌روز کنید. مرز اعتماد جابه‌جا شده و فهرست پارسال دروغ می‌گوید.
 
 ---
 
-## سناریوهای تهدید رایج
+**جمع‌بندی:** تهدید را روی جریان سفارش بکشید، رخداد را با شواهد و معیار خروج جمع کنید، و یک‌پارچهٔ توزیع‌شده را زودتر از آنکه ابزار تازه‌ای بخواهید تشخیص دهید.
 
-### ۱. Lateral Movement داخل Cluster
-
-یک سرویس کم‌اهمیت RCE می‌شود؛ بدون Network Policy و mTLS به DB پرداخت می‌رسد.
-
-**کنترل:** Identity workload، least privilege، Policy شبکه، Secret محدود per-service.
-
-### ۲. Token سرقت‌شده و Replay
-
-JWT کاربر از Log یا XSS؛ سرویس‌های Downstream فقط Signature را چک می‌کنند بدون Audience/Scope.
-
-**کنترل:** Short-lived token، Audience، Binding، لغو، عدم Log کردن Authorization خام.
-
-### ۳. Poison / Malicious Message
-
-Producer مخرب یا باگ دار Payload عظیم یا Event جعلی با `orderId` دیگران می‌فرستد.
-
-**کنترل:** Schema validation، ACL تولید، Idempotency با مالکیت، DLQ + Alert، اندازهٔ محدود.
-
-### ۴. Supply Chain
-
-Image پایه یا Library آلوده؛ Pipeline بدون Sign/Scan.
-
-**کنترل:** SBOM، Scan، Sign، Admission Policy، Pin digest.
-
-### ۵. Dependency DoS و Cascading Failure
-
-سرویس کند بدون Timeout؛ Retry طوفان؛ Circuit باز نمی‌شود — از کار انداختن غیرعمدی کل Checkout.
-
-**کنترل:** فصل ۱۰ به‌عنوان کنترل امنیتی Availability؛ Rate Limit؛ Bulkhead؛ Load Shedding.
-
-### ۶. Insider و Over-privileged CI
-
-Token Deploy می‌تواند Secret همهٔ Namespaceها را بخواند.
-
-**کنترل:** تفکیک محیط، OIDC کوتاه‌عمر، Approval برای Prod، Audit.
-
----
-
-## Incident Response در سیستم توزیع‌شده
-
-### تفاوت با Monolith Incident
-
-- علائم در یک سرویس است؛ ریشه در دیگری.
-- Rollback یک سرویس ممکن است Contract را بشکند.
-- «قطع همه» ممکن است Compensation و صف را خراب‌تر کند.
-
-### چرخهٔ کوتاه
-
-1. **Detect:** Alert مبتنی بر SLO / نشانهٔ امنیتی
-2. **Triage:** Severity، User Impact، Blast Radius
-3. **Contain:** Flag، Traffic Shed، Isolate Namespace، Revoke Credential
-4. **Diagnose:** Trace ID، Correlation، Change Timeline
-5. **Eradicate / Mitigate:** Fix، Rotate، Replay کنترل‌شده
-6. **Recover:** Restore ترافیک، تأیید SLO
-7. **Learn:** Postmortem بدون سرزنش + Action با Owner
-
-```text
-در ۳۰ دقیقهٔ اول:
-- Bridge باز کن و Incident Commander تعیین کن
-- Timeline تغییرات ۲ ساعت اخیر را بکش
-- یک Trace نمونهٔ شکست را ذخیره کن
-- تصمیم Containment را ثبت کن (چرا این و نه آن)
-```
-
-### حفظ شواهد
-
-- قبل از Delete گستردهٔ Pod/Log، Snapshot یا Export بگیرید.
-- Secret را Rotate کنید اما زمان Compromise را در Timeline نگه دارید.
-- پیام‌های DLQ را بدون هماهنگی پاک نکنید.
-
----
-
-## کاتالوگ Anti-Patternها
-
-### معماری و داده
-
-| Anti-Pattern | نشانه | درمان اولیه |
-|--------------|-------|-------------|
-| Shared Database | چند سرویس JOIN روی یک Schema | مالکیت داده + API/Event |
-| Distributed Monolith | Deploy همزمان اجباری | مرز و Contract مستقل |
-| Chatty Sync | ۱۰+ RPC برای یک Click | Aggregate بهتر / Async / BFF |
-| Nano-services | صد سرویس ۲۰ خطی | Merge تا مرز دامنه |
-| Gateway God | تمام منطق کسب‌وکار در Gateway | Gateway نازک؛ منطق در سرویس |
-| Event as RPC | انتظار پاسخ اجباری همه‌جا | Sync برای Query فوری؛ Event برای Fact |
-| Dual Write بدون Outbox | DB و Broker ناهم‌خوان | Transactional Outbox |
-| Shared Library دامنه | نسخهٔ Library کل ناوگان را قفل می‌کند | Contract عمومی؛ منطق داخل سرویس |
-
-### امنیت و عملیات
-
-| Anti-Pattern | نشانه | درمان اولیه |
-|--------------|-------|-------------|
-| Perimeter Trust | «داخل Cluster امن است» | mTLS + AuthZ |
-| Secret در Image/Git | Leak در History | Vault + Scan |
-| Observability بعدی | Debug با SSH به Prod | سه Pillar از روز اول |
-| E2E به‌عنوان تور نجات | Pipeline همیشه قرمز/فلکی | Contract + Pyramid |
-| Platform Ticket Hell | صف هفته‌ای | Self-Service |
-| Ignore Error Budget | Deploy روی سیستم سوخته | Policy فصل ۱۳/۱۷ |
-
-### سازمانی
-
-| Anti-Pattern | نشانه | درمان |
-|--------------|-------|--------|
-| Conways Accident | سرویس = کپی ساختار سیاسی بدون دامنه | هم‌ترازی عمدی تیم/مرز |
-| Ownership مبهم | Alert بدون صفحه | Catalog اجباری |
-| Big Bang Rewrite | دو سال پروژه بدون Cutover | Strangler |
-| Resume-Driven Design | انتخاب فناوری برای CV | ADR با معیار کسب‌وکار |
-
----
-
-## تشخیص Distributed Monolith
-
-چک‌لیست عینی — اگر چند مورد «بله» است، نام Microservices گمراه‌کننده است:
-
-1. آیا تغییر یک فیلد اغلب چند سرویس را هم‌زمان Deploy می‌کند؟
-2. آیا Test فقط وقتی همه با هم در یک Environment بالا باشند سبز می‌شود؟
-3. آیا Database مشترک یا Schema بدون مالک دارید؟
-4. آیا Timeout/Retry تعریف نشده و یک سرویس کند همه را می‌خواباند؟
-5. آیا تیم‌ها برای Release هفتگی «قطار Deploy» هماهنگ می‌کنند چون وابستگی سخت دارند؟
-6. آیا Service Catalog و Owner واقعی نیست؟
-7. آیا Contract Test وجود ندارد و فقط E2E شکننده هست؟
-
-```mermaid
-flowchart TB
- Q1{Deploy مستقل؟}
- Q1 -->|خیر| DM[Distributed Monolith]
- Q1 -->|بله| Q2{داده مالک جدا؟}
- Q2 -->|خیر| DM
- Q2 -->|بله| Q3{Failure ایزوله؟}
- Q3 -->|خیر| Risk[ریسک بالا / نزدیک DM]
- Q3 -->|بله| MS[Microservice سالم‌تر]
-```
-
-درمان: ابتدا مرز و داده و Contract؛ نه افزودن Mesh به‌عنوان سرپوش.
-
----
-
-## Playbookهای نمونه
-
-### Playbook A — نشت Service Token
-
-1. شدت: High/Critical بر اساس Scope
-2. Contain: Revoke فوری Token/Cert؛ قطع مسیر مشکوک
-3. شناسایی: Audit دسترسی؛ Trace فراخوانی‌های غیرعادی
-4. Rotate همه Secretهای هم‌تراز
-5. Patچ مسیر Leak (Log، Bundle، Issue)
-6. Postmortem و تست جلوگیری از Commit Secret
-
-### Playbook B — Cascade Timeout در Checkout
-
-1. Symptom: Error Rate Gateway و p99 بالا
-2. Identify: کدام Dependency کند است (Dependency dashboard)
-3. Contain: Circuit باز، Fallback، غیرفعال کردن ویژگی غیرحیاتی
-4. Scale یا Rollback مقصر
-5. تأیید Idempotency برای Retry طوفان
-6. Action: Deadline Propagation اجباری در Template
-
-### Playbook C — Poison Message و Lag صف
-
-1. Lag Consumer و DLQ رشد
-2. نمونه پیام را در محیط امن بررسی کنید (PII!)
-3. Fix Consumer یا Schema؛ Replay کنترل‌شده
-4. اگر حمله: ACL و Auth Producer را سخت کنید
-5. Alert روی DLQ depth و Poison rate
-
-### قالب حداقل Playbook
-
-```text
-Name:
-Service Tier:
-Triggers (Alert/Symptom):
-Severity mapping:
-Immediate actions (contain):
-Diagnostics checklist:
-Rollback / Flag options:
-Communication (who/when):
-Escalation:
-Recovery validation:
-Postmortem deadline:
-```
-
----
-
-## خطاهای رایج در پاسخ و طراحی
-
-### ۱. Restart به‌عنوان تنها ابزار
-
-بدون فهم State و صف، Restart ممکن است Duplicate و ناسازگاری بسازد.
-
-### ۲. سرزنش فرد به‌جای سیستم
-
-بدون Blameless، سیگنال واقعی Incident پنهان می‌شود.
-
-### ۳. Threat Model یک‌بار برای همیشه
-
-پس از افزودن Broker یا Vendor جدید، مدل کهنه است.
-
-### ۴. Anti-Pattern را با ابزار براق پوشاندن
-
-Mesh روی Shared DB همچنان Distributed Monolith است.
-
-### ۵. نبود معیار خروج از بحران
-
-«سبز شد» بدون چک SLO و صف و Compensation یعنی عود مجدد.
-
----
-
-## تمرین‌های عملی
-
-### تمرین ۱ — Threat Model Checkout
-
-نمودار اعتماد و ۵ تهدید برتر با کنترل موجود/غایب.
-
-### تمرین ۲ — Anti-Pattern Audit
-
-سیستم فعلی یا فرضی را با جدول Anti-Pattern امتیاز دهید (۰–۲ هر ردیف).
-
-### تمرین ۳ — Distributed Monolith Quiz
-
-۷ سؤال چک‌لیست را برای یک پروژهٔ واقعی جواب دهید؛ اگر ≥۳ بله، طرح اصلاح ۹۰ روزه بنویسید.
-
-### تمرین ۴ — Playbook
-
-یک Playbook برای «Payment Provider 5xx طولانی» شامل Flag و پیام کاربر.
-
-### تمرین ۵ — Tabletop
-
-با تیم ۳۰ دقیقه Tabletop: Token سرویس Analytics نشت کرده — Timeline را روی کاغذ پر کنید.
-
----
-
-## جمع‌بندی
-
-- Threat Model مسیر واقعی و مرز اعتماد می‌خواهد، نه اسلاید کلی.
-- Availability و Cascade بخشی از مدل تهدیدند.
-- Incident توزیع‌شده با Containment، Timeline و شواهد پیش می‌رود.
-- Anti-Patternها اغلب سازمانی/داده‌ای‌اند قبل از اینکه «کمبود Kafka» باشند.
-- Distributed Monolith با نشانه‌های Deploy، داده و Test تشخیص داده می‌شود.
-- Playbook کوتاه و تمرین‌شده از ابزار جدید بدون Owner مفیدتر است.
-
----
-
-## خروجی پایان فصل
-
-پس از این فصل باید بتوانید:
-
-1. Threat Model یک Use Case را در یک جلسه بنویسید.
-2. حداقل سه Playbook عملیاتی/امنیتی برای سیستم خود داشته باشید.
-3. Anti-Patternهای فعال را اولویت‌بندی و به ADR/Backlog وصل کنید.
-4. Distributed Monolith را با معیار عینی تشخیص دهید.
-5. Tabletop Incident را بدون Production واقعی اجرا کنید.
-
----
-
-← [فصل قبل: عملیات، Platform و تکامل](17-operations-platform-cost-and-evolution.md) | [فصل بعد: آزمایشگاه‌ها و پروژه‌های Expert](19-hands-on-labs-and-expert-projects.md) →
+**قبلی:** [عملیات، سکو و تکامل](17-operations-platform-cost-and-evolution.md) | **بعدی:** [آزمایشگاه‌ها](19-hands-on-labs-and-expert-projects.md)

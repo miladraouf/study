@@ -1,95 +1,57 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Environment Variable، Config و Health Check
+# ۱۱. محیط، راز و سلامت فرایند
 
-**پیش‌نیاز:** [فصل ۱۰](10-image-management-registries-and-tags.md)
+**هدف یادگیری:** رمز و آدرس پایگاه را از لایهٔ تصویر جدا کنید و بدانید بررسی سلامت چه وقت می‌گوید سرویس سفارش واقعاً آمادهٔ مشتری ۴۲ است.
 
-**خروجی:** Config Runtime امن، Health Check و Readiness.
+**پیش‌نیاز:** [فصل ۱۰ — برچسب و رجیستری](10-image-management-registries-and-tags.md)
 
----
-
-**قبلی:** [مدیریت Image](10-image-management-registries-and-tags.md) | **بعدی:** [محدودیت منابع](12-resource-limits-restart-and-lifecycle.md)
-
-## ۱. Environment در Run و Compose
-
-```bash
-docker run -e NODE_ENV=production -e PORT=3000 myapp
-docker run --env-file .env myapp
-```
-
-```yaml
-environment:
-  NODE_ENV: production
-env_file:
-  - .env.production
-```
-
-## ۲. Config vs Secret
-
-| نوع | مثال | روش |
-|-----|------|-----|
-| Config | `LOG_LEVEL` | ENV، ConfigMap (K8s) |
-| Secret | `DB_PASSWORD` | Secret Store، فایل mount، Swarm Secret |
-
-**هرگز Secret در Dockerfile ARG/ENV commit نشود.**
-
-```dockerfile
-# بد
-ENV API_KEY=sk-live-xxxxx
-
-# بهتر — در Runtime inject
-# docker run -e API_KEY ...
-```
-
-## ۳. Health Check
-
-### Dockerfile
-
-```dockerfile
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3000/health || exit 1
-```
-
-### Compose
-
-```yaml
-healthcheck:
-  test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
-  interval: 30s
-  timeout: 5s
-  retries: 3
-  start_period: 40s
-```
-
-## ۴. Liveness vs Readiness
-
-- **Liveness:** Process زنده است؟ — restart اگر fail.
-- **Readiness:** آمادهٔ ترافیک؟ — از Load Balancer خارج شود.
-
-Docker فقط Health Check واحد دارد؛ در K8s جدا می‌شوند.
-
-## ۵. Config File با Bind Mount
-
-```yaml
-volumes:
-  - ./config/app.yaml:/etc/myapp/config.yaml:ro
-```
-
-`:ro` = read-only.
-
-## ۶. 12-Factor App
-
-Config در Environment؛ Build و Release جدا؛ Stateless Process.
-
-## ۷. جمع‌بندی
-
-ENV برای Config؛ Secret از مسیر امن؛ Health Check برای Restart Policy (فصل ۱۲).
+**خروجی پایان فصل:** یک متغیر را در زمان اجرا تزریق می‌کنید، راز را داخل Dockerfile نمی‌گذارید، و HEALTHCHECK را از بالا بودن صرف فرایند جدا می‌کنید.
 
 ---
 
-**قبلی:** [مدیریت Image](10-image-management-registries-and-tags.md) | **بعدی:** [محدودیت منابع](12-resource-limits-restart-and-lifecycle.md)
+## تصویری که رمز را پخته، با چرخش رمز کهنه می‌شود
+
+کانتینر سفارش بالا آمده و به پورت گوش می‌دهد. اگر رشتهٔ اتصال پایگاه را هنگام `docker build` داخل لایه کپی کرده باشید، آن مقدار بخشی از تصویر است. فردا رمز عوض می‌شود، رجیستری هنوز تصویر دیروز را دارد، و مشتری ۴۲ یا وصل نمی‌شود یا بدتر، تصویر قدیمی هنوز رمز قبلی را به هر کسی که لایه را بکشد نشان می‌دهد. محیط اجرا جای این مقدار است. `ENV` در Dockerfile برای پیش‌فرض بی‌خطر مناسب است، مثل حالت اجرا. مقدار محرمانه باید با `-e` یا فایل env در لحظهٔ `run` به فرایند برسد، بعد از آن‌که تصویر ساخته شده است.
+
+فرایند فقط همان متغیرهایی را می‌بیند که به همان کانتینر داده شده. کانتینر پایگاه رمز را در محیط خودش دارد و کانتینر سفارش فقط رشتهٔ اتصال را. اگر هر دو را در یک فایل متعهدشده بنویسید، گیت راز را برای همیشه نگه می‌دارد حتی اگر خط را بعداً پاک کنید. فایل env باید نادیده گرفته شود یا از مخزن رمز بیرون بیاید. داخل لاگ هم همان متغیر را چاپ نکنید، چون `docker logs` اغلب بدون نظارت اضافی می‌ماند و سفارش ۴۲ آنجا نیست ولی رمز هست.
+
+راز Docker با فایل معمولی env فرق دارد. راز به مسیر موقت داخل کانتینر mount می‌شود و قرار نیست در `docker inspect` به‌صورت متغیر محیطی درشت دیده شود. برنامه باید آن فایل را بخواند. اگر تصویر را طوری ساخته باشید که فقط متغیر محیطی را بفهمد، راز mountشده بی‌اثر است تا کد خواندن فایل را بلد باشد. این فاصله بین «دیمون راز را داده» و «JVM راز را خوانده» همان جایی است که سرویس بالا است و پایگاه را نمی‌شناسد.
+
+## سلامت یعنی آمادهٔ سفارش، نه فقط زنده
+
+کانتینر Running است اگر فرایند اصلی نمرده باشد. سرویس سفارش ممکن است هنوز به پایگاه وصل نشده باشد و هر `POST /orders` را با خطا برگرداند. Healthcheck (بررسی سلامت) فرمانی است که دوره‌ای داخل کانتینر اجرا می‌شود. اگر چند بار پشت سر هم شکست بخورد، وضعیت unhealthy می‌شود. Compose می‌تواند سرویس وابسته را تا آماده شدن صبر دهد. بدون این بررسی، `depends_on` فقط می‌گوید فرایند دیگر شروع شده، نه این‌که سوکت پایگاه قبول اتصال می‌کند.
+
+بررسی باید همان چیزی را بسنجد که مشتری لازم دارد. یک `echo ok` همیشه سالم است و دروغ می‌گوید. درخواست به مسیر سلامت برنامه، که خودش اتصال پایگاه را امتحان کند، به واقعیت نزدیک‌تر است. اگر این مسیر سنگین باشد، هر چند ثانیه بار اضافی روی همان سفارش‌ها می‌گذارید. مسیر سلامت باید ارزان و بدون اثر جانبی باشد. نوشتن ردیف آزمایشی داخل بررسی، دادهٔ مشتری را آلوده می‌کند.
+
+وقتی unhealthy ماندگار شد، راه‌اندازی مجدد فقط اگر فرایند واقعاً گیر کرده مفید است. اگر رمز غلط است، هر restart همان شکست را تکرار می‌کند و لاگ را پر می‌کند. اول ببینید متغیر دیده می‌شود، راز خوانده شده، و پایگاه از داخل شبکهٔ همان پروژه reachable است. اثر پایدار درست این است: تصویر بدون راز در رجیستری، راز فقط روی میزبان مقصد، و وضعیت سلامت که بعد از آماده شدن اتصال سبز می‌شود. فصل بعد سقف حافظه و سیاست restart را روی همین کانتینر می‌گذارد تا یک نشت حافظه کل فروشگاه را با خودش نبرد.
+
+---
+
+**قبلی:** [برچسب و رجیستری](10-image-management-registries-and-tags.md) | **بعدی:** [محدودیت منبع و چرخهٔ حیات](12-resource-limits-restart-and-lifecycle.md)

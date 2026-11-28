@@ -1,84 +1,59 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# مدیریت Image، Tag، Registry و Cache
+# ۱۰. برچسب، رجیستری و دیسک تصویر
 
-**پیش‌نیاز:** [فصل ۹](09-docker-compose-multi-container-apps.md)
+**هدف یادگیری:** تصویر سرویس سفارش را طوری نام‌گذاری و به رجیستری بفرستید که ماشین دیگر همان محتوا را بگیرد، نه هر چه امروز اتفاقاً `latest` نام دارد.
 
-**خروجی:** Push/Pull امن، Tagging درست، و مدیریت فضای دیسک.
+**پیش‌نیاز:** [فصل ۹ — Compose](09-docker-compose-multi-container-apps.md)
 
----
-
-**قبلی:** [Compose](09-docker-compose-multi-container-apps.md) | **بعدی:** [Environment و Health](11-environment-config-secrets-and-health.md)
-
-## ۱. Tag و Digest
-
-```bash
-docker tag myapp:1.0 registry.example.com/team/myapp:1.0
-docker tag myapp:1.0 myapp:1.0.1
-docker images --digests
-```
-
-Production: `@sha256:...` (Digest) به‌جای Tag متحرک.
-
-## ۲. Docker Hub و Login
-
-```bash
-docker login
-docker push myuser/myapp:1.0
-docker pull myuser/myapp:1.0
-```
-
-## ۳. Registry خصوصی
-
-Harbor، GitLab Registry، AWS ECR، Azure ACR، Google GCR — معمولاً Login جدا:
-
-```bash
-aws ecr get-login-password | docker login --username AWS --password-stdin ACCOUNT.dkr.ecr.region.amazonaws.com
-```
-
-## ۴. Multi-arch Image
-
-```bash
-docker buildx create --use
-docker buildx build --platform linux/amd64,linux/arm64 -t myapp:1.0 --push .
-```
-
-## ۵. Import/Export
-
-```bash
-docker save myapp:1.0 -o myapp.tar
-docker load -i myapp.tar
-```
-
-برای air-gap یا انتقال بدون Registry.
-
-## ۶. Prune و فضای دیسک
-
-```bash
-docker system df
-docker image prune -a
-docker builder prune
-```
-
-## ۷. SBOM و Provenance (پیشرفته)
-
-BuildKit می‌تواند SBOM (Software Bill of Materials) تولید کند — برای Supply Chain (فصل ۱۴).
-
-## ۸. خطاهای رایج
-
-- Push بدون Tag کامل (`myapp` vs `registry/myapp`)；
-- `latest` در Production；
-- Prune `-a` Image در حال استفاده را حذف می‌کند.
-
-## ۹. جمع‌بندی
-
-Tag قرارداد انسانی؛ Digest قرارداد دقیق. Registry مرکز توزیع در CI/CD است.
+**خروجی پایان فصل:** فرق Tag و Digest را روی یک انتشار می‌گویید، ورود به رجیستری را از ساخت تصویر جدا می‌کنید، و می‌دانید prune چه چیزی را برای همیشه پاک می‌کند.
 
 ---
 
-**قبلی:** [Compose](09-docker-compose-multi-container-apps.md) | **بعدی:** [Environment و Health](11-environment-config-secrets-and-health.md)
+## برچسب یک اسم متحرک است
+
+بعد از `docker build -t orders:1.4 .` تصویر روی دیمون همین ماشین است. مشتری ۴۲ هنوز به آن وصل نیست تا کانتینری از آن ساخته شود، و هیچ سرور دیگری آن لایه را ندارد تا `push` کنید. Tag (برچسب) اشاره‌گری خوانا به یک تصویر است. `orders:1.4` امروز به این ساخت اشاره می‌کند و اگر دوباره همان برچسب را روی ساخت دیگری بگذارید، اسم همان می‌ماند و محتوا عوض می‌شود. Digest شناسهٔ محتوای لایه است و با عوض شدن حتی یک بایت عوض می‌شود. برای تولید، به‌خاطر سپردن نسخه با برچسب مفید است و قفل کردن استقرار با digest جلوی غافلگیری را می‌گیرد. برچسب `latest` فقط یک اسم پیش‌فرض است، نه وعدهٔ تازه‌ترین کد. اگر دیروز `latest` را کشیده باشید، اجرای امروز ممکن است همان تصویر کهنه باشد تا صریحاً دوباره بکشید.
+
+ورود به Docker Hub یا رجیستری خصوصی قبل از push لازم است. بدون ورود، یا push رد می‌شود یا تصویر خصوصی را نمی‌بینید. رجیستری خصوصی معمولاً آدرس میزبان را در نام تصویر جا می‌دهد، مثل `registry.example/shop/orders:1.4`. اگر این پیشوند را نگذارید، کلاینت تصویر را مال Hub عمومی فرض می‌کند و یا به جای اشتباه می‌فرستد یا اصلاً اجازه ندارد. بعد از push، اثر پایدار در رجیستری است. پاک کردن تصویر محلی، نسخهٔ دور را پاک نمی‌کند. برعکس، پاک کردن برچسب در رجیستری جلوی pull فردا را می‌گیرد حتی اگر لپ‌تاپ شما هنوز تصویر را داشته باشد.
+
+تصویر چندمعماری یک نام است که به فهرست پلتفرم‌ها اشاره می‌کند. لپ‌تاپ ARM و سرور AMD نباید تصادفاً لایهٔ معماری غلط را اجرا کنند. اگر فقط روی معماری خودتان build کنید و به سرور دیگر push کنید، کانتینر آنجا با خطای فرمت اجرایی می‌میرد، نه با خطای سفارش. ساخت چندمعماری باید عمدی باشد.
+
+## بیرون بردن، دیسک، و ردّ محتوا
+
+`save` و `load` تصویر را به فایل منتقل می‌کنند وقتی رجیستری در دسترس نیست. این فایل قالب است نه پشتیبان پایگاه. سفارش‌های مشتری ۴۲ داخل آن نیستند. وارد کردن این فایل روی ماشین دیگر همان لایه‌ها را می‌سازد، به شرطی که نسخه و معماری جور باشد.
+
+لایه‌های قدیمی، کانتینرهای متوقف، و تصویرهای بدون برچسب دیسک را پر می‌کنند. `docker system df` نشان می‌دهد فضا کجا رفته است. prune تصویرهای بدون استفاده را پاک می‌کند. اگر کانتینر در حال اجرایی به تصویر وابسته باشد، آن تصویر نمی‌رود. اگر حجمی را با prune داده پاک کنید، ردیف‌های پایگاه آزمایش هم می‌روند. قبل از پاک‌سازی بپرسید این لایه فقط زبالهٔ build است یا تنها کپی محلی تصویری که هنوز رجیستری ندارد.
+
+برای تصویر تولیدی، فهرست اجزا و منشأ ساخت کمک می‌کند بدانید این `orders:1.4` از کدام Dockerfile و کدام وابستگی آمده است. این جای آزمون امنیتی را نمی‌گیرد، ولی وقتی فردا آسیب‌پذیری در تصویر پایه اعلام شود، می‌دانید کدام برچسب را باید دوباره بسازید. خطای رایج این است که برچسب را جلو ببرید و کانتینر در حال اجرا را دوباره نسازید. رجیستری نسخهٔ جدید را دارد و فرایند زنده هنوز لایهٔ قدیمی در حافظه است. تا recreate یا استقرار تازه، مشتری ۴۲ همان کد قبلی را می‌بیند.
+
+مسیر انتشار این است. ساخت محلی لایه را روی دیسک می‌گذارد. برچسب اسم متحرک است. push اثر را به رجیستری می‌برد. pull روی ماشین دیگر همان لایه را می‌آورد فقط اگر برچسب یا digest هنوز به همان محتوا اشاره کند. اجرای کانتینر تازه است که کد جدید را به درخواست سفارش وصل می‌کند. فصل بعد متغیر و راز و سلامت را روی همان کانتینر در حال اجرا می‌گذارد، چون تصویری که رمز را داخل لایه پخته باشد دیگر با چرخاندن رمز عوض نمی‌شود مگر دوباره ساخته شود.
+
+---
+
+**قبلی:** [Compose](09-docker-compose-multi-container-apps.md) | **بعدی:** [محیط، راز و سلامت](11-environment-config-secrets-and-health.md)

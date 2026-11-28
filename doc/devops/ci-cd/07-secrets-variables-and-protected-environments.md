@@ -26,237 +26,39 @@
  }
 </style>
 
-# ۷. Secret، Variable و Environment محافظت‌شده
+# ۷. راز به آزمون نمی‌رسد و به تولید بی‌اجازه هم نه
 
-Pipeline بدون Secret نمی‌تواند به Registry یا سرور Deploy کند؛ با Secret بد، همان Pipeline بزرگ‌ترین حفرهٔ تیم می‌شود. این فصل مدیریت راز و تفکیک Environment است — قبل از هر `deploy.yml`.
+**هدف یادگیری:** بگویید کدام مقدار سرویس سفارش اگر لو برود اجازهٔ استقرار یا خواندن داده را می‌دهد، چرا job آزمون آن را نمی‌بیند، و چرا درخواست از انشعاب غریبه نباید هم‌زمان کد ناشناس و راز مخزن را اجرا کند.
 
-**هدف یادگیری:** تفاوت Secret، Variable و Environment را بگویید؛ Secret را در GitHub بسازید و در Job مصرف کنید؛ Permission حداقل و ممنوعیت چاپ را رعایت کنید.
+**پیش‌نیاز:** [فصل ۶ — لایه‌های کیفیت و دروازهٔ ادغام](06-build-test-lint-and-quality-gates.md)
 
-**پیش‌نیاز:** [فصل ۶ — Quality Gate](06-build-test-lint-and-quality-gates.md)
-
-**خروجی پایان فصل:** Job تست بدون Secret Prod اجرا می‌شود؛ Job استقرار فقط روی Environment مشخص و با Approval فرضی طراحی شده؛ می‌دانید چرا Fork PR خطرناک است.
-
-**قبلی:** [فصل ۶ — Build، Test، Lint و Quality Gate](06-build-test-lint-and-quality-gates.md) | **بعدی:** [فصل ۸ — Trigger، Branching و Check](08-triggers-branching-and-pull-request-checks.md)
+**خروجی پایان فصل:** راز را از متغیر پیکربندی جدا می‌کنید، مجوز توکن را کم می‌کنید، و استقرار تولید را پشت محیط محافظت‌شده می‌گذارید.
 
 ---
 
-## ۷.۱ سه نوع مقدار
+## اگر افشا قدرت بدهد، راز است
 
-| نوع | نمونه | در Git؟ | در لاگ؟ |
-|-----|--------|---------|---------|
-| Config غیرحساس | `NODE_ENV=staging`، URL عمومی API | گاهی بله (`.env.example`) | معمولاً اشکال ندارد |
-| Variable سازمانی | `REGION=eu-west-1` | نه لزوماً؛ در Settings Platform | معمولاً نه Secret |
-| Secret | رمز DB، `NPM_TOKEN`، کلید SSH | **هرگز** | باید Mask شود |
+نشانی عمومی API و نام محیط را می‌شود در نمونهٔ بدون مقدار commit کرد تا توسعه‌دهنده بداند چه کلیدی لازم است. خود `.env` را نه. متغیر سازمانی مثل منطقه، در تنظیم سکو می‌ماند و معمولاً راز نیست. رمز پایگاه، نشانهٔ رجیستری، و کلید ورود اگر به دست دیگری برسد، استقرار، خواندن سفارش مشتری ۴۲، یا جعل هویت سرویس را ممکن می‌کند. این سومی هرگز در گیت، مسئله، یا تصویر نیست. در لاگ هم نباید عین خودش بیاید.
 
-`.env` را Commit نکنید. `.env.example` با کلید خالی را Commit کنید تا Developer بداند چه چیزهایی لازم است.
+سکو مقدار را در تنظیم مخزن یا سازمان نگه می‌دارد و فقط با نام به job تزریق می‌کند. اگر نام را غلط بنویسید، اغلب رشتهٔ خالی می‌رسد و ورود به رجیستری بی‌صدا می‌شکند، نه اینکه خطا بگوید راز گم شده. راز سازمان را می‌توان به چند مخزن محدود کرد. راز محیط فقط وقتی تزریق می‌شود که job همان نام محیط را اعلام کرده باشد. محیط می‌تواند بازبین بخواهد، کمی صبر کند، و فقط از شاخهٔ `main` اجازه بدهد. تا بازبین تأیید نکند، job تولید منتظر می‌ماند. این همان فاصلهٔ تحویل تا استقرار است که فصل‌های بعد باز می‌کنند. آزمون و lint معمولاً هیچ راز تولیدی نمی‌خواهند. یکپارچگی حداکثر رمز پایگاه تست داخل همان job است. اگر یک راز همه‌کاره به همهٔ jobها برسد، اسکریپت آزمون یا اقدام مخرب همان مسیر را به تولید دارد.
 
-قانون: اگر افشای مقدار به مهاجم اجازهٔ Deploy، خواندن داده، یا جعل هویت بدهد، Secret است.
+توکن خودکار job را صریح کم کنید. آزمون فقط خواندن کد می‌خواهد، نه نوشتن بسته و نه نوشتن شناسه. نوشتن بسته فقط مال job انتشار است. نوشتن روی درخواست ادغام فقط اگر واقعاً نظر وضعیت می‌گذارید. نوشتن شناسه برای ورود کوتاه‌مدت به ابر است و بی‌دلیل به آزمون نمی‌رسد. جزئیات آن ورود مال فصل امنیت زنجیره است. تا آن‌جا، کلید بلندمدت داخل راز بهتر از کلید داخل گیت است و هنوز باید عوض شود. وقتی کسی از تیم می‌رود یا مقدار در لاگ دیده شد، ابطال همان روز است نه «بعداً».
 
----
+## ماسک کامل نیست و انشعاب غریبه زمینهٔ شما نیست
 
-## ۷.۲ Secret در GitHub Actions
+سکو سعی می‌کند مقدار راز را در لاگ ستاره کند. اگر آن را به الفبای دیگر ببرید یا تکه‌تکه چاپ کنید، ماسک دیگر همان رشته را نمی‌شناسد. ردگیری پوسته همهٔ متغیرها را نشان می‌دهد. بارگذاری `.env` به‌عنوان مصنوع، نشت پایدار است چون دانلودش از اجرای لاگ جدا می‌ماند. اگر برنامه رشتهٔ اتصال را در پوشش یا گزارش بنویسد، همان فایل راز را نگه می‌دارد. برای اطمینان از وجود راز، طول را بسنجید یا خالی بودن را خطا کنید. خود مقدار را در فرمان چاپ نکنید.
 
-مسیر: Repository → Settings → Secrets and variables → Actions → New repository secret.
+مخزن عمومی به‌طور پیش‌فرض راز را به گردش‌کار درخواست ادغام از انشعاب نمی‌دهد. این محدودیت عمدی است. اگر کد پیشنهادی غریبه هم‌زمان راز را ببیند، می‌تواند آن را به جایی بیرون بفرستد. رویدادی که در زمینهٔ شاخهٔ پایه اجرا می‌شود و در عین حال کد درخواست را checkout می‌کند، همین دیوار را سوراخ می‌کند. تا وقتی آن مدل را دقیق نخوانده‌اید روشنش نکنید. قاعده تا فصل امنیت این است: روی درخواست ناشناس کد را بدون راز اجرا کنید. انتشار و استقرار فقط از شاخهٔ داخلی بعد از ادغام. runner خودمیزبان به‌علاوهٔ درخواست عمومی یعنی ماشین شما کد غریبه را اجرا می‌کند. این ترکیب را بی‌نقشه راه نیندازید.
 
-مصرف:
+| job | چه رازی مجاز است |
+|---|---|
+| lint و آزمون واحد | هیچ، یا کلید جعلی تست |
+| یکپارچگی | فقط رمز پایگاه همان سرویس تست |
+| استقرار تمرین | اعتبار همان محیط |
+| استقرار تولید | اعتبار تولید، آن هم پشت بازبین محیط |
 
-```yaml
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    environment: staging
-    env:
-      REGISTRY_URL: ghcr.io
-    steps:
-      - uses: actions/checkout@v4
-      - name: Login
-        env:
-          TOKEN: ${{ secrets.REGISTRY_TOKEN }}
-        run: echo "$TOKEN" | docker login ghcr.io -u USER --password-stdin
-```
-
-نکات:
-
-- به Secret از طریق `secrets.NAME` دسترسی دارید؛ اگر تعریف نشده باشد رشتهٔ خالی است و Login بی‌صدا می‌شکند — نام را دقیق بگذارید؛
-- Organization Secret می‌تواند به Repoهای منتخب برسد؛
-- Environment Secret فقط وقتی Job `environment: name` دارد تزریق می‌شود.
-
-Environment در GitHub (Settings → Environments) می‌تواند داشته باشد:
-
-- Required reviewers (Approve قبل از Job)؛
-- Wait timer؛
-- محدود کردن Branchهای مجاز (`main` فقط)؛
-- Secret جدا برای `staging` و `production`.
-
-```yaml
-jobs:
-  deploy-prod:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: production
-      url: https://app.example.com
-    steps:
-      - run: echo "deploy using secrets of production"
-```
-
-تا وقتی Reviewer Approve نکند، Job در وضعیت waiting می‌ماند. این مکانیزم قلب Continuous Delivery است — [فصل ۱۲](12-continuous-delivery-vs-deployment.md).
+پس اثر روی سفارش این است که کامیت قرمز نه راز تولید را دیده و نه بستهٔ تولید را ساخته. بستهٔ سبز بعدی باید همان بایتی باشد که ساخته شده، نه ساختی تازه با رازی که وسط راه عوض شده. فصل بعد می‌گوید کدام رویداد اصلاً حق دارد این jobها را بیدار کند.
 
 ---
 
-## ۷.۳ `permissions` و `GITHUB_TOKEN`
-
-هر Job یک `GITHUB_TOKEN` می‌گیرد. پیش‌فرض تاریخی گاهی دسترسی نوشتن زیاد داشت. صریح بنویسید:
-
-```yaml
-permissions:
-  contents: read
-```
-
-اگر Job باید Package به GitHub Packages بفرستد:
-
-```yaml
-permissions:
-  contents: read
-  packages: write
-```
-
-اگر Checkout روی PR و Push کامنت وضعیت:
-
-```yaml
-permissions:
-  contents: read
-  pull-requests: write
-```
-
-حداقل Privilege یعنی Job `test` هرگز `packages: write` یا `id-token: write` بی‌دلیل ندارد. `id-token: write` برای OIDC است — [فصل ۱۷](17-security-supply-chain-oidc-and-secrets.md).
-
----
-
-## ۷.۴ Mask، چاپ و نشت از طریق Artifact
-
-GitHub سعی می‌کند مقدار Secret را در لاگ `***` کند. این محافظ کامل نیست:
-
-- اگر Secret را `base64` کنید یا خرد کنید، Mask ممکن است از دست برود؛
-- Debug `set -x` در Bash همهٔ متغیرها را چاپ می‌کند؛
-- Upload کردن `.env` به‌عنوان Artifact نشت است؛
-- Coverage یا لاگ برنامه اگر Connection String را echo کند، در Artifact می‌ماند.
-
-ممنوع:
-
-```yaml
-- run: echo ${{ secrets.REGISTRY_TOKEN }}   # نکنید
-```
-
-حتی برای «تست کردن که Secret ست شده»:
-
-```yaml
-- run: |
-    if [ -z "${TOKEN}" ]; then echo "TOKEN missing"; exit 1; fi
-    echo "TOKEN is set (${#TOKEN} chars)"
-  env:
-    TOKEN: ${{ secrets.REGISTRY_TOKEN }}
-```
-
-طول چاپ شود کافی است؛ خود مقدار نه.
-
----
-
-## ۷.۵ متغیرهای محیط لایه‌ای
-
-ترتیب رایج: Variable سازمانی → Repo → Environment → Job `env` → Step `env`.
-
-```yaml
-env:
-  NODE_ENV: test   # سطح Workflow
-
-jobs:
-  unit:
-    env:
-      LOG_LEVEL: warn
-    steps:
-      - env:
-          LOG_LEVEL: debug
-        run: npm test
-```
-
-برای مقادیر غیر Secret که بین محیط‌ها فرق می‌کند (`API_BASE_URL`)، Environment Variable در GitHub مناسب‌تر از Hardcode در YAML است. برای مقادیر یکسان همه جا، YAML خواناتر است.
-
----
-
-## ۷.۶ Fork Pull Request و Secret
-
-اگر Repository عمومی است (یا Fork مجاز است):
-
-- Workflow روی PR از Fork به‌صورت پیش‌فرض به Secretهای Repo دسترسی ندارد؛
-- این محدودیت عمدی است: وگرنه مهاجم یک PR می‌فرستد که Secret را به سرورش `curl` کند؛
-- `pull_request_target` خطرناک است چون در context پایهٔ Repo اجرا می‌شود و ممکن است به Secret برسد در حالی که کد PR را Checkout کرده‌اید.
-
-قانون ساده تا فصل ۱۷:
-
-> روی PR ناشناس، کد PR را اجرا کنید **بدون** Secret. Deploy و Publish فقط از Branch داخلی بعد از Merge.
-
-Self-hosted Runner + PR عمومی ترکیبی پرریسک است؛ Runner شما کد غریبه را اجرا می‌کند.
-
----
-
-## ۷.۷ Secret در Job تست در برابر Job استقرار
-
-| Job | Secret مجاز |
-|-----|-------------|
-| lint / unit | معمولاً هیچ؛ حداکثر کلید تست جعلی |
-| integration | رمز DB داخل Service Container یا Secret تست جدا |
-| build | گاهی Signing key (حساس — جدا کنید) |
-| deploy-staging | Credential Staging |
-| deploy-prod | Credential Prod؛ Environment protection |
-
-اگر یک Secret همه‌کاره به همهٔ Jobها تزریق شود، هر Action مخرب یا اسکریپت تست می‌تواند Prod را بردارد.
-
----
-
-## ۷.۸ جایگزین‌های بهتر از کلید بلندمدت (پیش‌نمایش)
-
-کلید ثابت در Secret بهتر از کلید داخل Git است، ولی هنوز می‌چرخد و لو می‌رود. الگوی بالغ: **OIDC** تا Cloud موقتاً Role بدهد بدون `AWS_SECRET_ACCESS_KEY` بلندمدت. جزئیات در فصل ۱۷. برای شروع، Repository Secret + Environment کافی است.
-
-Rotation: وقتی کسی تیم را ترک می‌کند Token را عوض کنید. وقتی در لاگ لو رفت، فوراً Revoke کنید نه اینکه «بعداً».
-
----
-
-## ۷.۹ نمونهٔ تفکیک دو محیط
-
-```yaml
-jobs:
-  deploy-staging:
-    if: github.ref == 'refs/heads/main'
-    environment: staging
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "deploy staging"
-
-  deploy-production:
-    needs: deploy-staging
-    if: github.ref == 'refs/heads/main'
-    environment: production
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "deploy production after approval"
-```
-
-`production` را با Required reviewers بگذارید؛ `staging` را می‌توانید بدون Approve بگذارید تا Delivery سریع بماند.
-
----
-
-## ۷.۱۰ چک‌لیست
-
-- [ ] هیچ Secret در Git، README، اسکرین‌شات، یا Issue؛
-- [ ] `permissions` حداقلی در Workflow؛
-- [ ] Environment جدا برای Prod با Reviewer؛
-- [ ] Job تست بدون Credential Prod؛
-- [ ] Fork PR با اجرای کد + Secret همزمان ندارید؛
-- [ ] Artifact شامل `.env` نیست.
-
----
-
-**جمع‌بندی:** Secret هویت و اجازه است؛ Environment مرز اجازه و Approval است؛ Token Job باید حداقل Privilege داشته باشد. CI بدون این تفکیک، ماشین نشت است.
-
-**قبلی:** [فصل ۶ — Build، Test، Lint و Quality Gate](06-build-test-lint-and-quality-gates.md) | **بعدی:** [فصل ۸ — Trigger، Branching و Check](08-triggers-branching-and-pull-request-checks.md)
+**قبلی:** [دروازهٔ کیفیت](06-build-test-lint-and-quality-gates.md) | **بعدی:** [رویداد، شاخه، و چه چیزی مستقر می‌شود](08-triggers-branching-and-pull-request-checks.md)

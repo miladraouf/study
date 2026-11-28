@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -26,423 +20,81 @@
  }
 </style>
 
-# ۰۸ — قرارداد API، Versioning و API Gateway
+# قرارداد API، Versioning و API Gateway
 
-Microservices بدون **API Contract (قرارداد API)** پایدار، به سرعت به Coupling (جفت‌شدگی) شکننده و Incident (رخداد) Production تبدیل می‌شوند. این فصل **OpenAPI** و **Protobuf (Protocol Buffers)** را به‌عنوان منبع حقیقت قرارداد معرفی می‌کند؛ **Consumer-Driven Contract (قرارداد مصرف‌کننده‌محور)** را آموزش می‌دهد؛ استراتژی‌های **Versioning (نسخه‌بندی)** و **Backwards Compatibility (سازگاری پس‌رو)** را مقایسه می‌کند؛ و نقش **API Gateway (دروازهٔ API)**، **BFF (Backend for Frontend)** و کنترل‌های Edge (لبه) مثل Rate Limiting (محدودیت نرخ) و Auth (احراز هویت) را روشن می‌سازد.
+**هدف یادگیری:** قرارداد `POST /orders` را قبل از کد ببندید، تغییر را بدون شکستن پیشخوان قدیمی منتشر کنید، و دروازه را لبهٔ نازک نگه دارید.
 
-## فهرست مطالب
+**پیش‌نیاز:** [فصل ۶](06-synchronous-communication-rest-grpc-graphql.md) و [فصل ۷](07-asynchronous-messaging-events-and-brokers.md).
 
-1. [چرا قرارداد API مهم است](#چرا-قرارداد-api-مهم-است)
-2. [OpenAPI برای REST](#openapi-برای-rest)
-3. [Protobuf و gRPC Contract](#protobuf-و-grpc-contract)
-4. [Consumer-Driven Contracts](#consumer-driven-contracts)
-5. [استراتژی‌های Versioning](#استراتژی‌های-versioning)
-6. [Backwards Compatibility](#backwards-compatibility)
-7. [API Gateway: مسئولیت‌ها](#api-gateway-مسئولیت‌ها)
-8. [Anti-Pattern: God Gateway](#anti-pattern-god-gateway)
-9. [BFF و تفکیک از Gateway](#bff-و-تفکیک-از-gateway)
-10. [Rate Limiting و Auth در Edge](#rate-limiting-و-auth-در-edge)
-11. [سناریوی عملی](#سناریوی-عملی)
-12. [اشتباهات رایج](#اشتباهات-رایج)
-13. [تمرین‌ها](#تمرین‌ها)
-14. [جمع‌بندی](#جمع‌بندی)
+**خروجی پایان فصل:** برای افزودن فیلد تازه به سفارش مشتری ۴۲ مسیر Expand-Contract (گسترش و سپس جمع) و جای دروازه در برابر BFF را طراحی می‌کنید.
 
-## اهداف یادگیری
-
-پس از مطالعهٔ این فصل باید بتوانید:
-
-- قرارداد OpenAPI و Protobuf را به‌عنوان Artifact (مصنوعه) قابل Version و Test بنویسید.
-- Consumer-Driven Contract Testing را در CI (یکپارچه‌سازی مداوم) توضیح دهید.
-- URI، Header و Payload Versioning را با Trade-off انتخاب کنید.
-- تغییر Breaking (شکننده) را تشخیص و از آن اجتناب کنید.
-- مسئولیت‌های API Gateway را از Business Logic جدا کنید.
-- Anti-Pattern God Gateway را بشناسید.
-- BFF را از Gateway عمومی تفکیک کنید.
-
-## پیش‌نیاز
-
-- [فصل ۰۷ — پیام‌رسانی ناهم‌زمان، Event و Broker](07-asynchronous-messaging-events-and-brokers.md)
-- [فصل ۰۶ — ارتباط هم‌زمان](06-synchronous-communication-rest-grpc-graphql.md): REST، gRPC، Status Code.
+**قبلی:** [پیام و رویداد](07-asynchronous-messaging-events-and-brokers.md) | **بعدی:** [داده و Saga](09-data-per-service-consistency-and-saga.md)
 
 ---
 
-## چرا قرارداد API مهم است
-
-در Monolith (یک‌پارچه)، Compile-Time (زمان کامپایل) مرز Contract را enforce (اجرا) می‌کند. در Microservices، Contract **شبکه‌ای** است:
-
-```mermaid
-flowchart LR
- Order[Order Service v2] -->|HTTP| Inventory[Inventory Service v1]
- Order -->|Event| Notification[Notification v3]
- Mobile[Mobile App v1.4] --> Gateway[API Gateway]
- Gateway --> Order
-```
-
-بدون Contract صریح:
-
-- تغییر فیلد JSON → Client ناشناخته Down.
-- Event Schema عوض → Consumer Silent Fail (شکست خاموش).
-- «فقط یک فیلد اضافه کردیم» → Breaking برای Client strict.
-
-**Contract** شامل:
-
-- Endpoint/Method/RPC
-- Request/Response Schema
-- Status/Code خطا
-- Versioning Policy (سیاست نسخه‌بندی)
-- SLA (توافق سطح سرویس) و Deprecation (منسوخ‌سازی)
-
----
-
-## OpenAPI برای REST
-
-**OpenAPI** (formerly Swagger) استاندارد de facto برای REST است.
-
-### ساختار پایه
-
-```yaml
-openapi: 3.0.3
-info:
-  title: Order Service API
-  version: 1.2.0
-  description: Order management for e-commerce platform
-servers:
-  - url: https://api.example.com/v1
-    description: Production
-  - url: https://staging-api.example.com/v1
-    description: Staging
-paths:
-  /orders/{orderId}:
-    get:
-      operationId: getOrderById
-      summary: Retrieve order by ID
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: X-Request-Id
-          in: header
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Order found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Order'
-        '404':
-          description: Order not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemDetail'
-components:
-  schemas:
-    Order:
-      type: object
-      required:
-        - orderId
-        - status
-        - createdAt
-      properties:
-        orderId:
-          type: string
-          format: uuid
-        status:
-          type: string
-          enum: [PENDING, PAID, SHIPPED, CANCELLED]
-        totalAmount:
-          type: integer
-          format: int64
-        createdAt:
-          type: string
-          format: date-time
-    ProblemDetail:
-      type: object
-      properties:
-        type:
-          type: string
-        title:
-          type: string
-        status:
-          type: integer
-        detail:
-          type: string
-```
+## ۱. قراردادی که کامپایلر دیگر اجرا نمی‌کند
 
-### Contract-First vs Code-First
+در یک‌پارچه، Compile-Time (زمان کامپایل) مرز قرارداد را اعمال می‌کرد. بعد از شکاف، قرارداد شبکه‌ای است. سفارش نسخهٔ ۲ با HTTP به موجودی نسخهٔ ۱ حرف می‌زند، رویداد را به اعلان نسخهٔ ۳ می‌فرستد، و اپ موبایل ۱.۴ از دروازه به سفارش می‌رسد.
 
-| رویکرد | مزیت | معایب |
-|--------|------|-------|
-| Contract-First | Review قبل از کد؛ Mock Client | نیاز به Discipline |
-| Code-First | سرعت اولیه | Spec drift (انحراف) |
-
-**پیشنهاد Microservices:** Contract-First برای API بین تیم‌ها.
+اگر فیلد JSON بی‌خبر عوض شود، Client ناشناس می‌خوابد. اگر طرح رویداد عوض شود، مصرف‌کننده شکست خاموش می‌دهد. «فقط یک فیلد اضافه کردیم» برای Client سخت‌گیر می‌تواند Breaking (شکننده) باشد.
 
-### Artifact Pipeline
+قرارداد فقط نشانی نیست. نقطهٔ پایانی یا RPC، طرح درخواست و پاسخ، کد خطا، سیاست نسخه، SLA (توافق سطح خدمت) و Deprecation (منسوخ‌سازی) هم جزو آن است. برای REST، OpenAPI استاندارد عملی است.
 
-```text
-openapi.yaml → Review → Mock Server → Contract Test → Implement → Publish to Portal
-```
+سند سفارش سرور عملیاتی و میانی، مسیر `GET /orders/{orderId}`، شناسهٔ عملیات، پارامتر مسیر و سرآیند `X-Request-Id`، پاسخ ۲۰۰ با طرح سفارش و ۴۰۴ با Problem Detail را نام می‌برد. وضعیت‌ها را enum کنید، مثل در انتظار و پرداخت‌شده و ارسال‌شده و لغوشده، و مبلغ را عدد صحیح نگه دارید تا اعشار پول را خراب نکند.
 
-ابزارها: Spectral (Lint)، Prism (Mock)، openapi-generator (Stub).
+Contract-First (قرارداد اول) یعنی بازبینی و Mock قبل از کد. برای API بین‌تیمی همین را انتخاب کنید. Code-First (کد اول) شروع را تند می‌کند و Spec drift (انحراف سند) می‌سازد.
 
----
-
-## Protobuf و gRPC Contract
+خط لوله این است: سند، بازبینی، سرور ساختگی، آزمون قرارداد، پیاده‌سازی، انتشار در پورتال. Spectral برای پرلینت، Prism برای ساختگی، و مولد کد برای Stub به کار می‌آیند. سندی که کسی به‌روز نمی‌کند، قرارداد نیست.
 
-برای gRPC، `.proto` قرارداد است:
-
-```protobuf
-syntax = "proto3";
-
-package order.v1;
-
-option java_package = "com.example.order.v1";
-
-service OrderService {
-  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
-  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
-}
-
-message GetOrderRequest {
-  string order_id = 1;
-}
-
-message GetOrderResponse {
-  Order order = 1;
-}
-
-message Order {
-  string order_id = 1;
-  OrderStatus status = 2;
-  int64 total_amount = 3;
-  google.protobuf.Timestamp created_at = 4;
-}
-
-enum OrderStatus {
-  ORDER_STATUS_UNSPECIFIED = 0;
-  ORDER_STATUS_PENDING = 1;
-  ORDER_STATUS_PAID = 2;
-  ORDER_STATUS_SHIPPED = 3;
-}
-
-message CreateOrderRequest {
-  string customer_id = 1;
-  repeated OrderItem items = 2;
-}
-
-message OrderItem {
-  string sku = 1;
-  int32 quantity = 2;
-}
-
-message CreateOrderResponse {
-  Order order = 1;
-}
-```
-
-### Versioning در Protobuf
-
-- Package: `order.v1`, `order.v2`
-- Field Number هرگز reuse نشود.
-- فیلد جدید = optional semantics (proto3 optional یا default).
-- `reserved` برای فیلدهای حذف‌شده.
-
-```protobuf
-message Order {
-  reserved 4;  // formerly legacy_field
-  reserved "legacy_field";
-  string order_id = 1;
-  // ...
-}
-```
-
----
-
-## Consumer-Driven Contracts
-
-**Provider (ارائه‌دهنده)** API را Publish می‌کند. **Consumer (مصرف‌کننده)** انتظارات خود را به‌صورت Contract Test ثبت می‌کند.
-
-### Pact (ابزار رایج)
-
-```mermaid
-sequenceDiagram
- participant C as Consumer Test
- participant P as Provider
- participant B as Pact Broker
- C->>C: Define expected interaction
- C->>B: Publish consumer contract
- P->>P: Verify against contracts
- P->>B: Publish verification result
- Note over B: Can-I-Deploy check
-```
-
-Consumer Test (مفهومی — JavaScript):
-
-```javascript
-const { PactV3 } = require('@pact-foundation/pact');
+برای gRPC فایل `.proto` منبع حقیقت است. بسته را `order.v1` بگذارید. شمارهٔ فیلد را هرگز دوباره استفاده نکنید. فیلد تازه معنی اختیاری دارد. فیلد حذف‌شده را `reserved` کنید، هم شماره هم نام، تا کسی جایش را با معنی تازه پر نکند. `ORDER_STATUS_UNSPECIFIED` را صفر بگذارید تا مقدار ناشناس خاموش نشکند.
 
-describe('Order API consumer', () => {
-  const provider = new PactV3({
-    consumer: 'MobileApp',
-    provider: 'OrderService',
-  });
-
-  it('gets order by id', async () => {
-    await provider
-      .given('order ord-123 exists')
-      .uponReceiving('a request for order ord-123')
-      .withRequest({
-        method: 'GET',
-        path: '/orders/ord-123',
-        headers: { Accept: 'application/json' },
-      })
-      .willRespondWith({
-        status: 200,
-        body: {
-          orderId: 'ord-123',
-          status: 'PAID',
-        },
-      });
+Consumer-Driven Contract (قرارداد مصرف‌کننده‌محور) یعنی ارائه‌دهنده API را منتشر می‌کند و مصرف‌کننده انتظارش را به‌صورت آزمون ثبت می‌کند. در Pact، آزمون مصرف‌کننده تعامل را تعریف و در Pact Broker منتشر می‌کند. ارائه‌دهنده در برابر همان قراردادها تأیید می‌شود و نتیجه برمی‌گردد.
 
-    await provider.executeTest(async (mockServer) => {
-      const order = await orderClient.getOrder('ord-123', mockServer.url);
-      expect(order.status).toBe('PAID');
-    });
-  });
-});
-```
+Can-I-Deploy می‌گوید این نسخه را می‌شود کنار مصرف‌کننده‌های شناخته‌شده گذاشت یا نه. فایده این است که مصرف‌کننده فقط آنچه لازم دارد را اعمال می‌کند، تغییر شکننده قبل از استقرار کشف می‌شود، و سند از رفتار واقعی زنده می‌ماند. محدودیت این است که فقط تعامل آزمون‌شده پوشش دارد، و قرارداد رویداد به Schema Registry جدا، مثل Avro یا JSON Schema، نیاز دارد. آزمون فقط سمت ارائه‌دهنده، نیمهٔ قرارداد است.
 
-Provider Verification:
+## ۲. نسخه را طوری عوض کنید که پیشخوان قدیمی نمرده باشد
 
-```bash
-pact-verifier \
-  --provider-base-url http://localhost:8080 \
-  --pact-broker-url https://pact.example.com \
-  --provider "OrderService"
-```
+URI Versioning نشانی را عوض می‌کند: `/v1/orders/{id}` و `/v2/orders/{id}`. در گزارش و کش روشن است و برای Client آسان، ولی نشانی تکراری می‌شود و هویت منبع کمی مبهم. Header Versioning نشانی را ثابت نگه می‌دارد، با `Accept: application/vnd.example.order.v2+json` یا `API-Version: 2`.
 
-### فواید
+برای خالص‌گرای REST قشنگ‌تر است و برای API داخلی مناسب، ولی در گزارش کمتر دیده می‌شود و پراکسی باید سرآیند را عبور دهد. نسخه‌گذاری نوع رسانه شبیه همان است، داخل `Content-Type` و پارامتر `version`. پارامتر پرس‌وجو `?version=2` کمتر توصیه می‌شود.
 
-- Consumer فقط آنچه نیاز دارد را enforce می‌کند.
-- Breaking Change قبل از Deploy کشف می‌شود.
-- مستند زنده از رفتار واقعی.
+Parallel Deploy دو استقرار همزمان است و دروازه `/v1` را به یکی و `/v2` را به دیگری می‌فرستد. برای مهاجرت بزرگ به درد می‌خورد. سیاست پیشنهادی برای API عمومی، مسیر یا سرآیند به‌علاوهٔ جدول زمانی منسوخ‌سازی شش تا دوازده ماه است.
 
-### محدودیت
+تغییر سازگار پس‌رو این‌هاست. فیلد اختیاری تازه. نقطهٔ پایانی تازه. مقدار enum تازه، اگر Client ناشناس را نادیده بگیرد. سرآیند پاسخ تازه. تغییر شکننده این‌هاست. حذف یا تغییر نام فیلد. عوض شدن نوع. عوض شدن معنی کد وضعیت. سخت‌تر شدن اعتبارسنجی، طوری که چیزی که دیروز قبول می‌شد امروز ۴۰۰ بدهد. حذف نقطهٔ پایانی.
 
-- فقط Interactionهای Testشده پوشش داده می‌شوند.
-- Event Contract نیازمند Schema Registry (Avro/JSON Schema) جدا است.
-
----
-
-## استراتژی‌های Versioning
-
-### ۱. URI Versioning
-
-```text
-GET /v1/orders/{id}
-GET /v2/orders/{id}
-```
-
-| مزیت | معایب |
-|------|-------|
-| واضح در Log و Cache | URL duplication |
-| آسان برای Client | Resource identity مبهم |
-
-### ۲. Header Versioning
-
-```http
-GET /orders/ord-123 HTTP/1.1
-Accept: application/vnd.example.order.v2+json
-```
-
-یا:
-
-```http
-API-Version: 2
-```
-
-| مزیت | معایب |
-|------|-------|
-| URL پایدار | کمتر visible |
-| RESTful purist | Client/Proxy باید Header را Handle کند |
-
-### ۳. Payload/Media Type Versioning
-
-```http
-Content-Type: application/vnd.example.order+json; version=2
-```
-
-### ۴. Query Parameter (کمتر توصیه)
-
-```text
-GET /orders/ord-123?version=2
-```
-
-### ۵. Parallel Deploy (نسخه هم‌زمان)
-
-```text
-order-service-v1.deployment
-order-service-v2.deployment
-Gateway routes /v1 → v1, /v2 → v2
-```
-
-### مقایسه
-
-| استراتژی | سادگی Client | Gateway | Cache | توصیه |
-|-----------|-------------|---------|-------|-------|
-| URI | ✓✓ | ✓✓ | ✓ | API عمومی |
-| Header | ✓ | ✓ | متوسط | API داخلی |
-| Parallel Deploy | ✓ | ✓✓ | ✓ | Migration بزرگ |
-
-**سیاست پیشنهادی:** URI یا Header + Deprecation Timeline (جدول زمانی) ۶–۱۲ ماه.
-
----
-
-## Backwards Compatibility
-
-### تغییرات Safe (سازگار پس‌رو)
-
-- افزودن فیلد **Optional** جدید
-- افزودن Endpoint جدید
-- افزودن مقدار Enum جدید (اگر Client Unknown را Ignore کند)
-- افزودن Response Header
-
-### تغییرات Breaking
-
-- حذف یا Rename فیلد
-- تغییر Type فیلد
-- تغییر معنای Status Code
-- محدود کردن Validation (قبلاً قبول می‌شد، حالا 400)
-- حذف Endpoint
-
-### Expand-Contract Pattern
-
-```text
-Phase 1 (Expand): v2 alongside v1 — both work
-Phase 2 (Migrate): Clients move to v2
-Phase 3 (Contract): Remove v1
-```
-
-```mermaid
-gantt
- title API Deprecation Timeline
- dateFormat YYYY-MM-DD
- section v1
- Active           :2026-01-01, 2026-09-01
- Deprecated       :2026-06-01, 2026-09-01
- Retired          :2026-09-01, 1d
- section v2
- Development      :2026-04-01, 2026-06-01
- Active           :2026-06-01, 2027-01-01
-```
-
-### Sunset Header
+Expand-Contract سه فاز است. اول گسترش: نسخهٔ ۲ کنار نسخهٔ ۱، هر دو کار می‌کنند. بعد مهاجرت Clientها.
+
+بعد جمع کردن نسخهٔ ۱. سرآیند `Sunset` تاریخ مرگ را می‌گوید، `Deprecation: true` هشدار است، و `Link` با رابطهٔ `successor-version` سند مهاجرت را نشان می‌دهد. اگر کد تخفیف در نسخهٔ ۲ اجباری شود، پاسخ نسخهٔ ۱ را بی‌خبر عوض نکنید که موبایل بترکد.
+
+`/v1/orders` را دست‌نخورده بگذارید. طرح نسخهٔ ۲ را با `discountCode` تهی‌پذیر منتشر کنید. موبایل تازه را با آزمون قرارداد به نسخهٔ ۲ ببرید.
+
+نسخهٔ ۱ را مثلاً تا نود روز یا تا تاریخ غروب زیر نظر ۴۰۰ و ۴۰۴ نگه دارید، بعد بردارید. دروازه دو پیشوند را به دو خوشه می‌فرستد.
+
+## ۳. دروازه لبه است، نه صندوقدار
+
+API Gateway نقطهٔ ورود واحد Client به ریزسرویس‌هاست. وب و موبایل و شریک از آن رد می‌شوند و سفارش و کاتالوگ و کاربر پشتش می‌مانند. مسئولیت مناسبش مسیریابی `/orders` به سرویس سفارش، ختم TLS، اعتبارسنجی JWT یا کلید API، محدودیت نرخ به‌ازای Client یا IP یا کلید، تبدیل سرآیند و بازنویسی مسیر، CORS برای مرورگر، وصل شدن به WAF در لبه، ساختن یا عبور دادن شناسهٔ همبستگی، و قطع مدار سطح مسیر است.
+
+پیاده‌سازی مدیریت‌شده مثل AWS API Gateway و Azure APIM و Apigee است، یا خودمیزبان مثل Kong و NGINX و Envoy و Traefik و KrakenD. مسیر نمونه پیشوند `/api/orders` را با مهلت ده ثانیه به خوشهٔ سفارش می‌فرستد و `X-Forwarded-For` را از نشانی پایین‌دست پر می‌کند.
+
+God Gateway (دروازهٔ خدا) قاعدهٔ کسب‌وکار اجرا می‌کند، تجمیع سنگین داده می‌کند، حالت تراکنش نگه می‌دارد، به پایگاه سرویس‌ها وصل می‌شود، و یک تیم دروازه همهٔ قابلیت‌ها را می‌نویسد. «اگر مبلغ سفارش از حد گذشت تقلب را صدا بزن و تأیید مدیر بگیر» مال سرویس تقلب است، نه مال دروازه. دروازه مسیر و احراز هویت و نرخ است.
+
+نشانهٔ خدا این است که هر قابلیت یک درخواست ادغام روی دروازه می‌خواهد، دروازه از سرویس دامنه بزرگ‌تر است، آزمونش پیچیده‌تر از سرویس است، و استقرار دروازه یعنی استقرار کل محصول. تجمیع را به BFF بدهید. قاعده را به سرویس دامنه. دروازه را لبهٔ نازک نگه دارید.
+
+فرق را روی چای‌فروشی روشن کنید. دروازه مخاطبش همهٔ Clientها و شریک‌هاست، منطقش زیرساخت است، معمولاً یکی است یا به‌ازای منطقه، و GraphQL جایش نیست. BFF مخاطبش یک نوع Client است، منطقش ترکیب API و نمایش است، به‌ازای فرانت تکرار می‌شود، و اغلب GraphQL همین‌جاست.
+
+موبایل بار کوچک می‌خواهد. وب تجمیع بیشتر. شریک مستقیم به دروازه می‌آید.
+
+BFF وب و موبایل هم می‌توانند از همان دروازه برای احراز هویت و نرخ مشترک رد شوند. یک BFF برای وب و موبایل با هم، هر دو تجربه را به سازش بد می‌کشاند.
+
+محدودیت نرخ در لبه چهار شکل رایج دارد. پنجرهٔ ثابت، چند درخواست در دقیقه. پنجرهٔ لغزان، نرم‌تر.
+
+Token Bucket (سطل ژتون) انفجار کوتاه را اجازه می‌دهد. Leaky Bucket (سطل نشتی) نرخ خروجی را ثابت نگه می‌دارد. پاسخ ۴۲۹ با `Retry-After` و سرآیندهای حد و باقی‌مانده و زمان بازنشانی می‌آید.
+
+سطح جهانی از بک‌اند محافظت می‌کند. سطح کلید، توافق شریک است. سطح کاربر، جلوی سوءاستفاده است. فقط سقف جهانی، یک Client پرسر و صدا را از بقیه جدا نمی‌کند.
+
+احراز هویت لبه امضا و انقضا و صادرکنندهٔ JWT را می‌سنجد، برای شریک کلید API دارد، و برای ماشین‌به‌ماشین mTLS دارد. ادعاها را به `X-User-Id` و `X-Scopes` تبدیل می‌کند و به سفارش می‌فرستد. مجوز دامنه هنوز مال سرویس است: آیا این کاربر مالک سفارش است؟
+
+Zero Trust (اعتماد صفر) یعنی سرویس به سرآیند دروازه کورکورانه اعتماد نکند و هویت را خودش هم بسنجد. جزئیات هویت مال فصل امنیت است. طرح GraphQL بدون سقف پیچیدگی، و enum بدون مقدار ناشناس، همان کلاس اشتباه‌اند که تغییر شکننده در نسخهٔ وصله. قرارداد زنده، غروب اعلام‌شده، و لبهٔ نازک، سه چیزی است که `POST /orders` را برای مشتری قدیمی و جدید همزمان زنده نگه می‌دارد. وقتی نسخهٔ ۱ به غروب نزدیک است، پاسخ موفق باید این را بلند بگوید نه در یک کانال جانبی.
 
 ```http
 HTTP/1.1 200 OK
@@ -451,325 +103,12 @@ Deprecation: true
 Link: <https://api.example.com/docs/migration-v2>; rel="successor-version"
 ```
 
----
+دروازه در همان پنجره دو خوشه را زنده نگه می‌دارد: پیشوند `/v1/orders` به استقرار اول و `/v2/orders` به دومی. موبایل قدیمی تا روز غروب همان ۲۰۱ آشنا را می‌گیرد. موبایل تازه کد تخفیف را در طرح نسخهٔ ۲ می‌فرستد و آزمون قرارداد در خط لوله جلوی حذف زودهنگام فیلدی را می‌گیرد که هنوز مصرف‌کننده دارد.
 
-## API Gateway: مسئولیت‌ها
-
-**API Gateway** نقطهٔ ورود واحد Client به Backend Microservices است.
-
-```mermaid
-flowchart TB
- Clients[Web / Mobile / Partners]
- GW[API Gateway]
- subgraph backend [Backend Services]
-   O[Order]
-   C[Catalog]
-   U[User]
- end
- Clients --> GW
- GW --> O
- GW --> C
- GW --> U
-```
-
-### مسئولیت‌های مناسب Gateway
-
-| مسئولیت | توضیح |
-|---------|-------|
-| Routing (مسیریابی) | `/orders` → Order Service |
-| TLS Termination | HTTPS بیرونی |
-| Authentication (احراز هویت) | JWT Validation، API Key |
-| Rate Limiting | per Client/IP/Key |
-| Request/Response Transform | Header injection، Path rewrite |
-| CORS | برای Browser |
-| WAF Integration | در لایه Edge |
-| Correlation ID | تولید/انتقال |
-| Circuit Breaking (پایه) | Route-level (جزئیات فصل ۱۰) |
-
-### Gateway Implementation
-
-- **Managed:** AWS API Gateway، Azure APIM، GCP Apigee
-- **Self-hosted:** Kong، NGINX، Envoy، Traefik، KrakenD
-
-پیکربندی Route نمونه (Envoy-style مفهومی):
-
-```yaml
-routes:
-  - match:
-      prefix: /api/orders
-    route:
-      cluster: order-service
-      timeout: 10s
-    request_headers_to_add:
-      - header:
-          key: X-Forwarded-For
-          value: "%DOWNSTREAM_REMOTE_ADDRESS%"
-```
+اگر هر قابلیت جدید یک تغییر در پیکربندی دروازه بخواهد، دروازه دارد صندوقدار می‌شود. قاعدهٔ «مبلغ از حد گذشت» را به سرویس تقلب برگردانید و در لبه فقط مسیر، هویت و نرخ را نگه دارید. سقف نرخ را هم فقط جهانی نگذارید. شریک پرسر و صدا نباید بودجهٔ مشتری ۴۲ را تمام کند.
 
 ---
 
-## Anti-Pattern: God Gateway
+**جمع‌بندی:** قرارداد را اول بنویسید، تغییر سازگار را از شکننده جدا کنید، نسخهٔ کهنه را با تاریخ غروب جمع کنید، و منطق چای را از دروازه بیرون نگه دارید.
 
-**God Gateway** وقتی است که Gateway:
-
-- Business Logic (قوانین کسب‌وکار) اجرا می‌کند
-- Data Aggregation سنگین انجام می‌دهد
-- Transaction State نگه می‌دارد
-- به Database سرویس‌ها وصل می‌شود
-- تیم فقط یک «تیم Gateway» دارد که همه Featureها را می‌نویسد
-
-```text
-❌ Gateway: "if order.total > 1M then call fraud + manager approval + ..."
-✓ Fraud Service: منطق Fraud
-✓ Gateway: Route + Auth + Rate Limit
-```
-
-### علائم God Gateway
-
-- Pull Request (درخواست ادغام) Gateway برای هر Feature کسب‌وکار
-- Gateway بزرگ‌تر از سرویس‌های Domain
-- Test Gateway پیچیده‌تر از Service
-- Deploy Gateway = Deploy کل محصول
-
-### راه‌حل
-
-- Aggregation → **BFF**
-- Business Rule → **Domain Service**
-- Gateway → **Thin Edge (لبهٔ نازک)**
-
----
-
-## BFF و تفکیک از Gateway
-
-| | API Gateway | BFF |
-|---|-------------|-----|
-| مخاطب | همه Clientها / Partner | یک نوع Client (Web/Mobile) |
-| منطق | Infrastructure | Presentation/API Composition |
-| تعداد | معمولاً 1 (یا per region) | per Frontend |
-| GraphQL | معمولاً نه | اغلب بله |
-
-```mermaid
-flowchart TB
- Mobile[Mobile App] --> MobileBFF[Mobile BFF]
- Web[Web App] --> WebBFF[Web BFF]
- Partner[Partner API] --> GW[API Gateway]
- MobileBFF --> GW
- WebBFF --> GW
- GW --> Services[Microservices]
- Partner --> GW
-```
-
-**Mobile BFF** Payload کوچک؛ **Web BFF** Aggregation بیشتر. **Gateway** Auth و Rate Limit مشترک.
-
----
-
-## Rate Limiting و Auth در Edge
-
-### Rate Limiting
-
-الگوهای رایج:
-
-| الگوریتم | رفتار |
-|----------|-------|
-| Fixed Window | N درخواست در دقیقه |
-| Sliding Window | نرم‌تر |
-| Token Bucket | Burst (انفجار) مجاز |
-| Leaky Bucket | نرخ ثابت خروجی |
-
-```http
-HTTP/1.1 429 Too Many Requests
-Retry-After: 60
-X-RateLimit-Limit: 1000
-X-RateLimit-Remaining: 0
-X-RateLimit-Reset: 1690981200
-```
-
-سطح‌بندی:
-
-- Global: محافظت Backend
-- per API Key/Client: SLA Partner
-- per User: جلوگیری از Abuse (سوءاستفاده)
-
-### Auth در Edge
-
-```mermaid
-sequenceDiagram
- participant C as Client
- participant GW as Gateway
- participant O as Order Service
- C->>GW: Bearer JWT
- GW->>GW: Validate signature, expiry, issuer
- GW->>GW: Extract claims (sub, roles)
- GW->>O: Forward + X-User-Id, X-Scopes
- Note over O: Service-level authorization
-```
-
-**Edge Auth:**
-
-- JWT Validation (امضا، Expiry)
-- API Key برای Partner
-- mTLS (Mutual TLS) برای Machine-to-Machine
-
-**Service Auth:**
-
-- Authorization (مجوز) Domain: «آیا این User مالک Order است؟»
-- **Zero Trust:** Service به Gateway اعتماد کлеان نکند؛ Token/Identity را Verify کند ([فصل ۱۲](12-security-identity-and-zero-trust.md)).
-
----
-
-## سناریوی عملی
-
-### وضعیت
-
-Order Service فیلد `discountCode` را از Optional به Required در v2 تبدیل می‌کند.
-
-### اشتباه (Breaking بدون Version)
-
-```json
-// v1 response — بدون discountCode
-{"orderId": "ord-1", "status": "PAID"}
-
-// تغییر ناگهانی — Mobile crash
-{"orderId": "ord-1", "status": "PAID", "discountCode": null}  // required in code
-```
-
-### درست (Expand-Contract)
-
-**v1** — بدون تغییر:
-
-```text
-GET /v1/orders/{id}
-```
-
-**v2** — Schema جدید:
-
-```yaml
-# openapi v2
-OrderV2:
-  required: [orderId, status, discountCode]
-  properties:
-    orderId: { type: string }
-    status: { type: string }
-    discountCode:
-      type: string
-      nullable: true
-```
-
-**Migration:**
-
-1. v2 Deploy با `/v2/orders`
-2. Mobile 1.5 → v2 (Contract Test در CI)
-3. Sunset v1 در ۹۰ روز
-4. Monitor 404/400 on v1
-
-### Gateway Route
-
-```yaml
-routes:
-  - match: { prefix: /v1/orders }
-    route: { cluster: order-service-v1 }
-  - match: { prefix: /v2/orders }
-    route: { cluster: order-service-v2 }
-```
-
----
-
-## اشتباهات رایج
-
-### ۱. Spec که کسی Update نمی‌کند
-
-Code-First بدون CI Check → Spec غیرواقعی.
-
-### ۲. Breaking Change در Patch Version
-
-Semantic Versioning: `MAJOR.MINOR.PATCH` — Breaking فقط MAJOR.
-
-### ۳. حذف Version بدون Sunset
-
-Partner ناگهان Down.
-
-### ۴. God Gateway
-
-تمام Logic در Lua/Plugin Gateway.
-
-### ۵. BFF مشترک برای Web و Mobile
-
-Coupling Frontendها؛ BFF جدا.
-
-### ۶. Contract Test فقط Provider
-
-بدون Consumer Pact → Consumer شکسته می‌ماند.
-
-### ۷. Enum بدون Unknown Handling
-
-Client قدیمی روی Enum جدید Crash.
-
-### ۸. Rate Limit فقط Global
-
-یک Partner کل سهمیه را می‌خورد.
-
-### ۹. Trust Gateway Headers بدون Verify
-
-`X-User-Id` جعل‌شده از داخل شبکه.
-
-### ۱۰. GraphQL Schema بدون Complexity Limit
-
-Query عمیق Gateway را Down می‌کند.
-
----
-
-## تمرین‌ها
-
-### تمرین ۱ — OpenAPI
-
-OpenAPI برای `POST /orders` و `GET /orders/{id}` با ProblemDetail بنویسید.
-
-### تمرین ۲ — Breaking یا Safe
-
-تشخیص دهید:
-
-1. افزودن `notes` optional
-2. تغییر `totalAmount` از int به string
-3. افزودن `CANCELLED` به enum status
-4. حذف `customerId` از response
-
-### تمرین ۳ — Versioning Strategy
-
-برای API Partner با 50 Client خارجی URI vs Header را انتخاب و توجیه کنید.
-
-### تمرین ۴ — Gateway vs BFF
-
-Feature «صفحهٔ Checkout» — چه چیزی در Gateway، BFF و Order Service؟
-
-### تمرین ۵ — Pact Flow
-
-Consumer `Inventory` انتظار `OrderCreated` Event با فیلدهای خاص دارد. Contract Test چگونه طراحی می‌شود؟
-
-### تمرین ۶ — Deprecation Plan
-
-Timeline 90 روزه برای Retire `/v1/orders` بنویسید.
-
----
-
-## جمع‌بندی
-
-**API Contract** با OpenAPI (REST) و Protobuf (gRPC) منبع حقیقت مشترک بین تیم‌هاست. **Consumer-Driven Contracts** شکستن Consumer را قبل از Production می‌گیرد. **Versioning** URI/Header با **Expand-Contract** و **Sunset Header** Migration امن می‌سازد. **Backwards Compatibility** با افزودن Optional، نه حذف ناگهانی.
-
-**API Gateway** Thin Edge برای Route، Auth، Rate Limit و TLS است — نه God Gateway. **BFF** Composition برای Client خاص. Rate Limit و Auth در Edge شروع می‌شود؛ Authorization Domain در Service. فصل بعد [دادهٔ هر سرویس و Saga](09-data-per-service-consistency-and-saga.md) Contract داده را تکمیل می‌کند.
-
-## خروجی پایان فصل
-
-پس از این فصل باید بتوانید:
-
-- OpenAPI/Protobuf Contract بنویسید و در CI Lint/Verify کنید.
-- Consumer-Driven Contract Testing را راه بیندازید.
-- Versioning و Deprecation Policy تعریف کنید.
-- Breaking Change را تشخیص دهید.
-- Gateway Thin و BFF جدا طراحی کنید.
-- Rate Limiting و Auth Edge را پیکربندی کنید.
-
----
-
-**قبلی:** [فصل ۰۷ — پیام‌رسانی ناهم‌زمان، Event و Broker](07-asynchronous-messaging-events-and-brokers.md)
-
-**بعدی:** [فصل ۰۹ — دادهٔ هر سرویس، Consistency و Saga](09-data-per-service-consistency-and-saga.md)
+**قبلی:** [پیام و رویداد](07-asynchronous-messaging-events-and-brokers.md) | **بعدی:** [داده و Saga](09-data-per-service-consistency-and-saga.md)

@@ -26,228 +26,30 @@
  }
 </style>
 
-# ۰۹. تزریق Env در Kubernetes
+# ۹. پاد رشته را روی فرایند می‌گذارد و اسپرینگ همان را می‌خواند
 
-**هدف یادگیری:** با `env`، `envFrom`، ConfigMap و Secret مقادیر را به Container بدهید طوری که Spring آن‌ها را بخواند.
+**هدف یادگیری:** بگویید نشانی پایگاه سرویس سفارش از نقشه می‌آید و رمز از راز، چرا مقدار ثابت داخل مشخصات پاد جای رمز نیست، و چرا ویرایش نقشه به‌تنهایی فرایند زنده را عوض نمی‌کند.
 
-**پیش‌نیاز:** [فصل ۰۸](08-process-env-to-spring-property.md)
+**پیش‌نیاز:** [فصل ۸ — از متغیر فرایند تا ویژگی](08-process-env-to-spring-property.md)
 
-**خروجی پایان فصل:** یک Deployment کامل با ConfigMap برای تنظیمات غیرحساس و Secret برای پسورد می‌نویسید.
-
-**قبلی:** [از Env پردازه تا Property](08-process-env-to-spring-property.md) | **بعدی:** [Mount فایل Config](10-volume-mount-and-spring-config-location.md)
+**خروجی پایان فصل:** یک استقرار می‌نویسید که تنظیم غیرحساس را از نقشه و رمز را از راز، با همان نام‌های قرارداد اسپرینگ، به کانتینر می‌دهد.
 
 ---
 
-## ۱. سه شکل تزریق Env
+## سه شکل تزریق، یک مقصد
 
-### ۱.۱ مقدار ثابت در Pod Spec
+ساده‌ترین شکل این است که نام و مقدار را مستقیم در مشخصات کانتینر بنویسید. برای پورت و برای نشانی‌ای که محرمانه نیست قابل فهم است. برای رمز مناسب نیست، چون مشخصات در گیت می‌ماند و خروجی توصیف پاد همان مقدار را نشان می‌دهد. شکل دوم نقشه است. کلیدهای غیرحساس مثل پورت، نشانی پایگاه، و نشانی پرداخت در شیء جدا می‌مانند و پاد یا تک‌تک با ارجاع کلید آن‌ها را برمی‌دارد یا با `envFrom` همه را یکجا به متغیر هم‌نام تبدیل می‌کند. شکل یکجا وقتی خوب است که نام کلیدها همان قرارداد متغیر شما باشد. اگر بخواهید کلید داخل نقشه یک نام کسب‌وکاری باشد و متغیر اسپرینگ نام دیگر، ارجاع تک‌کلید اجازهٔ تغییر نام می‌دهد و `envFrom` نه.
 
-```yaml
-containers:
-  - name: my-app
-    image: registry.example.com/team/my-app:1.0.0
-    env:
-      - name: SERVER_PORT
-        value: "8080"
-      - name: SPRING_DATASOURCE_URL
-        value: jdbc:postgresql://postgres:5432/app
-```
+شکل سوم راز است. نام کاربری و رمز پایگاه در راز می‌مانند و با ارجاع یا با `envFrom` به همان فرایند می‌رسند. مقدار راز را در این فصل و در مخزن ننویسید. ذخیره‌سازی در خوشه اغلب فقط کدگذاری است نه رمزنگاری. رمزنگاری در حال سکون بستگی به تنظیم خود خوشه دارد. برای حساسیت بالا، عامل راز بیرونی یا صندوق سازمان جای مقدار خام در گیت است و فصل امنیت همان انتخاب را باز می‌کند. حداقل همین‌جا این است که راز از نقشه جدا باشد و دسترسی خواندن راز محدود باشد.
 
-ساده؛ برای Secret مناسب نیست (در Git و `kubectl get pod -o yaml` دیده می‌شود).
+اگر دو منبع یک نام را بدهند، ترتیب فهرست مهم است و آخرین برنده می‌شود. این برد گاهی غیرمنتظره است. نشانی تمرین از نقشهٔ دوم روی نشانی تولید می‌نشیند و مشتری ۴۲ به پایگاه اشتباه می‌رود در حالی که تصویر درست است. نام‌ها را طوری بچینید که تداخل تصادفی نباشد.
 
-### ۱.۲ از ConfigMap
+## رشته در لحظهٔ ساخت کانتینر فریز می‌شود
 
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: my-app-config
-data:
-  SERVER_PORT: "8080"
-  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/app
-  PAYMENT_BASE_URL: https://pay.internal.example
-```
+جریان ذهنی همان زنجیرهٔ فصل قبل است. نقشه و راز به محیط کانتینر می‌رسند، ماشین مجازی آن‌ها را می‌خواند، اسپرینگ به ویژگی ترجمه می‌کند، و منبع داده وصل می‌شود. ویرایش نقشه یا راز به‌خودی‌خود فرایند را از نو راه نمی‌اندازد. برای اعمال، یا استقرار را دوباره بچرخانید یا ابزاری هش پیکربندی را در حاشیه‌نویسی بگذارد تا پاد عوض شود. نشانی سرویس داخل خوشه را به‌جای نشانی خام در همان نقشه بگذارید. نام سرویس در فضای نام خودش کوتاه است و نام کامل وقتی پایگاه در فضای نام دیگر است لازم می‌شود. این مقدار مال تصویر نیست.
 
-در Deployment:
+گاهی نام پاد یا نشانی پاد از فیلد خود شیء به متغیر می‌آید. برای لاگ و رد مفید است و برای نشانی پایگاه نیست. اثر قابل مشاهده این است که دو پاد با یک چکیده، اگر نقشه‌شان فرق کند، دو پایگاه مختلف را می‌بینند. فصل بعد وقتی فهرست تو در تو در متغیر جا نمی‌شود، همان پیکربندی را به‌صورت فایل روی دیسک کانتینر می‌گذارد.
 
-```yaml
-env:
-  - name: SERVER_PORT
-    valueFrom:
-      configMapKeyRef:
-        name: my-app-config
-        key: SERVER_PORT
-  - name: SPRING_DATASOURCE_URL
-    valueFrom:
-      configMapKeyRef:
-        name: my-app-config
-        key: SPRING_DATASOURCE_URL
-```
-
-یا یکجا با `envFrom`:
-
-```yaml
-envFrom:
-  - configMapRef:
-      name: my-app-config
-```
-
-`envFrom` هر کلید `data` را به یک Env هم‌نام تبدیل می‌کند — عالی وقتی نام کلیدها همان قرارداد Spring/Env شماست.
-
-### ۱.۳ از Secret
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: my-app-db
-type: Opaque
-stringData:
-  SPRING_DATASOURCE_USERNAME: appuser
-  SPRING_DATASOURCE_PASSWORD: s3cret
-```
-
-```yaml
-envFrom:
-  - secretRef:
-      name: my-app-db
-```
-
-یا `valueFrom.secretKeyRef` برای تک‌کلید.
-
-> Secret در etcd به‌صورت base64 ذخیره می‌شود؛ رمزنگاری در Rest بستگی به تنظیم خوشه دارد. برای حساسیت بالا: External Secrets، Vault، cloud secret store — [فصل ۱۴](14-security-immutable-images-secrets.md).
-
-## ۲. مثال یکپارچه با Spring
-
-`application.yml` داخل Image:
-
-```yaml
-server:
-  port: ${SERVER_PORT:8080}
-spring:
-  datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
-```
-
-Manifestها:
-
-```yaml
 ---
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: my-app-config
-data:
-  SERVER_PORT: "8080"
-  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/app
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: my-app-db
-type: Opaque
-stringData:
-  SPRING_DATASOURCE_USERNAME: appuser
-  SPRING_DATASOURCE_PASSWORD: change-me
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: my-app
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: my-app
-  template:
-    metadata:
-      labels:
-        app: my-app
-    spec:
-      containers:
-        - name: my-app
-          image: registry.example.com/team/my-app:1.0.0
-          ports:
-            - containerPort: 8080
-          envFrom:
-            - configMapRef:
-                name: my-app-config
-            - secretRef:
-                name: my-app-db
-```
 
-جریان ذهنی:
-
-```text
-ConfigMap + Secret
-  → env داخل Container
-  → System.getenv
-  → Spring Property
-  → DataSource
-```
-
-## ۳. `env` در برابر `envFrom`
-
-| | `env` + valueFrom | `envFrom` |
-|---|-------------------|-----------|
-| کنترل | تک‌تک کلیدها؛ می‌توانید Rename کنید | همهٔ کلیدها هم‌نام |
-| Rename | `name: DB_URL` از کلید `url` | خیر — نام کلید = نام Env |
-| تداخل نام | واضح‌تر | اگر دو منبع یک کلید داشته باشند، آخرین برنده است (ترتیب لیست) |
-
-Rename نمونه:
-
-```yaml
-env:
-  - name: SPRING_DATASOURCE_URL
-    valueFrom:
-      configMapKeyRef:
-        name: my-app-config
-        key: jdbc-url
-```
-
-کلید داخل ConfigMap می‌تواند `jdbc-url` باشد؛ Env برای Spring همان `SPRING_DATASOURCE_URL` شود.
-
-## ۴. چه زمانی Config عوض می‌شود؟
-
-- ویرایش ConfigMap/Secret **به‌خودی‌خود Process را ری‌استارت نمی‌کند**؛
-- Env در لحظهٔ **ساخت Container** فریز می‌شود؛
-- بعد از تغییر: `kubectl rollout restart deployment/my-app` یا ابزارهایی که hash Config را در Annotation بگذارند تا Pod عوض شود.
-
-## ۵. اتصال به سرویس‌های داخل خوشه
-
-به‌جای IP خام، اغلب از DNS سرویس Kubernetes استفاده می‌کنید:
-
-```text
-jdbc:postgresql://postgres.payments.svc.cluster.local:5432/app
-```
-
-یا اگر در همان Namespace هستید: `postgres:5432`. این مقدار داخل ConfigMap است — نه داخل Image.
-
-## ۶. متغیرهای از پیش‌تعریف‌شدهٔ Pod
-
-گاهی مفید:
-
-```yaml
-env:
-  - name: POD_NAME
-    valueFrom:
-      fieldRef:
-        fieldPath: metadata.name
-  - name: POD_IP
-    valueFrom:
-      fieldRef:
-        fieldPath: status.podIP
-```
-
-برای لاگ و تریس؛ کمتر برای datasource.
-
-## ۷. جمع‌بندی
-
-- Kubernetes با گذاشتن Env روی Process به Spring غذا می‌دهد.
-- ConfigMap = غیرحساس؛ Secret = حساس.
-- نام کلیدها را با قرارداد Spring/Env هم‌تراز کنید یا Rename کنید.
-- تغییر Config معمولاً نیازمند Restart است.
-
-**چک خروج:** با مثال بخش ۲ Deploy کنید؛ `kubectl exec … printenv SPRING_DATASOURCE_URL` را چک کنید.
+**قبلی:** [از متغیر تا ویژگی](08-process-env-to-spring-property.md) | **بعدی:** [سوار کردن فایل پیکربندی](10-volume-mount-and-spring-config-location.md)

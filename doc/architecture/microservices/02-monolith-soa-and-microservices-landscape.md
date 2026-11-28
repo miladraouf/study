@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -28,458 +22,99 @@
 
 # منظرهٔ معماری: Monolith، SOA و Microservices
 
-این فصل انواع معماری نرم‌افزار سازمانی را از **Classic Monolith (یک‌پارچهٔ کلاسیک)** تا **Microservices** مقایسه می‌کند. هدف نام‌گذاری درست و تشخیص این است که «چند Repository در Git» یا «استفاده از Docker» به‌تنهایی Microservice نیست.
+**هدف یادگیری:** Classic Monolith (یک‌پارچهٔ کلاسیک)، Modular Monolith (یک‌پارچهٔ پیمانه‌ای)، SOA (معماری سرویس‌گرا) و Microservices (ریزسرویس‌ها) را روی همان سفارش چای از هم جدا کنید و توهم پایگاه مشترک را بشناسید.
 
-## فهرست مطالب
+**پیش‌نیاز:** [فصل ۱](01-prerequisites-and-distributed-foundations.md)؛ Process (فرایند)، شبکه، Timeout (مهلت زمانی)، Partial Failure (خرابی جزئی) و Observability (مشاهده‌پذیری).
 
-1. [اهداف یادگیری](#۱-اهداف-یادگیری)
-2. [Classic Monolith](#۲-classic-monolith)
-3. [Modular Monolith](#۳-modular-monolith)
-4. [SOA و ESB](#۴-soa-و-esb)
-5. [Microservices تعریف و ویژگی‌ها](#۵-microservices-تعریف-و-ویژگیها)
-6. [جدول مقایسهٔ جامع](#۶-جدول-مقایسهٔ-جامع)
-7. [مسیر تکاملی معماری](#۷-مسیر-تکاملی-معماری)
-8. [چه چیزی Microservice نیست](#۸-چه-چیزی-microservice-نیست)
-9. [Shared Database Fallacy](#۹-shared-database-fallacy)
-10. [Distributed Monolith](#۱۰-distributed-monolith)
-11. [مثال‌های دنیای واقعی](#۱۱-مثالهای-دنیای-واقعی)
-12. [خطاهای رایج](#۱۲-خطاهای-رایج)
-13. [تمرین‌ها](#۱۳-تمرینها)
-14. [جمع‌بندی](#۱۴-جمعبندی)
-15. [خروجی پایان فصل](#۱۵-خروجی-پایان-فصل)
+**خروجی پایان فصل:** برای `POST /orders` مشتری ۴۲ می‌گویید الان در کدام سبک است، چه وقت استخراج سرویس معنی دارد، و کدام شکل «چند مخزن» در واقع Distributed Monolith (یک‌پارچهٔ توزیع‌شده) است.
 
-## ۱. اهداف یادگیری
-
-پس از پایان این فصل می‌توانید:
-
-- **Classic Monolith**، **Modular Monolith**، **SOA (Service-Oriented Architecture/معماری سرویس‌گرا)** و **Microservices** را با ویژگی‌های کلیدی تعریف کنید؛
-- تفاوت **ESB (Enterprise Service Bus/گذرگاه سرویس سازمانی)** و ارتباط مستقیم سرویس‌ها را توضیح دهید؛
-- جدول Trade-off بین سبک‌های معماری را برای یک Use Case پر کنید؛
-- مسیر تکامل از Monolith به Modular Monolith و سپس استخراج سرویس را ترسیم کنید؛
-- حداقل پنج نشانهٔ «ظاهر Microservice، باطن Monolith توزیع‌شده» را نام ببرید؛
-- **Shared Database Fallacy (توهم پایگاه‌دادهٔ مشترک)** را تشخیص دهید و Risk آن را بیان کنید.
-
-## پیش‌نیاز
-
-[فصل ۱: پیش‌نیازها و مبانی سیستم‌های توزیع‌شده](01-prerequisites-and-distributed-foundations.md) — مفاهیم Process، Network، Timeout، Partial Failure و Observability.
-
-## ۲. Classic Monolith
-
-### ۲.۱ تعریف
-
-**Classic Monolith** یک Application واحد است که:
-
-- یک **Codebase (پایگاه کد)** (یا یک Solution بزرگ)؛
-- یک **Deployment Unit (واحد استقرار)**؛
-- معمولاً یک **Database** مشترک؛
-- همهٔ قابلیت‌ها در یک Process یا Cluster همسان اجرا می‌شوند.
-
-```mermaid
-graph TB
- subgraph Monolith[Monolith Application]
- UI[Web UI Layer]
- BL[Business Logic]
- DA[Data Access]
- end
- DB[(Single Database)]
- UI --> BL --> DA --> DB
-```
-
-### ۲.۲ مزایا
-
-| مزیت | توضیح |
-|------|--------|
-| سادگی Dev | Refactor درون IDE؛ Compile یکجا |
-| Transaction ACID | یک Database، یک Commit |
-| Debug | Stack Trace واحد |
-| Performance | In-Process Call، JOIN SQL |
-| Deploy ساده | یک Artifact |
-
-### ۲.۳ معایب (در Scale سازمانی)
-
-| معیب | توضیح |
-|------|--------|
-| Coupling | تغییر کوچک، Risk کل سیستم |
-| Scaling | کل App Scale می‌شود، نه بخش پرترافیک |
-| Technology Lock-in | یک Stack برای همه |
-| Release Train | همه منتظر یک Release |
-| Cognitive Load | Codebase بزرگ، Onboarding سخت |
-
-### ۲.۴ کی Monolith عالی است؟
-
-- تیم کوچک (مثلاً کمتر از ۸–۱۰ نفر)؛
-- Product در مرحلهٔ **Product-Market Fit** و تغییر سریع Domain؛
-- Traffic متوسط؛
-- نیاز به Experimentation بالا.
-
-> Monolith بد نیست؛ Monolith بدون مرز Module بد است.
-
-## ۳. Modular Monolith
-
-### ۳.۱ تعریف
-
-**Modular Monolith** همان یک Deployment Unit است، اما:
-
-- مرز **Module (پیمانه)** بر اساس Domain یا Business Capability؛
-- Moduleها از API داخلی یا Interface عمومی Module استفاده می‌کنند، نه دسترسی مستقیم به Table یکدیگر؛
-- Database ممکن است فیزیکی یکی باشد ولی **Schema (طرح)** یا Table Ownership تفکیک شده؛
-- Build داخلی می‌تواند Module را جدا Compile کند (**Enforcement** با ArchUnit و مشابه).
-
-```mermaid
-graph TB
- subgraph ModularMonolith[Modular Monolith]
- M1[Orders Module]
- M2[Catalog Module]
- M3[Billing Module]
- end
- DB[(Database — schemas separated)]
- M1 --> DB
- M2 --> DB
- M3 --> DB
- M1 -.->|public API only| M2
-```
-
-### ۳.۲ چرا پلهٔ مهم است؟
-
-Sam Newman و بسیاری از معماران: **Modular Monolith** بهترین نقطهٔ شروع قبل از Microservices. مرز Domain را درون یک Process تمرین می‌کنید؛ وقتی Module واقعاً مستقل شد، استخراج به سرویس شبکه‌ای کم‌Risk‌تر است.
-
-### ۳.۳ نشانهٔ Modular Monolith خوب
-
-- Import مستقیم از `internal` Package Module دیگر ممنوع (Lint/CI)؛
-- هر Module Owner تیم مشخص (یا حداقل Code Owner)؛
-- Migration و Schema per Module؛
-- Test Contract بین Moduleها.
-
-### ۳.۴ Anti-Pattern: Monolith با Package به‌نام Module
-
-فقط پوشهٔ `orders/` و `catalog/` بدون Rule Enforcement، همان Monolith Spaghetti با نام تمیز است.
-
-## ۴. SOA و ESB
-
-### ۴.۱ SOA
-
-**SOA** معماری‌ای است که قابلیت کسب‌وکار را به‌صورت **Service** با قرارداد مشخص (اغلب **SOAP/WSDL**) ارائه می‌دهد. تمرکز روی **Reuse (بازاستفاده)** سرویس‌های سازمانی و **Interoperability (هم‌عملی‌پذیری)** بین سیستم‌های heterogene (ناهمگون).
-
-ویژگی‌های تاریخی SOA:
-
-- سرویس‌های درشت‌تر (Coarse-grained)؛
-- استانداردهای سنگین (WS-*, XML)؛
-- Governance (حاکمیت) مرکزی قوی؛
-- اغلب **Orchestration (هماهنگ‌سازی)** متمرکز.
-
-### ۴.۲ ESB
-
-**ESB** لایهٔ میانی است که:
-
-- Message Routing، Transformation، Protocol Bridging انجام می‌دهد；
-- سرویس‌ها مستقیم به هم وصل نیستند؛ همه از Bus عبور می‌کنند.
-
-```mermaid
-graph LR
- S1[Service A] --> ESB[Enterprise Service Bus]
- S2[Service B] --> ESB
- S3[Service C] --> ESB
- ESB --> S1
- ESB --> S2
- ESB --> S3
-```
-
-### ۴.۳ مشکلات ESB-centric
-
-| مشکل | اثر |
-|------|-----|
-| Smart Pipe | منطق Business در Bus — Bottleneck |
-| Single Point of Failure | Bus down → همه down |
-| Versioning Hell | Transformation برای هر نسخه |
-| Slow Change | تغییر نیازمند تیم Integration |
-
-### ۴.۴ SOA در برابر Microservices
-
-Microservices از SOA الهام گرفته اما:
-
-- سرویس‌های کوچک‌تر با **Autonomous Team (تیم خودمختار)**؛
-- **Smart Endpoints, Dumb Pipes** (Smart Endpoint/نقطهٔ پایان هوشمند، لولهٔ ساده) — منطق در سرویس، Bus فقط Message؛
-- HTTP/JSON یا gRPC به‌جای SOAP؛
-- **Decentralized Governance**؛
-- **Database per Service**.
-
-SOA ≠ Microservices؛ ولی هر دو Service-Oriented‌اند.
-
-## ۵. Microservices تعریف و ویژگی‌ها
-
-### ۵.۱ تعریف کاربردی
-
-**Microservices** سبکی است که سیستم را به مجموعه‌ای از سرویس‌های:
-
-1. **Small enough (به‌اندازهٔ کافی کوچک)** — معمولاً یک Bounded Context یا Business Capability؛
-2. **Independently Deployable (مستقل قابل استقرار)**؛
-3. **Loosely Coupled (س loosely جفت)** — از طریق API/Message؛
-4. **Organized around Business Capabilities (سازمان‌یافته حول قابلیت کسب‌وکار)**؛
-5. **Owned by a Team (متعلق به یک تیم)**.
-
-تعریف Martin Fowler / James Lewis (خلاصه): معماری که سرویس‌ها را به‌صورت مجموعه‌ای کوچک و مستقل Deploy می‌کند، هر کدام در Process خود، با ارتباط سبک (HTTP/Message).
-
-### ۵.۲ ویژگی‌های کلیدی (نه الزام فنی)
-
-| ویژگی | معنی عملی |
-|--------|-----------|
-| Independent Deploy | Deploy سرویس A بدون Redeploy B |
-| Polyglot | زبان/DB متفاوت per service (با احتیاط) |
-| Decentralized Data | DB per service |
-| Design for Failure | Timeout، Circuit Breaker |
-| Infrastructure Automation | CI/CD، IaC |
-
-### ۵.۳ اندازهٔ «Micro»
-
-Micro به معنی «۱۰ خط کد» نیست. معیار:
-
-- یک تیم دو‑پizza (۵–۹ نفر) می‌تواند مالک باشد؛
-- Domain را در سر بگنجاند (Cognitive Load)؛
-- در یک Sprint قابل فهم و تغییر.
-
-سرویس ۵۰۰۰۰۰ LOC با ۴۰ Endpoint god service است، نه Micro.
-
-### ۵.۴ ارتباط
-
-- **Sync**: REST، gRPC
-- **Async**: Kafka، RabbitMQ، SNS/SQS
-- **API Gateway** برای Client خارجی
-
-## ۶. جدول مقایسهٔ جامع
-
-| معیار | Classic Monolith | Modular Monolith | SOA (+ ESB) | Microservices |
-|--------|------------------|------------------|-------------|---------------|
-| Deploy Unit | 1 | 1 | چند، اغلب سنگین | Many small |
-| Data | DB واحد | DB واحد / Schema split | اغلب مشترک/Integrated | DB per service |
-| Coupling | بالا | متوسط (با Rule) | متوسط–بالا (Bus) | پایین (با هزینه شبکه) |
-| Team Structure | یک تیم | چند Module Owner | مرکزی + Integration | Team per service |
-| Transaction | ACID | ACID (محدود cross-module) | Distributed TX سنگین | Saga / Eventual |
-| Tech Stack | یکی | عمدتاً یکی | heterogene | Polyglot ممکن |
-| Operational Cost | پایین | پایین–متوسط | بالا | بالا |
-| Time to Market اولیه | سریع | سریع | کند | کندتر |
-| Scale Independent | خیر | محدود | تا حدی | بله |
-| Best When | Startup، MVP | رشد با مرز Domain | Enterprise Legacy Integration | Scale تیم/Traffic، مرز روشن |
-
-## ۷. مسیر تکاملی معماری
-
-### ۷.۱ Strangler Fig Pattern (پیش‌نمایش)
-
-**Strangler Fig** یعنی تدریجاً قابلیت را از Monolith بیرون بکشید و Route ترافیک را عوض کنید؛ Monolith تا خشک شدن باقی می‌ماند.
-
-```mermaid
-graph LR
- Client --> Proxy[Reverse Proxy / Gateway]
- Proxy -->|new paths| MS[New Microservice]
- Proxy -->|legacy paths| Mono[Legacy Monolith]
-```
-
-### ۷.۲ مسیر پیشنهادی
-
-```
-Phase 1: Classic Monolith (MVP)
-    ↓
-Phase 2: Modular Monolith (enforce boundaries)
-    ↓
-Phase 3: Extract hottest / most independent capability
-    ↓
-Phase 4: More services + Platform (Observability, CI)
-    ↓
-Phase 5: Retire Monolith pieces
-```
-
-### ۷.۳ Big Bang Rewrite خطرناک
-
-«کل سیستم را ۱۸ ماه Microservice می‌کنیم» معمولاً:
-
-- Feature Freeze؛
-- Business از دست می‌رود؛
-- پروژه Cancel.
-
-استخراج تدریجی با Strangler امن‌تر است (فصل ۳ و ۱۷).
-
-### ۷.۴ معیار استخراج اول
-
-کاندید اول معمولاً:
-
-- Traffic بالا، نیاز Scale مستقل؛
-- Release Cycle متفاوت از Core؛
-- Team جدا آماده؛
-- مرز Domain واضح؛
-- کمترین Cross-Transaction با بقیه.
-
-## ۸. چه چیزی Microservice نیست
-
-### ۸.۱ چک‌لیست «نه Microservice»
-
-| ادعا | واقعیت |
-|------|--------|
-| «هر Entity یک سرویس» | Nano-services؛ هزینه شبکه >> منطق |
-| «سه Repo داریم» | Repo ≠ Service boundary |
-| «Kubernetes داریم» | Orchestration ≠ Architecture |
-| «Docker Compose با ۱۰ container» | ممکن است Distributed Monolith |
-| «Team Backend و Team Frontend جدا» | Split تیم ≠ Split Domain |
-| «Layer Split: API / BL / DB services» | Split فنی، نه Business |
-
-### ۸.۲ Layer-based Split
-
-```
-api-service      → فقط Controller
-business-service → فقط Logic
-data-service     → فقط Repository
-```
-
-هر Feature یک Call زنجیره‌ای Cross-Layer می‌خواهد؛ Coupling بدتر، Latency بیشتر، مالکیت مبهم.
-
-### ۸.۳ CRUD Microservices
-
-سرویس «UserCreate»، «UserRead»، «UserUpdate» جدا — Database مشترک — Anti-Pattern کلاسیک.
-
-## ۹. Shared Database Fallacy
-
-### ۹.۱ توهم
-
-«سرویس‌ها جدا‌اند ولی همه به یک PostgreSQL وصل‌اند؛ فقط Table متفاوت.»
-
-اگر:
-
-- سرویس A مستقیم `SELECT` از Table سرویس B بزند؛
-- Migration بدون هماهنگی همه را بشکند؛
-- Transaction Cross-Table بین «سرویس‌ها» با DB Constraint انجام شود؛
-
-**شما Monolith توزیع‌شده دارید**، نه Microservices.
-
-### ۹.۲ چرا خطرناک است؟
-
-```mermaid
-graph TB
- S1[Order Service]
- S2[Inventory Service]
- S3[Payment Service]
- DB[(Shared Database)]
- S1 --> DB
- S2 --> DB
- S3 --> DB
- S1 -.->|direct SQL to inventory table| DB
-```
-
-- Deploy مستقل وهم است (Schema Lock)؛
-- Scaling DB یک نقطهٔ Bottleneck؛
-- هیچ Team مالک Schema کامل نیست؛
-- Refactor به سرویس واقعی سخت می‌شود.
-
-### ۹.۳ راه درست (پیش‌نمایش)
-
-- هر سرویس فقط به Schema/DB خودش؛
-- دادهٔ دیگر از API یا Event؛
-- **Anti-Corruption Layer (لایهٔ ضد فساد)** برای Legacy (فصل ۴).
-
-### ۹.۴ استثناءهای محدود
-
-- **Modular Monolith** با Schema جدا در یک DB Instance (مرحلهٔ گذار)؛
-- Read Replica فقط برای Reporting با Lag پذیرفته‌شده؛
-- Legacy Monolith هنوز Source of Truth تا Strangler کامل شود.
-
-## ۱۰. Distributed Monolith
-
-### ۱۰.۱ تعریف
-
-**Distributed Monolith**: چند Deploy Unit شبکه‌ای که:
-
-- باید با هم Release شوند؛
-- Database یا Schema مشترک دارند؛
-- Sync Call زنجیره‌ای اجباری؛
-- Failure یکی همه را down می‌کند.
-
-بدترین حالت: پیچیدگی Microservices + Coupling Monolith.
-
-### ۱۰.۲ نشانه‌ها
-
-- «Deploy سرویس Payment بدون Order ممکن نیست»
-- Integration Test ۱۵ سرویس برای هر PR
-- Circular Dependency بین سرویس‌ها
-- DBA یک نفر برای «همه Microservices»
-- Version Contract هر هفته Breaking
-
-### ۱۰.۳ درمان
-
-- برگشت به Modular Monolith موقت؛
-- Merge سرویس‌های Coupled؛
-- Async و Event برای Decouple؛
-- مرز Domain را دوباره ترسیم (فصل ۴–۵).
-
-## ۱۱. مثال‌های دنیای واقعی
-
-### ۱۱.۱ E-commerce (ساده‌شده)
-
-| سبک | شکل |
-|-----|-----|
-| Monolith | یک App: catalog + cart + order + payment |
-| Modular | Module جدا، یک Deploy |
-| Microservices | `catalog-service`, `order-service`, `payment-service`, ... |
-
-### ۱۱.۲ Netflix (تاریخچه)
-
-از Monolith به Microservices برای Scale و Velocity تیم؛ هزینه: Platform Engineering عظیم (Chaos Monkey، Spinnaker، ...). درس: Microservices بدون Platform = درد.
-
-### ۱۱.۳ Shopify
-
-Modular Monolith at scale — Monolith بزرگ ولی Module‌بندی قوی؛ استخراج انتخابی. درس: همه به Microservices نیاز ندارند.
-
-## ۱۲. خطاهای رایج
-
-| خطا | پیامد |
-|-----|--------|
-| Microservices برای Resume | Over-engineering |
-| کپی Netflix در Startup ۵ نفره | Bankruptcy عملیاتی |
-| نادیده گرفتن Modular Monolith | مرز ضعیف از روز اول |
-| ESB دوباره با نام «Platform Team» | Bottleneck جدید |
-| Shared DB با نام سرویس جدا | Distributed Monolith |
-
-## ۱۳. تمرین‌ها
-
-### تمرین ۱
-
-سیستم با ۴ Repo، یک PostgreSQL، Foreign Key بین Tableهای سرویس‌های مختلف. نام معماری واقعی چیست؟ سه Risk بنویسید.
-
-### تمرین ۲
-
-برای SaaS B2B با تیم ۶ نفره، Monolith / Modular / Microservices را توصیه کنید با دلیل.
-
-### تمرین ۳
-
-Diagram یک Modular Monolith فروشگاه با Moduleهای Order، Catalog، Shipping.draw با mermaid یا ASCII.
-
-### تمرین ۴
-
-سه سوال بپرسید تا بفهمید ادعای «ما Microservices داریم» درست است یا نه.
-
-<details>
-<summary>راهنمای کوتاه</summary>
-
-**۱**: Distributed Monolith؛ Schema coupling، Deploy وابسته، Scaling DB.
-
-**۲**: Modular Monolith یا Classic Monolith؛ تیم کوچک، مرز Module از الان.
-
-**۳**: (نمونه) Proxy → Modules با interface عمومی؛ DB schemas جدا.
-
-**۴**: آخرین بار یک سرویس بدون بقیه Deploy شد؟ DB مشترک؟ تیم per service؟
-
-</details>
-
-## ۱۴. جمع‌بندی
-
-**Classic Monolith** ساده و برای شروع اغلب درست است.**Modular Monolith** مرز Domain را بدون هزینهٔ کامل شبکه تمرین می‌دهد.**SOA** سرویس‌گرا اما اغلب با ESB و سرویس درشت.**Microservices** استقلال Deploy و تیم را با هزینهٔ Operational و دادهٔ توزیع‌شده می‌خرد.
-
-Microservice واقعی: مرز Business، DB مالکیت‌شده، Deploy مستقل. **Shared Database** و **Layer Split** Anti-Pattern‌اند. مسیر تکامل: MVP Monolith → Modular → Strangler Extract.
-
-## ۱۵. خروجی پایان فصل
-
-- چهار سبک معماری را مقایسه و Use Case هر کدام را نام می‌برید؛
-- Distributed Monolith را از Microservice واقعی تشخیص می‌دهید؛
-- Shared DB Fallacy را در طراحی رد می‌کنید؛
-- آمادهٔ [فصل ۳: Trade-off و سازمان](03-when-to-use-tradeoffs-and-organization.md) هستید.
+**قبلی:** [مبانی توزیع‌شده](01-prerequisites-and-distributed-foundations.md) | **بعدی:** [زمان استفاده و سازمان](03-when-to-use-tradeoffs-and-organization.md)
 
 ---
 
-**قبلی:** [پیش‌نیازها و مبانی توزیع‌شده](01-prerequisites-and-distributed-foundations.md)  
-**بعدی:** [چه زمانی استفاده کنیم؛ Trade-off و سازمان](03-when-to-use-tradeoffs-and-organization.md)
+## ۱. یک پیشخوان، یک Commit
+
+روزهای اول چای‌فروشی یک Classic Monolith است. کاتالوگ، سبد، سفارش، موجودی، پرداخت و اعلان در یک Codebase (پایگاه کد) و یک Deployment Unit (واحد استقرار) زندگی می‌کنند و معمولاً یک Database (پایگاه‌داده) دارند. `POST /orders` مشتری ۴۲ از لایهٔ رابط به منطق و سپس به دسترسی داده می‌رود. در یک Transaction (تراکنش) ACID هم فنجان کم می‌شود، هم پرداخت ثبت می‌شود، هم سفارش ساخته می‌شود.
+
+این سادگی مزیت است، نه عیب. Refactor داخل IDE است، Debug یک Stack Trace (رد پشته) است، JOIN ارزان است، و Deploy یک Artifact (بستهٔ استقرار) است. تا وقتی تیم کوچک است، حدود کمتر از هشت تا ده نفر، محصول هنوز Product-Market Fit (تناسب محصول و بازار) را جست‌وجو می‌کند، ترافیک متوسط است و آزمایش دامنه زیاد است، یک پیشخوان درست است.
+
+یک‌پارچه بد نیست. یک‌پارچهٔ بدون مرز Module (پیمانه) بد است.
+
+فشار وقتی می‌آید که تغییر متن پیامک، ریسک کل پیشخوان را بالا ببرد. فقط موجودی پرترافیک است ولی مجبورید کل برنامه را Scale (مقیاس) کنید. همه منتظر یک Release Train (قطار انتشار) می‌مانند. Codebase آن‌قدر بزرگ می‌شود که ورود نیروی تازه سخت است، و یک Stack برای همه قفل می‌شود.
+
+پلهٔ درست، قبل از شبکه، Modular Monolith است. همان یک واحد استقرار می‌ماند، ولی سفارش و موجودی و پرداخت و اعلان هر کدام Module با API داخلی‌اند و به جدول یکدیگر دست نمی‌زنند. پایگاه ممکن است فیزیکی یکی باشد، به شرطی که Schema (طرح) و مالکیت جدول جدا باشد و Build بتواند پیمانه را جدا Compile کند. Enforcement (اعمال قاعده) با ابزاری مثل ArchUnit، ممنوعیت import از بستهٔ `internal` پیمانهٔ دیگر، مالک مشخص، Migration جدا و آزمون قرارداد بین پیمانه‌ها نشانهٔ سلامت این شکل است.
+
+Sam Newman و بسیاری از معماران همین را بهترین نقطهٔ شروع می‌دانند. مرز Domain (دامنه) را داخل یک Process تمرین می‌کنید و بعد استخراج به شبکه کم‌ریسک‌تر است. پوشهٔ `orders/` و `inventory/` بدون قاعده فقط اسپاگتی با نام تمیز است. `POST /orders` هنوز یک Commit است، ولی دیگر اجازه ندارد برای کم کردن فنجان مستقیم به جدول موجودی برود.
+
+## ۲. گذرگاه سازمانی و معنی «ریز»
+
+SOA قابلیت کسب‌وکار را به‌صورت Service (سرویس) با قرارداد، اغلب SOAP و WSDL، عرضه می‌کند. تمرکز تاریخی‌اش Reuse (بازاستفاده) و Interoperability (هم‌عملی‌پذیری) بین سیستم‌های ناهمگون است. سرویس‌ها درشت‌اند، استانداردها سنگین‌اند (WS-* و XML)، Governance (حاکمیت) مرکزی است، و اغلب Orchestration (هماهنگ‌سازی) در یک جا می‌نشیند.
+
+ESB (گذرگاه سرویس سازمانی) لایهٔ میانی است. مسیریابی، Transformation (تبدیل) و پل پروتکل را انجام می‌دهد و سرویس‌ها مستقیم به هم وصل نیستند. اگر قانون «چای تمام شد، پرداخت را برگردان» داخل گذرگاه بنشیند، Smart Pipe (لولهٔ هوشمند) ساخته‌اید. تغییر گلوگاه می‌شود، گذرگاه نقطهٔ شکست واحد است، هر نسخه یک تبدیل تازه می‌خواهد، و تیم یکپارچه‌سازی جلوی هر اصلاح کوچک می‌ایستد.
+
+ریزسرویس از SOA الهام گرفته ولی همان چیز نیست. سرویس کوچک‌تر است و Autonomous Team (تیم خودمختار) دارد. شعار Smart Endpoints, Dumb Pipes (نقطهٔ پایان هوشمند، لولهٔ ساده) یعنی منطق در سرویس بماند و لوله فقط پیام را ببرد.
+
+قرارداد رایج HTTP و JSON یا gRPC است، حاکمیت نامتمرکز است، و هر سرویس پایگاه خودش را دارد. هر دو سرویس‌گرا هستند. یکی‌شان گذرگاه را مغز سیستم نمی‌کند.
+
+تعریف کاربردی، نزدیک به جمع‌بندی Martin Fowler و James Lewis، پنج شرط دارد. سرویس به‌اندازهٔ کافی کوچک است، معمولاً به اندازهٔ یک Bounded Context (زمینهٔ محدود) یا Business Capability (قابلیت کسب‌وکار). Independently Deployable (مستقل قابل استقرار) است.
+
+Loosely Coupled (سست‌جفت) از راه API یا پیام حرف می‌زند. حول قابلیت کسب‌وکار سازمان یافته و یک تیم مالک آن است. هر کدام Process خود را دارند و ارتباطشان سبک است، HTTP یا پیام.
+
+ویژگی‌هایی که الزام یک ابزار خاص نیستند ولی معنی عملی دارند این‌ها هستند. استقرار پرداخت بدون استقرار دوبارهٔ سفارش. امکان Polyglot (چندزبانه) با احتیاط.
+
+دادهٔ نامتمرکز. طراحی برای شکست با مهلت و Circuit Breaker (قطع‌کنندهٔ مدار). اتوماسیون CI/CD و IaC.
+
+Micro به معنی ده خط کد نیست. معیار این است که یک تیم دو پیتزا، حدود پنج تا نه نفر، بتواند مالک باشد، دامنه در ذهن بماند، و تغییر در یک Sprint فهمیده شود. سرویس پانصد هزار خطی با چهل نقطهٔ پایانی God Service (سرویس خدا) است.
+
+ارتباط بیرونی یا Synchronous (هم‌زمان) با REST و gRPC است، یا Asynchronous (ناهم‌زمان) با Kafka و RabbitMQ و SNS/SQS. Client بیرونی معمولاً از API Gateway (دروازهٔ API) می‌آید، نه از تک‌تک سرویس‌ها. روی سفارش چای، دروازه `POST /orders` را می‌گیرد و بقیه را پنهان می‌کند.
+
+| معیار | یک‌پارچه | پیمانه‌ای | SOA با ESB | ریزسرویس |
+|--------|----------|-----------|------------|----------|
+| استقرار | یکی | یکی | چند و اغلب سنگین | واحدهای کوچک |
+| داده | یک پایگاه | یک پایگاه با طرح جدا | غالباً مشترک | پایگاه به‌ازای سرویس |
+| تراکنش سفارش | ACID | ACID با محدودیت عبور | تراکنش توزیع‌شدهٔ سنگین | Saga و سازگاری نهایی |
+| کی خوب است | نوپا و MVP | رشد با مرز دامنه | یکپارچه‌سازی میراث | مقیاس تیم یا ترافیک با مرز روشن |
+
+هزینهٔ عملیاتی از چپ به راست بالا می‌رود و زمان ورود اولیه به بازار در SOA و ریزسرویس کندتر است. مقیاس مستقل فقط در ریزسرویس جدی است. جفت‌شدگی در ریزسرویس پایین است، به قیمت شبکه.
+
+## ۳. چه چیزی ریزسرویس نیست و چطور بیرون می‌آید
+
+Strangler Fig (الگوی انجیر خفه‌کننده) یعنی قابلیت را کم‌کم از یک‌پارچه بیرون بکشید. Reverse Proxy (پراکسی معکوس) یا دروازه مسیر تازه را به سرویس جدید می‌فرستد و مسیر کهنه را هنوز به میراث. یک‌پارچه تا خشک شدن می‌ماند.
+
+مسیر پیشنهادی همین ترتیب است. یک‌پارچه برای MVP، سپس پیمانه‌ای با مرز اعمال‌شده، سپس استخراج داغ‌ترین قابلیتِ مستقل، سپس سرویس‌های بیشتر به‌همراه Platform (سکو) مشاهده‌پذیری و یکپارچه‌سازی مداوم، و در پایان بازنشستگی تکه‌های یک‌پارچه.
+
+بازنویسی یک‌بارهٔ هجده‌ماهه معمولاً Feature Freeze (توقف قابلیت)، از دست رفتن کسب‌وکار و لغو پروژه است. کاندید اول استخراج کسی است که ترافیک بالا و نیاز به مقیاس مستقل دارد، چرخهٔ انتشارش با هسته فرق می‌کند، تیم جدا آماده است، مرز دامنه روشن است و کمترین تراکنش عبوری را با بقیه دارد. برای چای‌فروشی، اعلان اغلب چنین کاندیدی است. پرداخت به‌خاطر پول دیرتر و با مرز دقیق‌تر بیرون می‌رود.
+
+ریزسرویس این‌ها نیست. هر Entity (موجودیت) یک سرویس، که نانوسرویس است و هزینهٔ شبکه از منطق بیشتر می‌شود. سه Repository (مخزن)، که مرز سرویس نیستند.
+
+داشتن Kubernetes، که ارکستراسیون است نه معماری. Docker Compose با ده کانتینر، که می‌تواند یک‌پارچهٔ توزیع‌شده باشد. جدایی تیم بک‌اند و فرانت، که شکاف دامنه نیست.
+
+برش لایه‌ای `api-service` و `business-service` و `data-service`، که هر قابلیت را به زنجیرهٔ فراخوانی فنی تبدیل می‌کند، تأخیر را زیاد و مالکیت را مبهم می‌کند. سرویس‌های جدا برای ساخت و خواندن و به‌روزرسانی، با پایگاه مشترک، ضدالگوی CRUD کلاسیک است.
+
+توهم Shared Database (پایگاه مشترک) این جمله است: سرویس‌ها جدا هستند ولی همه به یک PostgreSQL وصل‌اند و فقط جدولشان فرق می‌کند. اگر سفارش مستقیم از جدول موجودی `SELECT` بزند، Migration بدون هماهنگی همه را بشکند، یا Constraint پایگاه تراکنش را از روی جدول‌های سرویس‌های مختلف ببندد، یک‌پارچهٔ توزیع‌شده دارید. استقرار مستقل وهم است چون قفل طرح وجود دارد.
+
+پایگاه گلوگاه مقیاس است. هیچ تیمی مالک کامل طرح نیست. بازگشت به سرویس واقعی سخت می‌شود.
+
+راه درست این است که هر سرویس فقط طرح خودش را ببیند و دادهٔ دیگری را از API یا رویداد بگیرد. Anti-Corruption Layer (لایهٔ ضدفساد) برای میراث در فصل زبان دامنه می‌آید. استثناهای محدود روشن‌اند.
+
+پیمانه‌ای با طرح جدا در یک نمونهٔ پایگاه، فقط در مرحلهٔ گذار. رونوشت خواندنی گزارش، با تأخیر پذیرفته‌شده. یک‌پارچهٔ میراث، تا تمام شدن خفه‌کردن تدریجی، هنوز منبع حقیقت است.
+
+Distributed Monolith چند واحد استقرار شبکه‌ای است که باید با هم منتشر شوند، پایگاه یا طرح مشترک دارند، فراخوانی هم‌زمان زنجیره‌ای اجباری است، و خرابی یکی همه را می‌خواباند. پیچیدگی ریزسرویس است به‌علاوهٔ جفت‌شدگی یک‌پارچه. نشانه‌هایش این است که پرداخت را بدون سفارش نمی‌شود مستقر کرد، هر Pull Request آزمون یکپارچهٔ پانزده سرویس می‌خواهد، وابستگی حلقوی هست، یک نفر مدیر پایگاه همهٔ ریزسرویس‌ها است، و قرارداد هر هفته می‌شکند. درمان موقت برگشت به پیمانه‌ای، ادغام سرویس‌های جفت، جداسازی با رویداد، و کشیدن دوبارهٔ مرز دامنه است.
+
+Netflix برای مقیاس و سرعت تیم از یک‌پارچه به ریزسرویس رفت و هزینه‌اش سکوی عظیم مهندسی بود، از جمله Chaos Monkey و Spinnaker. درسش این است که ریزسرویس بدون سکو درد است. Shopify در مقیاس بزرگ پیمانه‌ای ماند و فقط انتخابی استخراج کرد.
+
+درسش این است که همه به ریزسرویس نیاز ندارند. چهار مخزن با یک PostgreSQL و کلید خارجی بین‌جدولی، به هر نامی که باشد، همان یک‌پارچهٔ توزیع‌شده است. کپی Netflix در چای‌فروشی پنج‌نفره، ورشکستگی عملیاتی است. اگر گذرگاه را با نام «تیم سکو» دوباره بسازید، فقط گلوگاه را عوض کرده‌اید.
+
+همان `POST /orders` را در هر سبک دنبال کنید تا اسم‌ها قاطی نشوند. در یک‌پارچه، درخواست داخل یک فرایند می‌ماند و یک Commit هم فنجان را کم می‌کند هم پول را ثبت می‌کند. در پیمانه‌ای، سفارش فقط API عمومی موجودی را صدا می‌زند، حتی اگر هر دو هنوز یک استقرار باشند.
+
+در SOA، درخواست از گذرگاه رد می‌شود و اگر تبدیل وضعیت چای داخل گذرگاه باشد، تغییر منو منتظر تیم یکپارچه‌سازی می‌ماند. در ریزسرویس، دروازه درخواست را به سفارش می‌دهد، سفارش پایگاه خودش را می‌نویسد، و موجودی و پرداخت و اعلان را با قرارداد جدا می‌بیند.
+
+سه سؤال ادعای «ما ریزسرویس داریم» را می‌سنجد. آخرین بار یک سرویس بدون بقیه مستقر شد؟ پایگاه مشترک است یا هر سرویس طرح خودش را دارد؟
+
+تیم به‌ازای سرویس هست یا یک تیم بک‌اند برای همه؟ اگر پاسخ‌ها استقرار هماهنگ و کلید خارجی بین‌جدولی باشد، نام واقعی معماری یک‌پارچهٔ توزیع‌شده است، با ریسک قفل طرح و گلوگاه پایگاه. برای محصول شش‌نفره، توصیه همچنان یک‌پارچه یا پیمانه‌ای است، چون مرز را از حالا تمرین می‌کنید بدون اینکه هزینهٔ شبکه را پیش از درد بخرید.
+
+---
+
+**جمع‌بندی:** ریزسرویس واقعی مرز کسب‌وکار، پایگاهِ تحت مالکیت و استقرار مستقل است. پایگاه مشترک و برش لایه‌ای ضدالگو هستند و مسیر سالم از یک‌پارچهٔ چای‌فروشی به پیمانه و بعد استخراج تدریجی می‌رود.
+
+**قبلی:** [مبانی توزیع‌شده](01-prerequisites-and-distributed-foundations.md) | **بعدی:** [زمان استفاده و سازمان](03-when-to-use-tradeoffs-and-organization.md)

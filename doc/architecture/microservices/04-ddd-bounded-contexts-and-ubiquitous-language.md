@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -28,433 +22,116 @@
 
 # DDD، Bounded Context و زبان مشترک
 
-**Domain-Driven Design (DDD/طراحی دامنه‌محور)** برای Microservices «کتاب کامل» لازم نیست؛ **DDD Lite** کافی است: **Domain (دامنه)**، **Subdomain (زیردامنه)**، **Ubiquitous Language (زبان مشترک)**، **Bounded Context (بافت محدود)**، **Context Map (نقشهٔ بافت)** و **Aggregate (تجمیع)** به‌عنوان مرز **Consistency (سازگاری)**. این فصل مرز Business را قبل از Cut فنی ترسیم می‌کند.
+**هدف یادگیری:** Domain (دامنه)، Ubiquitous Language (زبان فراگیر) و Bounded Context (زمینهٔ محدود) را روی سفارش چای از هم جدا کنید و ببینید «مشتری» در هر زمینه معنی دیگری دارد.
 
-## فهرست مطالب
+**پیش‌نیاز:** [فصل ۲](02-monolith-soa-and-microservices-landscape.md) و [فصل ۳](03-when-to-use-tradeoffs-and-organization.md).
 
-1. [اهداف یادگیری](#۱-اهداف-یادگیری)
-2. [Domain و Subdomain](#۲-domain-و-subdomain)
-3. [Ubiquitous Language](#۳-ubiquitous-language)
-4. [Bounded Context](#۴-bounded-context)
-5. [Context Map و الگوهای Integration](#۵-context-map-و-الگوهای-integration)
-6. [Aggregate به‌عنوان مرز Consistency](#۶-aggregate-بهعنوان-مرز-consistency)
-7. [نگاشت به Microservices](#۷-نگاشت-به-microservices)
-8. [Anti-Corruption Layer](#۸-anti-corruption-layer)
-9. [مثال E-commerce](#۹-مثال-e-commerce)
-10. [خطاهای رایج DDD در Microservices](#۱۰-خطاهای-رایج-ddd-در-microservices)
-11. [تمرین‌ها](#۱۱-تمرینها)
-12. [جمع‌بندی](#۱۲-جمعبندی)
-13. [خروجی پایان فصل](#۱۳-خروجی-پایان-فصل)
+**خروجی پایان فصل:** برای `POST /orders` مشتری ۴۲ یک Context Map (نقشهٔ زمینه) می‌کشید، Aggregate (تجمیع) سفارش را مرز سازگاری می‌دانید، و زمینه را به سرویس نامزد نگاشت می‌کنید.
 
-## ۱. اهداف یادگیری
-
-پس از پایان این فصل می‌توانید:
-
-- **Domain**، **Core Domain** و **Supporting Subdomain** را در پروژهٔ خود تفکیک کنید؛
-- **Ubiquitous Language** را برای یک Capability تعریف و در Code/API منعکس کنید؛
-- **Bounded Context** را از Contextهای مجاور با مثال «Customer» چندمعنا توضیح دهید；
-- **Context Map** با روابط Partnership، Customer-Supplier، Conformist، ACL رسم کنید；
-- **Aggregate Root** و مرز Transaction را در یک Context تشخیص دهید；
-- Bounded Context را به **Candidate Microservice** نگاشت کنید (۱:۱ غالباً، نه همیشه)；
-- **Anti-Corruption Layer (ACL/لایهٔ ضد فساد)** را برای Legacy توضیح دهید.
-
-## پیش‌نیاز
-
-- [فصل ۲: Monolith و Microservices](02-monolith-soa-and-microservices-landscape.md)
-- [فصل ۳: Trade-off و سازمان](03-when-to-use-tradeoffs-and-organization.md)
-
-## ۲. Domain و Subdomain
-
-### ۲.۱ Domain چیست؟
-
-**Domain** حوزهٔ Problem (مسئله) که نرم‌افزار برای آن ارزش می‌سازد — مثلاً «فروش آنلاین»، «لجistik»، «بانکداری خرد».
-
-**Problem Domain** ≠ **Solution Domain**. DDD روی Problem تمرکز می‌کند.
-
-### ۲.۲ Subdomain Types (Eric Evans / Vaughn Vernon)
-
-| نوع | توضیح | سرمایه‌گذاری |
-|-----|--------|--------------|
-| **Core Domain** | م ventaja رقابتی؛ چرا مشتری شما را انتخاب می‌کند | بالاترین؛ بهترین людей |
-| **Supporting Subdomain** | لازم ولی تمایز نمی‌دهد (مثلاً Billing ساده) | متوسط؛ Custom یا Buy |
-| **Generic Subdomain** | Commodity (مثلاً Email، Auth) | Buy/SaaS؛ کمترین Custom |
-
-```mermaid
-graph TB
- subgraph EcommerceDomain[E-commerce Domain]
- Core[Core: Recommendation Engine]
- Sup1[Supporting: Order Fulfillment]
- Sup2[Supporting: Catalog]
- Gen[Generic: Email Notification]
- end
-```
-
-### ۲.۳ Strategic Design
-
-قبل از Microservice، بپرسید:
-
-- Core کجاست؟
-- کدام Subdomain را Outsource می‌کنیم؟
-- کدام را In-house با کیفیت بالا می‌سازیم؟
-
-Microservice روی هر Subdomain = Overkill. Generic را SaaS بگیرید.
-
-### ۲.۴ Domain Expert
-
-**Domain Expert (متخصص دامنه)** کسی است که Business Rule را می‌داند — Product Owner، حسابدار، операات Fulfillment. Developer بدون او Ubiquitous Language نمی‌سازد.
-
-## ۳. Ubiquitous Language
-
-### ۳.۱ تعریف
-
-**Ubiquitous Language** واژگانی است که **Developer** و **Domain Expert** یکسان استفاده می‌کنند — در Meeting، Code، Test، API، Doc.
-
-> اگر در Code `UserAccount` دارید و Business می‌گوید «Member»، Bug در Communication است.
-
-### ۳.۲ مثال Order
-
-| اصطلاح Business | معنی | در Code/API |
-|-------------------|------|-------------|
-| Place Order | ثبت سفارش قطعی | `POST /orders` → status `PLACED` |
-| Order Line | یک ردیف کالا | `OrderLine` entity |
-| Fulfillment | آماده‌سازی و ارسال | Context جدا — نه «Order shipped flag» ساده |
-| Cancel | لغو قبل Ship | `Order.cancel()` — Rule زمانی |
-
-### ۳.۳ Anti-Pattern: Technical Language Leak
-
-```java
-// بد — زبان DB نه Business
-void insertOrderRow(OrderDTO dto)
-
-// بهتر
-void placeOrder(PlaceOrderCommand command)
-```
-
-### ۳.۴ Glossary (واژه‌نامه)
-
-برای هر Bounded Context یک Glossary کوتاه:
-
-```markdown
-## Order Context Glossary
-- **Order**: commitment خریدار به پرداخت مجموعه OrderLine
-- **Placement**: لحظهٔ قطعی شدن — Trigger Payment
-- **Cancellation Window**: ۳۰ دقیقه پس Placement
-```
-
-Glossary را در Repo (`docs/glossary-order.md`) نگه دارید؛ Review در هر Sprint.
-
-### ۳.۵ Event Naming
-
-Eventها Ubiquitous Language carry می‌کنند:
-
-```
-OrderPlaced
-OrderCancelled
-PaymentCaptured
-```
-
-نه `OrderUpdated` مبهم برای همهٔ تغییرات.
-
-## ۴. Bounded Context
-
-### ۴.۱ تعریف
-
-**Bounded Context** مرزی است که درون آن **Model (مدل)** یک معنی واحد دارد. بیرون مرز، همان کلمه معنی دیگر دارد.
-
-### ۴.۲ مثال کلاسیک «Customer»
-
-| Context | Customer یعنی | فیلدهای کلیدی |
-|---------|---------------|---------------|
-| Sales | Lead / Prospect | interestScore, campaign |
-| Billing | Payer | taxId, paymentMethod |
-| Shipping | Recipient | address, deliveryPref |
-| Support | Ticket Owner | tier, history |
-
-یک Table `customers` برای همه = Model انبارشده (Anemic) و Coupling.
-
-### ۴.۳ Bounded Context ≠ Microservice (همیشه)
-
-- یک Context می‌تواند یک Monolith Module باشد；
-- یک Context بزرگ ممکن است ۲ سرویس (موقت) — ولی هدف ۱:۱ برای Autonomy；
-- چند Context کوچک Generic می‌توانند در یک سرویس Platform (با احتیاط).
-
-### ۴.۴ نشانهٔ Context خوب
-
-- Ubiquitous Language مستقل；
-- Aggregate Root مشخص；
-- می‌توان بدون دانستن Internals Context دیگر کار کرد (فقط Public Contract)；
-- تیم Stream-aligned می‌تواند Owner باشد.
-
-```mermaid
-graph LR
- subgraph Sales[Sales Context]
- SC[Customer = Lead]
- end
- subgraph Billing[Billing Context]
- BC[Customer = Payer]
- end
- subgraph Shipping[Shipping Context]
- SHC[Customer = Recipient]
- end
- Sales -->|CustomerId + events| Billing
- Billing -->|InvoicePaid| Sales
-```
-
-## ۵. Context Map و الگوهای Integration
-
-### ۵.۱ Context Map
-
-**Context Map** diagram رابطهٔ بین Contextهاست — نه فقط فلش API.
-
-### ۵.۲ الگوهای رابطه (Strategic DDD)
-
-| الگو | توضیح | Microservices |
-|------|--------|---------------|
-| **Partnership** | دو تیم یکدیگر را برای موفقیت Sync می‌کنند | Shared Roadmap؛ Contract مشترک |
-| **Customer-Supplier** | Upstream (Supplier) API می‌دهد؛ Downstream (Customer) نیاز دارد | SLA Contract؛ Versioning |
-| **Conformist** | Downstream مدل Upstream را بدون ترجمه می‌پذیرد | سریع ولی Coupled |
-| **Anti-Corruption Layer** | Downstream مدل خودش + Translator | Legacy / مدل بد |
-| **Open Host Service** | Protocol عمومی برای چند Consumer | Public API + Published Language |
-| **Shared Kernel** | Subset مشترک Model/Code | **خطرناک** در Microservices — Minimal |
-| **Separate Ways** | Integration نمی‌ارزد | Duplicate Data |
-
-### ۵.۳ مثال Context Map (ASCII)
-
-```
-+----------------+     Customer-Supplier      +----------------+
-| Catalog        | -------------------------> | Recommendation |
-| (Supplier)     |   ProductCatalogUpdated    | (Customer)     |
-+----------------+                            +----------------+
-
-+----------------+     ACL                    +----------------+
-| Order          | <------------------------- | Legacy ERP     |
-|                |   translate ERPOrder       | (External)     |
-+----------------+                            +----------------+
-```
-
-### ۵.۴ Published Language
-
-**Published Language** Contract پایدار بین Contextها — OpenAPI، AsyncAPI، Schema Registry. تغییر با Version.
-
-## ۶. Aggregate به‌عنوان مرز Consistency
-
-### ۶.۱ Aggregate
-
-**Aggregate** Cluster از Entity/Value Object که **Consistency Boundary** هستند. یک **Aggregate Root** درب ورود است.
-
-### ۶.۲ قوانین (خلاصه)
-
-1. Reference فقط با ID به Aggregate دیگر (نه Object Reference Lazy跨 DB).
-2. Transaction یک Aggregate در یک Unit of Work.
-3. Invariant (قاعدهٔ Business) درون Aggregate حفظ شود.
-
-### ۶.۳ مثال Order Aggregate
-
-```
-Order (Root)
- ├── OrderId
- ├── CustomerId (ref only)
- ├── Status
- └── OrderLines[]
-      ├── sku
-      ├── quantity
-      └── unitPrice (snapshot)
-```
-
-- `placeOrder`: یک Transaction روی Order + Lines.
-- `addLine`: اگر Status != DRAFT → reject.
-- Payment در Context دیگر — Event `OrderPlaced`.
-
-### ۶.۴ Aggregate Size
-
-Aggregate بزرگ → Contention (رقابت Lock)؛ کوچک → Consistency Eventual بیشتر.
-
-Rule: **As small as possible but consistent**.
-
-### ۶.۵ Eventual Consistency بین Aggregate/Context
-
-```
-Order Context: OrderPlaced event
-Inventory Context: ReserveStock command
-```
-
-Saga در فصل ۹؛ اینجا فقط مرز را بدانید.
-
-## ۷. نگاشت به Microservices
-
-### ۷.۱ قاعدهٔ پیش‌فرض
-
-**یک Bounded Context → یک Microservice** (Candidate)
-
-استثناء:
-
-- Context خیلی کوچک → Merge با Context مرتبط Same Team
-- Context خیلی بزرگ → Split با Subdomain داخلی (بعداً)
-
-### ۷.۲ Checklist نگاشت
-
-| سوال | اگر «نه» → |
-|------|------------|
-| Ubiquitous Language یکپارچه در Context؟ | شاید دو Context |
-| یک Team مالک؟ | Split Team یا Merge Service |
-| Aggregate Root واضح؟ | Model Design قبل Extract |
-| API Surface قابل مستقل Deploy؟ | Modular Monolith اول |
-| Data Ownership روشن؟ | Shared DB نکنید |
-
-### ۷.۳ Context → Service → Team
-
-```mermaid
-graph TB
- BC[Bounded Context: Checkout]
- MS[checkout-service]
- TM[Stream Team Checkout]
- BC --> MS --> TM
-```
-
-### ۷.۴ Monolith Module → Service
-
-مراحل:
-
-1. Module boundary = Context boundary
-2. Enforce internal API
-3. Separate schema
-4. Extract با Strangler
-5. Replace in-process call با HTTP/Event
-
-## ۸. Anti-Corruption Layer
-
-### ۸.۱ چرا ACL؟
-
-Legacy ERP یا Third-party API مدل زشت/متفاوت دارد. Direct leak به Domain Model شما:
-
-```python
-# بد — ERP model در Core
-def create_order(erp_row: ErpOrderRow):
-    ...
-```
-
-### ۸.۲ ACL Structure
-
-```
-[Your Domain] <---> [Translator/ACL] <---> [External System]
-```
-
-```python
-# مثال مفهومی
-class ErpOrderAdapter:
-    def fetch_order(self, erp_id: str) -> Order:  # Your Domain Type
-        raw = self.erp_client.get(erp_id)
-        return Order(
-            id=OrderId(raw["DOC_NUM"]),
-            lines=[self._to_line(l) for l in raw["ITEMS"]],
-            ...
-        )
-```
-
-ACL در **Infrastructure Layer**؛ Domain خالص بماند.
-
-### ۸.۳ ACL و Microservice
-
-گاه ACL خودش یک **Integration Service** است — نه منطق Core.
-
-## ۹. مثال E-commerce
-
-### ۹.۱ Contexts
-
-| Context | Responsibility | Candidate Service |
-|---------|----------------|-------------------|
-| Catalog | Product, Category, Search | catalog-service |
-| Cart | Session cart (optional) | cart-service یا BFF |
-| Order | Place, Cancel Order | order-service |
-| Payment | Charge, Refund | payment-service |
-| Inventory | Stock reservation | inventory-service |
-| Shipping | Shipment, Tracking | shipping-service |
-| Notification | Email/SMS | notification-service (Generic) |
-
-### ۹.۲ Ubiquitous Language Conflict
-
-**Product** در Catalog (SEO، attributes) vs **Product** در Warehouse (SKU، bin location) — دو Context؛ Link با `skuId`.
-
-### ۹.۳ Flow Place Order (Conceptual)
-
-```mermaid
-sequenceDiagram
- participant O as Order Context
- participant P as Payment Context
- participant I as Inventory Context
- O->>O: Aggregate validate + commit
- O->>P: PaymentRequested (event/command)
- P->>P: Charge aggregate
- P->>O: PaymentCaptured
- O->>I: ReserveStock
- I->>O: StockReserved
- O->>O: OrderConfirmed
-```
-
-### ۹.۴ Context Map E-commerce
-
-- Catalog → Order: **Customer-Supplier** (price snapshot at order time)
-- Order → Payment: **Partnership** (critical path)
-- Order → Legacy Tax: **ACL**
-- Notification: **Conformist** to SaaS provider API
-
-## ۱۰. خطاهای رایج DDD در Microservices
-
-| خطا | توضیح | درمان |
-|-----|--------|--------|
-| Anemic Domain Model | فقط DTO + Service Procedure | Rich Model در Aggregate |
-| Shared Kernel بزرگ | Coupling پنهان | Minimize یا حذف |
-| یک Entity جهانی | God Model | Bounded Context |
-| DDD Ceremony | Event Sourcing اجباری روز اول | DDD Lite |
-| Context = Layer | Technical split | Business Capability |
-| Glossary نادیده | API inconsistent | Ubiquitous Language در OpenAPI |
-| Aggregate Giant | Order + Payment + Ship یک TX | Split Context |
-
-## ۱۱. تمرین‌ها
-
-### تمرین ۱
-
-کلمه «Account» در Banking — سه Context با معنی متفاوت بنویسید.
-
-### تمرین ۲
-
-برای Order + OrderLine Aggregate، دو Invariant Business بنویسید.
-
-### تمرین ۳
-
-Context Map بین Mobile App Team (BFF) و سه Backend Context رسم کنید.
-
-### تمرین ۴
-
-Legacy Mainframe با فیلد `CUST#` — طراحی ACL Interface (pseudo-code).
-
-<details>
-<summary>راهنمای کوتاه</summary>
-
-**۱**: Login Account، Loan Account، Ledger Account — IDs جدا.
-
-**۲**: e.g. حداقل یک Line؛ Cancel فقط قبل Ship؛ Quantity > 0.
-
-**۳**: BFF Conformist یا Orchestrator به API Published.
-
-**۴**: `LegacyCustomerAdapter.toCustomer(cust_num: str) -> Customer`.
-
-</details>
-
-## ۱۲. جمع‌بندی
-
-**DDD Lite** برای Microservices: Domain/Subdomain، **Ubiquitous Language**، **Bounded Context**، **Context Map**، **Aggregate** as Consistency boundary. مرز سرویس از Business می‌آید نه از Layer. **ACL** Legacy را از Core دور نگه می‌دارد. نگاشت پیش‌فرض: یک Context یک Service یک Stream Team — با استثناءهای اندازه و Generic.
-
-بدون Context Map، Split فنی Distributed Monolith می‌سازد.
-
-## ۱۳. خروجی پایان فصل
-
-- Bounded Context پروژهٔ خود را Draft می‌کنید；
-- Glossary و Context Map اولیه دارید；
-- Aggregate Root را برای یک Use Case نام می‌برید；
-- آمادهٔ [فصل ۵: استراتژی‌های تجزیه](05-decomposition-strategies-and-service-boundaries.md) هستید.
+**قبلی:** [زمان استفاده و سازمان](03-when-to-use-tradeoffs-and-organization.md) | **بعدی:** [تجزیه و مرز سرویس](05-decomposition-strategies-and-service-boundaries.md)
 
 ---
 
-**قبلی:** [Trade-off و سازمان](03-when-to-use-tradeoffs-and-organization.md)  
-**بعدی:** [استراتژی‌های تجزیه و مرز سرویس](05-decomposition-strategies-and-service-boundaries.md)
+## ۱. دامنهٔ چای‌فروشی و واژه‌ای که همه یک‌جور می‌گویند
+
+Domain حوزهٔ مسئله است که نرم‌افزار برایش ارزش می‌سازد، مثلاً فروش چای، نه حوزهٔ راه‌حل مثل فریم‌ورک و جدول. Problem Domain (دامنهٔ مسئله) با Solution Domain (دامنهٔ راه‌حل) یکی نیست و DDD (طراحی دامنه‌محور) روی مسئله می‌ماند.
+
+زیردامنه‌ها، به زبان اریک اوانس و وان ورنون، سه جورند. Core Domain (دامنهٔ هسته) مزیت رقابتی است، دلیلی که مشتری شما را انتخاب می‌کند، و بهترین آدم‌ها و بیشترین سرمایه‌گذاری را می‌خواهد. Supporting Subdomain (زیردامنهٔ پشتیبان) لازم است ولی تمایز نمی‌دهد، مثل صورتحساب ساده، و می‌شود ساخت یا خرید.
+
+Generic Subdomain (زیردامنهٔ عام) کالاست، مثل نامه و احراز هویت، و باید خریده یا به‌صورت SaaS گرفته شود با کمترین سفارشی‌سازی. در چای‌فروشی، تجربهٔ ثبت سفارش و ترکیب فنجان می‌تواند هسته باشد، کنترل موجودی پشتیبان، و پیامک عام. ریزسرویس روی هر زیردامنه زیاده‌روی است. عام را نسازید اگر می‌شود خرید.
+
+قبل از شکستن بپرسید هسته کجاست، کدام زیردامنه برون‌سپاری می‌شود، و کدام را داخل با کیفیت بالا می‌سازید. Domain Expert (متخصص دامنه) کسی است که قاعده را می‌داند: صاحب محصول، صندوقدار، مسئول آماده‌سازی. توسعه‌دهنده بدون او زبان مشترک نمی‌سازد.
+
+Ubiquitous Language واژگانی است که توسعه‌دهنده و متخصص در جلسه و کد و آزمون و API و سند یکسان به کار می‌برند. اگر کد `UserAccount` دارد و کسب‌وکار می‌گوید «عضو»، باگ ارتباط است. برای سفارش، Place Order یعنی ثبت قطعی و در API همان `POST /orders` با وضعیت `PLACED` است.
+
+Order Line یک ردیف است، اینجا یک فنجان با `sku` و تعداد. Fulfillment (تحقق) آماده‌سازی و تحویل است و زمینهٔ جدا، نه یک پرچم ساده روی سفارش. Cancel لغو پیش از ارسال است و قاعدهٔ زمانی دارد، نه یک `UPDATE` بی‌نام.
+
+نشت زبان فنی ضدالگوست. `insertOrderRow` زبان پایگاه است. `placeOrder` زبان پیشخوان است.
+
+هر زمینه یک واژه‌نامهٔ کوتاه می‌خواهد و بهتر است در مخزن بماند و هر Sprint مرور شود. سفارش یعنی تعهد خریدار به پرداخت مجموع ردیف‌ها. Placement لحظهٔ قطعی شدن و ماشهٔ پرداخت است.
+
+پنجرهٔ لغو، مثلاً سی دقیقه بعد از ثبت، قاعده است نه نظر. رویدادها همین زبان را حمل می‌کنند: `OrderPlaced`، `OrderCancelled`، `PaymentCaptured`. `OrderUpdated` برای هر تغییری مبهم است و زبان را خراب می‌کند.
+
+## ۲. مرز معنی، و Aggregate به‌عنوان درِ سازگاری
+
+Bounded Context مرزی است که درون آن Model (مدل) یک معنی دارد. بیرون مرز، همان کلمه چیز دیگری است. «مشتری» مثال کلاسیک است و در چای‌فروشی هم می‌شکند.
+
+در فروش، مشتری سرنخ است با امتیاز علاقه. در صورتحساب، پرداخت‌کننده است با شناسهٔ مالیاتی و روش پرداخت. در تحویل، گیرنده است با نشانی.
+
+در پشتیبانی، صاحب تیکت است با سطح و سابقه. یک جدول `customers` برای همه، مدل کم‌خون و جفت‌شدگی است. مشتری ۴۲ در سفارش فقط یک شناسه است.
+
+در پرداخت، همان عدد صاحب کارت است. این دو مدل را در یک کلاس قاطی نکنید.
+
+زمینه همیشه برابر ریزسرویس نیست. یک زمینه می‌تواند پیمانهٔ یک‌پارچه بماند. زمینهٔ خیلی بزرگ ممکن است موقتاً دو سرویس شود، ولی هدف برای خودمختاری معمولاً یک‌به‌یک است.
+
+چند زمینهٔ کوچک عام را با احتیاط می‌شود در یک سرویس سکو گذاشت. نشانهٔ زمینهٔ خوب زبان مستقل، ریشهٔ تجمیع مشخص، توانایی کار فقط با قرارداد عمومی زمینهٔ همسایه، و تیمی است که بتواند مالک جریان باشد.
+
+Aggregate خوشه‌ای از Entity (موجودیت) و Value Object (شیء ارزشی) است که مرز Consistency (سازگاری) هستند. Aggregate Root (ریشهٔ تجمیع) تنها در ورود است. ارجاع به تجمیع دیگر فقط با شناسه است، نه شیء تنبل از آن طرف پایگاه.
+
+تراکنش یک تجمیع را در یک Unit of Work (واحد کار) می‌بندد. Invariant (ناوردا) کسب‌وکار داخل همان تجمیع می‌ماند. سفارش ریشه است، با شناسه، شناسهٔ مشتری به‌صورت ارجاع، وضعیت، و ردیف‌ها.
+
+هر ردیف `sku` و تعداد و `unitPrice` را لحظه‌ای عکس می‌گیرد تا تغییر بعدی کاتالوگ، سفارش دیروز را عوض نکند. `placeOrder` یک تراکنش روی سفارش و ردیف‌هاست. افزودن ردیف اگر وضعیت پیش‌نویس نباشد رد می‌شود. پرداخت در زمینهٔ دیگر است و با رویداد `OrderPlaced` بیدار می‌شود.
+
+تجمیع بزرگ یعنی Contention (رقابت قفل). تجمیع ریز یعنی سازگاری نهایی بیشتر بین مرزها. قاعده این است: تا حد ممکن کوچک، ولی هنوز سازگار. بین تجمیع‌ها و زمینه‌ها سازگاری نهایی عادی است. سفارش می‌گوید ثبت شد. موجودی فرمان رزرو را می‌گیرد. Saga مال فصل داده است. اینجا فقط مرز را بشناسید.
+
+## ۳. نقشهٔ رابطه و لایهٔ ضدفساد
+
+Context Map نمودار رابطه است، نه فقط فلش API. الگوهای طراحی راهبردی را روی همان سفارش بگذارید. Partnership (شراکت) یعنی دو تیم برای موفقیت یکدیگر را هم‌گام می‌کنند و نقشهٔ راه و قرارداد مشترک دارند.
+
+مسیر سفارش و پرداخت اغلب شریک‌اند، چون مسیر بحرانی است. Customer-Supplier (مشتری و تأمین‌کننده) یعنی بالادست API می‌دهد و پایین‌دست نیاز دارد، با SLA و نسخه‌بندی. کاتالوگ برای سفارش تأمین‌کننده است و قیمت را در لحظهٔ ثبت عکس می‌کند.
+
+Conformist (هم‌نوا) مدل بالادست را بی‌ترجمه می‌پذیرد. سریع است و جفت. اعلان نسبت به API نامهٔ آماده اغلب هم‌نواست.
+
+Anti-Corruption Layer (لایهٔ ضدفساد) مدل خودتان را با مترجم حفظ می‌کند و جای میراث و مدل زشت است. مالیات کهنه یا ERP چنین رابطه‌ای با سفارش دارد. Open Host Service (خدمت میزبان باز) پروتکل عمومی برای چند مصرف‌کننده است، با زبان منتشرشده.
+
+Shared Kernel (هستهٔ مشترک) تکهٔ مشترک مدل یا کد است و در ریزسرویس خطرناک است؛ اگر بماند باید حداقل باشد. Separate Ways (راه‌های جدا) یعنی یکپارچه‌سازی نمی‌ارزد و داده تکرار می‌شود.
+
+Published Language (زبان منتشرشده) قرارداد پایدار بین زمینه‌هاست: OpenAPI، AsyncAPI، یا Schema Registry. تغییرش با نسخه است، نه با غافلگیری.
+
+میراث با فیلدهایی مثل `DOC_NUM` و `ITEMS` نباید به هسته نشت کند. تابعی که ردیف ERP را مستقیم به دامنه می‌دهد، مدل خارجی را قلب سیستم می‌کند. ساختار درست این است که دامنهٔ شما فقط با مترجم حرف بزند و مترجم با سیستم بیرونی.
+
+آداpter شناسهٔ سند را به `OrderId` و اقلام را به ردیف سفارش ترجمه می‌کند و نوع برگشتی، نوع دامنهٔ شماست. این لایه در Infrastructure (زیرساخت) می‌ماند تا دامنه خالص بماند. گاهی خود ACL یک Integration Service (سرویس یکپارچه‌سازی) است و منطق هسته نیست.
+
+برای خرید شرکت، یک ریزسرویس برای هر سامانهٔ کهنه نسازید. یک مترجم بسازید.
+
+## ۴. از زمینه به سرویس، روی همان ثبت سفارش
+
+قاعدهٔ پیش‌فرض این است که یک زمینهٔ محدود، یک ریزسرویس نامزد باشد، و یک تیم جریان مالک آن. استثنا وقتی است که زمینه خیلی کوچک است و باید با زمینهٔ مرتبطِ همان تیم ادغام شود، یا خیلی بزرگ است و بعداً با زیردامنهٔ داخلی شکسته می‌شود. اگر زبان داخل زمینه یکپارچه نیست، شاید دو زمینه باشد.
+
+اگر یک تیم مالک نیست، یا تیم را بشکنید یا سرویس را ادغام کنید. اگر ریشهٔ تجمیع روشن نیست، اول مدل را طراحی کنید. اگر سطح API را نمی‌شود مستقل مستقر کرد، اول پیمانه. اگر مالکیت داده روشن نیست، پایگاه مشترک نسازید.
+
+نگاشت پیمانهٔ یک‌پارچه به سرویس پنج قدم است. مرز پیمانه همان مرز زمینه شود. API داخلی اعمال شود. طرح جدا شود. با خفه‌کردن تدریجی استخراج شود. فراخوانی درون‌فرایندی با HTTP یا رویداد عوض شود.
+
+روی فروش چای، نامزدها این‌ها هستند. کاتالوگ محصول و دسته و جست‌وجو را دارد. سبد می‌تواند سرویس باشد یا حالت BFF، اگر همگام‌سازی چند دستگاه لازم نباشد حتی سمت Client.
+
+سفارش، ثبت و لغو را دارد. پرداخت، وصول و بازپرداخت. موجودی، رزرو stock.
+
+ارسال، مرسوله و ردگیری. اعلان، نامه و پیامک، و عام است. «محصول» در کاتالوگ ویژگی و سئو است و در انبار `sku` و قفسه. دو زمینه‌اند و با شناسه به هم وصل می‌شوند.
+
+مسیر مفهومی ثبت این است. سفارش تجمیع را اعتبارسنجی و Commit می‌کند. سپس `PaymentRequested` به زمینهٔ پرداخت می‌رود، فرمان یا رویداد.
+
+پرداخت تجمیع وصول را می‌بندد و `PaymentCaptured` برمی‌گردد. سفارش رزرو موجودی را می‌خواهد. موجودی `StockReserved` می‌دهد.
+
+سفارش به تأیید می‌رسد. اگر این سه را یک تراکنش غول کنید، مرز را دور زده‌اید.
+
+واژه‌نامهٔ زمینهٔ سفارش را کوتاه و داخل مخزن نگه دارید تا API از جلسه عقب نماند. سفارش تعهد خریدار است به پرداخت مجموع ردیف‌ها. ثبت، لحظهٔ قطعی شدن و ماشهٔ پرداخت است.
+
+پنجرهٔ لغو بعد از ثبت بسته می‌شود. ردیف، یک فنجان با شناسه و تعداد و قیمت عکس‌شده است. دو ناوردا برای تجمیع کافی است تا مدل کم‌خون نشود: حداقل یک ردیف، و تعداد بزرگ‌تر از صفر. لغو فقط پیش از ارسال مجاز است.
+
+اگر سه زمینهٔ بک‌اند پشت یک BFF موبایل بنشینند، BFF یا هم‌نوای زبان منتشرشده است یا هماهنگ‌کنندهٔ همان APIها، نه صاحب مدل سفارش. برای میراثی که مشتری را `CUST#` می‌نامد، رابط مترجم چیزی شبیه `LegacyCustomerAdapter.toCustomer` است و نوع برگشتی مدل شماست، نه ردیف مین‌فریم. کلمهٔ «حساب» در بانک هم همین شکاف را نشان می‌دهد: حساب ورود، حساب وام، و حساب دفتر کل سه زمینه‌اند و شناسه‌هایشان یکی نیست. خطاهای رایج DDD در ریزسرویس همین مسیر را خراب می‌کنند.
+
+مدل کم‌خون یعنی فقط DTO و رویه، به‌جای مدل غنی داخل تجمیع. هستهٔ مشترک بزرگ، جفت‌شدگی پنهان است. یک موجودیت جهانی، مدل خداست. مراسم روز اول، مثل Event Sourcing اجباری، DDD سبک را با ابزار سنگین عوض می‌کند.
+
+زمینهٔ برابر لایهٔ فنی، برش کسب‌وکار نیست. واژه‌نامهٔ نادیده، API ناسازگار می‌سازد. تجمیع غول که سفارش و پرداخت و ارسال را یک تراکنش کند، زمینه را قاطی می‌کند. بدون نقشه، شکاف فنی همان یک‌پارچهٔ توزیع‌شده است.
+
+نقشهٔ چای‌فروشی را می‌شود در چند خط نگه داشت تا جلسهٔ معماری از فلش بی‌نام پر نشود. کاتالوگ تأمین‌کنندهٔ سفارش است و قیمت را در لحظهٔ ثبت عکس می‌کند. سفارش و پرداخت شریکند، چون مسیر بحرانی‌اند و شکست یکی بدون دیگری معنی تسویه ندارد. سفارش به مالیات یا ERP کهنه با لایهٔ ضدفساد وصل می‌شود و مدل `DOC_NUM` را به زبان خودش ترجمه می‌کند.
+
+اعلان با سرویس نامه اغلب هم‌نواست، چون تمایز رقابتی نیست. هستهٔ مشترک کد بین این‌ها را حداقل کنید یا حذف کنید. زبان منتشرشده همان OpenAPI ثبت و طرح `OrderPlaced` است، نه اسلاید. اگر «حساب» را در بانک یک جدول کنید، ورود و وام و دفتر کل را به هم دوخته‌اید.
+
+شناسه‌ها جدا می‌مانند و فقط با قرارداد به هم اشاره می‌کنند. همین انضباط است که مشتری ۴۲ در سفارش یک شناسه است و در پرداخت صاحب روش پرداخت، بدون اینکه یک کلاس جهانی هر دو را قورت بدهد.
+
+---
+
+**جمع‌بندی:** مرز سرویس از کسب‌وکار می‌آید. زبان مشترک، زمینه، نقشه و تجمیع به‌عنوان مرز سازگاری، DDD سبک همین سفارش است و لایهٔ ضدفساد میراث را از هسته دور نگه می‌دارد.
+
+**قبلی:** [زمان استفاده و سازمان](03-when-to-use-tradeoffs-and-organization.md) | **بعدی:** [تجزیه و مرز سرویس](05-decomposition-strategies-and-service-boundaries.md)

@@ -1,138 +1,64 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# نصب Docker روی Linux، macOS و Windows
+# ۳. نصب Docker تا اولین اجرای سفارش
 
-این فصل نصب **Docker Engine** و **Docker Desktop** را روی سکوهای رایج پوشش می‌دهد.
+**هدف یادگیری:** از ماشین خام تا لحظه‌ای برسید که Daemon (سرویس پس‌زمینه) بالا است و یک Container (کانتینر) آزمایشی واقعاً شروع و تمام می‌شود.
 
-**پیش‌نیاز:** [فصل ۲](02-what-is-docker-history-and-landscape.md)
+**پیش‌نیاز:** [فصل ۲ — Docker چیست](02-what-is-docker-history-and-landscape.md)
 
-**خروجی پایان فصل:** Docker نصب، Daemon در حال اجرا، و اولین `docker run hello-world` موفق.
+**خروجی پایان فصل:** روی Linux یا Desktop، `docker version` هر دو بخش client و server را نشان می‌دهد و `hello-world` با کد خروج موفق تمام می‌شود.
 
 ---
 
-**قبلی:** [Docker چیست؟](02-what-is-docker-history-and-landscape.md) | **بعدی:** [مفاهیم هسته](04-core-concepts-images-containers-layers.md)
+## قبل از نصب، ماشین باید بتواند جداسازی را اجرا کند
 
-## ۱. اهداف یادگیری
+سرویس سفارش مشتری ۴۲ هنوز روی این ماشین نیست؛ فقط قصد دارید بعد از نصب، همان فرایند جاوا را داخل کانتینر بگذارید. تا وقتی Docker Engine نصب نیست، فرمان `docker` یا اصلاً وجود ندارد یا به دیمونی وصل نمی‌شود که بتواند namespace و cgroup بسازد. نصب یعنی ساختن همان دیمون، نه کپی کردن یک فایل آموزشی.
 
-- Docker را روی Linux، macOS و Windows نصب کنید؛
-- نسخه Engine و Context (بافت) را بررسی کنید؛
-- مشکلات رایج Permission و WSL2 را حل کنید؛
-- Post-install (پس از نصب) امن را اعمال کنید.
+روی سخت‌افزار، CPU باید ۶۴بیتی باشد و Virtualization (مجازی‌سازی) در BIOS روشن باشد اگر مسیر شما Docker Desktop است، چون Desktop معمولاً یک ماشین لینوکس سبک را زیر کار نگه می‌دارد. چهار گیگابایت RAM برای یک کانتینر سلام کافی است؛ هشت گیگابایت وقتی Compose چند سرویس سفارش و پایگاه را با هم بیاورد کمتر غافلگیرتان می‌کند. دیسک را دست‌کم نگیرید: هر Image (تصویر) لایه دارد و چند پروژهٔ قدیمی بدون پاک‌سازی ده‌ها گیگابایت می‌شوند.
 
-## ۲. پیش‌نیاز سخت‌افزاری
+اگر بستهٔ قدیمی `docker.io` یا باقی‌ماندهٔ نصب شکسته‌خورده روی Ubuntu باشد، دیمون جدید با واحد قدیمی دعوا می‌کند. قبل از مخزن رسمی، همان بسته‌های کهنه را برمی‌دارید، وابستگی‌های HTTPS و GPG را می‌گذارید، مخزن Docker را اضافه می‌کنید و `docker-ce` را نصب می‌کنید. این مخزن همان باینری‌ای است که بعداً سوکت `/var/run/docker.sock` را بالا می‌آورد. تا این سوکت جواب ندهد، هیچ سفارشی «در کانتینر» اجرا نشده است.
 
-- 64-bit CPU با Virtualization (مجازی‌سازی) فعال در BIOS؛
-- حداقل ۴ GB RAM (۸ GB برای Compose چندسرویسه توصیه می‌شود)؛
-- فضای دیسک برای Imageها (چند GB تا ده‌ها GB).
+## Linux در برابر Desktop
 
-## ۳. نصب روی Linux (Ubuntu/Debian نمونه)
+روی لینوکس، Engine مستقیم روی هستهٔ میزبان می‌نشیند. کاربر عادی حق سوکت را ندارد و هر فرمان با `sudo` می‌رود، یا کاربر را به گروه `docker` اضافه می‌کنید و یک بار از نو وارد نشست می‌شوید. گروه `docker` راحت است و از نظر امنیت نزدیک ریشه است، چون کسی که به سوکت دسترسی دارد می‌تواند کانتینر ممتاز بسازد. برای لپ‌تاپ توسعه این معامله رایج است؛ برای سرور تولید گروه را سبک باز نکنید.
 
-```bash
-# حذف نسخه‌های قدیمی (در صورت وجود)
-sudo apt remove docker docker-engine docker.io containerd runc 2>/dev/null
+روی Windows، Docker Desktop معمولاً از WSL2 استفاده می‌کند. اگر فقط «برنامه نصب شد» را ببینید ولی یکپارچه‌سازی WSL خاموش باشد یا مجازی‌سازی BIOS قطع باشد، client باز می‌شود و server هرگز ready نمی‌شود. مسیر شکست این‌جاست: آیکن سبز است، اما `docker run` به دیمون وصل نمی‌شود. روی macOS هم Desktop یک لینوکس مجازی کوچک است؛ مسیر دیسک و شبکه از میزبان به آن ماشین ترجمه می‌شود و کندی فایل‌های bind-mount از همین ترجمه می‌آید، نه از خود سفارش.
 
-# وابستگی‌ها
-sudo apt update
-sudo apt install -y ca-certificates curl gnupg
+Rootless (بدون ریشه) روی لینوکس دیمون را با کاربر عادی بالا می‌آورد و سطح حمله را کمتر می‌کند، به قیمت بعضی محدودیت‌های پورت و شبکه. برای اولین `hello-world` لازم نیست. وقتی سرویس واقعی سفارش را روی سرور می‌گذارید، انتخاب rootless یا سوکت محدود بخشی از مدل تهدید است نه مرحلهٔ نصب اولیه.
 
-# GPG و Repository رسمی
-sudo install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
-  sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-sudo chmod a+r /etc/apt/keyrings/docker.gpg
+## لحظه‌ای که نصب واقعاً تمام شده است
 
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
-  https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" | \
-  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+نصب وقتی تمام است که client نسخه را بگوید و server هم نسخه را بگوید. اگر فقط client چاپ شود، باینری روی PATH هست و دیمون مرده است. سپس `docker run hello-world` تصویر کوچک را می‌گیرد، کانتینر را می‌سازد، یک فرایند کوتاه اجرا می‌کند و همان فرایند خارج می‌شود. خروجی موفق یعنی کشیدن تصویر، ساخت کانتینر و اجرای فرایند هر سه کار کرده‌اند. اگر کشیدن تصویر روی timeout بماند، مشکل اغلب شبکه یا رجیستری است نه دستور زبان. اگر permission denied روی سوکت ببینید، گروه یا sudo هنوز اعمال نشده است.
 
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
+به‌روزرسانی بعدی یعنی بستهٔ Engine را عوض کنید و دیمون را دوباره بالا بیاورید. حذف کامل علاوه بر بسته، دادهٔ `/var/lib/docker` را هم می‌برد؛ تصویرهایی که برای سفارش ساخته‌اید دیگر روی دیسک نیستند حتی اگر Dockerfile در گیت مانده باشد. Dockerfile نیت است؛ تصویر کشیده‌شده اثر نصب و build است. این دو را با هم پاک نکنید مگر عمداً.
 
-### Post-install
-
-```bash
-sudo systemctl enable --now docker
-sudo usermod -aG docker $USER
-# خروج و ورود مجدد برای اعمال گروه docker
-docker run hello-world
-```
-
-> اجرای Docker بدون `sudo` با عضو کردن User در گروه `docker` ممکن است؛ این User عملاً دسترسی Root-equivalent روی Daemon دارد — در Production با دقت.
-
-## ۴. نصب Docker Desktop (Windows)
-
-1. WSL2 را فعال کنید (`wsl --install` در Windows 10/11).
-2. Docker Desktop را از سایت رسمی نصب کنید.
-3. Settings → General → **Use the WSL 2 based engine** را فعال کنید.
-4. Integration با Distro (توزیع) WSL موردنظر (مثلاً Ubuntu) را روشن کنید.
-
-```powershell
-wsl -l -v
-docker version
-docker run hello-world
-```
-
-### نکات Windows
-
-- پروژه را داخل File System WSL (`\\wsl$\Ubuntu\home\...`) نگه دارید تا Bind Mount سریع‌تر باشد.
-- Line Ending (`CRLF` vs `LF`) در Dockerfile و Shell Script ممکن است مشکل بسازد.
-
-## ۵. نصب Docker Desktop (macOS)
-
-- Apple Silicon (ARM): نسخهٔ ARM64 نصب کنید.
-- Intel: نسخهٔ amd64.
-- پس از نصب: `docker run hello-world`.
-
-Resource Limits در Settings → Resources (CPU/RAM/Swap) را برای Compose تنظیم کنید.
-
-## ۶. بررسی نصب
-
-```bash
-docker version
-docker info
-docker context ls
-docker compose version
-```
-
-| خروجی | معنی |
-|-------|------|
-| `Client` و `Server` | CLI و Daemon |
-| `Storage Driver` | معمولاً overlay2 |
-| `Cgroup Driver` | systemd یا cgroupfs |
-
-## ۷. Rootless Docker (اختیاری پیشرفته)
-
-Rootless Mode Daemon را بدون Root اجرا می‌کند — برای Workstation (ایستگاه کاری) امن‌تر است. نصب جداگانه دارد؛ مستند رسمی Rootless را ببینید.
-
-## ۸. عیب‌یابی نصب
-
-| مشکل | راه‌حل |
-|------|--------|
-| `Cannot connect to the Docker daemon` | سرویس docker/start Docker Desktop |
-| `permission denied` | گروه docker یا sudo |
-| WSL integration کار نمی‌کند | به‌روز WSL2، Restart Desktop |
-| `exec format error` | Image معماری اشتباه (ARM vs AMD) |
-
-## ۹. به‌روزرسانی و حذف
-
-```bash
-# Linux
-sudo apt update && sudo apt upgrade docker-ce docker-ce-cli containerd.io
-
-# پاک‌سازی کامل (Linux) — دادهٔ Image از بین می‌رود
-sudo apt purge docker-ce docker-ce-cli containerd.io
-sudo rm -rf /var/lib/docker
-```
-
-## ۱۰. جمع‌بندی
-
-Linux مستقیم بهترین Performance را دارد؛ Windows/macOS از Desktop + VM/WSL2 استفاده می‌کنند. پس از `hello-world`، فصل ۴ مفاهیم Image و Container را formal می‌کند.
+وقتی hello-world تمام شد، هنوز سفارش ۴۲ داخل کانتینر نیست. فقط ماشین آماده است که تصویر، لایه و کانتینر را از هم جدا بفهمد. فصل بعد همان سه شیء را روی مسیر اجرا نام‌گذاری می‌کند تا `run` دیگر جعبه سیاه نماند.
 
 ---
 

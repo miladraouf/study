@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -26,293 +20,79 @@
  }
 </style>
 
-# ۱۳. Observability (مشاهده‌پذیری)، SLO (هدف سطح سرویس) و عیب‌یابی
+# Observability، SLO و عیب‌یابی
 
-## فهرست
+**هدف یادگیری:** یک `POST /orders` کند یا ناموفق را از دروازه تا پرداخت با گزارش و سنجه و رد دنبال کنید و بودجهٔ خطا را به تصمیم انتشار وصل کنید.
 
-1. [اهداف یادگیری](#اهداف-یادگیری)
-2. [پیش‌نیازها](#پیش‌نیازها)
-3. [Observability در برابر Monitoring](#observability-در-برابر-monitoring)
-4. [سه ستون: Log، Metric، Trace](#سه-ستون-log-metric-trace)
-5. [Correlation ID و Trace ID](#correlation-id-و-trace-id)
-6. [Golden Signals (سیگنال‌های طلایی)](#golden-signals-سیگنال‌های-طلایی)
-7. [RED و USE](#red-و-use)
-8. [SLI، SLO و SLA](#sli-slo-و-sla)
-9. [Error Budget (بودجهٔ خطا)](#error-budget-بودجهٔ-خطا)
-10. [Structured Logging (ثبت ساخت‌یافته)](#structured-logging-ثبت-ساخت‌یافته)
-11. [Cardinality (تعداد مقادیر یکتا) و دام‌ها](#cardinality-تعداد-مقادیر-یکتا-و-دام‌ها)
-12. [درخت تصمیم عیب‌یابی Latency و Error](#درخت-تصمیم-عیب‌یابی-latency-و-error)
-13. [خطاهای رایج Observability](#خطاهای-رایج-observability)
-14. [تمرین‌های عملی](#تمرین‌های-عملی)
-15. [جمع‌بندی](#جمع‌بندی)
-16. [خروجی پایان فصل](#خروجی-پایان-فصل)
+**پیش‌نیاز:** [فصل ۶](06-synchronous-communication-rest-grpc-graphql.md) و [فصل ۱۱](11-service-discovery-config-and-mesh.md). سرآیند همبستگی و سنجش همراه مش آشنا فرض می‌شوند.
+
+**خروجی پایان فصل:** برای سفارش مشتری ۴۲ سیگنال طلایی، یک SLO، و مسیر عیب‌یابی «کدام پرش دیر کرد» را بدون استقرار کد تازه می‌سازید.
+
+**قبلی:** [امنیت و هویت](12-security-identity-and-zero-trust.md) | **بعدی:** [کانتینر و استقرار](14-containers-orchestration-and-deployment.md)
 
 ---
 
-## اهداف یادگیری
+## ۱. پایش علامت را می‌بیند و مشاهده‌پذیری علت را قابل پرس‌وجو می‌کند
 
-پس از مطالعهٔ این فصل می‌توانید:
+Monitoring (پایش) می‌پرسد آیا چیز شناخته‌شده خراب شده است. داشبورد از سنجهٔ ازپیش‌تعریف‌شده و هشدار آستانه‌ای می‌سازد. جعبهٔ سیاه است.
 
-- **Logs (گزارش‌ها)**، **Metrics (معیارها)** و **Traces (ردیابی‌ها)** را برای Microservices ترکیب کنید.
-- **Correlation ID (شناسهٔ همبستگی)** و **Trace ID (شناسهٔ ردیابی)** را در کل زنجیره Propagate (منتشر) کنید.
-- **RED** و **USE** را برای Service و Resource انتخاب کنید.
-- **SLI/SLO/SLA** و **Error Budget** را تعریف و با Release Policy (سیاست انتشار) پیوند دهید.
-- **Structured Logging** طراحی و از **Cardinality** بالا اجتناب کنید.
-- با **درخت تصمیم** Latency و Error را بدون حدس‌زدن عیب‌یابی کنید.
+Symptom (علامت) را می‌بیند و Root Cause (علت ریشه‌ای) را نه. Observability (مشاهده‌پذیری) می‌پرسد چرا این علامت رخ داده. یعنی بتوانید از خروجی سیستم رفتار داخلی را بفهمید بدون اینکه برای هر سؤال کد تازه مستقر کنید.
 
-> **قاعده:** اگر نمی‌توانید یک درخواست User را از Gateway تا Database در Trace ببینید، Microservices شما عملاً Monolith توزیع‌شدهٔ کور است.
+نیازش گزارش و سنجه و رد است، با همبستگی و زمینهٔ غنی. در ریزسرویس این بخشی از Definition of Done (تعریف اتمام) است، نه تیکت بعد از راه‌اندازی.
 
----
+سه ستون روی همان درخواست سوار می‌شوند. Log رویداد گسسته با زمان و زمینه است. جزئیات خطا و رویداد کسب‌وکار و ممیزی را خوب نگه می‌دارد و بدون شناسه، جست‌وجوی بین‌سرویسی‌اش سخت و حجیم است.
 
-## پیش‌نیازها
+ابزار نمونه ELK یا EFK و Loki و CloudWatch Logs است. Metric عدد تجمیع‌شده در زمان است: Counter (شمارنده)، Gauge (سنجهٔ لحظه‌ای) و Histogram (بافت‌نگار). هشدار و روند و نرخ سوختن SLO را خوب می‌دهد و جزئیات یک درخواست را دور می‌ریزد.
 
-- [فصل ۱۰: Resilience](10-resilience-patterns-and-fault-tolerance.md) — Timeout، Retry، Circuit Breaker.
-- [فصل ۱۱: Mesh و Health](11-service-discovery-config-and-mesh.md) — Sidecar Telemetry.
-- [فصل ۶: ارتباط Sync](06-synchronous-communication-rest-grpc-graphql.md) — HTTP/gRPC و Header.
+Prometheus و Datadog و Grafana Mimir نمونه‌اند. Trace بازه‌های والد و فرزند یک درخواست است. گلوگاه تأخیر زنجیره را نشان می‌دهد.
 
----
+نمونه‌برداری و هزینهٔ انبار ضعفش است. Jaeger و Tempo و Zipkin و جمع‌کنندهٔ OpenTelemetry ابزارش هستند. «چند خطا در دقیقه» سنجه است.
 
-## Observability در برابر Monitoring
+«رد پشتهٔ این استثنا» گزارش است. «کدام پرش ۸۰۰ میلی‌ثانیه گرفت» رد است. «مشتری ۴۲ چه کرد» گزارش به‌علاوهٔ شناسهٔ رد است.
 
-### Monitoring (پایش)
+Correlation ID شناسهٔ کسب‌وکار یک کنش کاربر یا یک کار است. Client می‌تواند بسازد، مثلاً `X-Correlation-Id: ord-20250802-abc`، و باید در همهٔ گزارش‌ها و پیام‌های Kafka تکرار شود. Trace ID شناسهٔ فنی رد توزیع‌شده است و در سرآیند W3C به نام `traceparent` می‌آید.
 
-- **سؤال:** «آیا چیز شناخته‌شده خراب شده؟»
-- **ابزار:** Dashboard (داشبورد) از Metric از پیش تعریف‌شده، Alert (هشدار) Threshold (آستانه).
-- **محدودیت:** Black Box (جعبهٔ سیاه) — Symptom (علامت) را می‌بیند نه Root Cause (علت ریشه‌ای).
+Span ID واحد کار داخل هر سرویس است. دروازه هر دو را به سفارش می‌دهد و سفارش به پرداخت. شناسهٔ رد یکی می‌ماند و شناسهٔ بازه در هر پرش تازه است.
 
-### Observability (مشاهده‌پذیری)
+Baggage (بار همراه) کلید و مقدار اختیاری در زمینهٔ رد است، مثل مستأجر یا ردهٔ کاربر. اطلاعات شخصی را آنجا نگذارید، چون در همهٔ بازه‌ها کپی می‌شود. اگر شناسهٔ رد فقط در دروازه بماند، زنجیره قطع است. اگر هر تلاش مجدد شناسهٔ همبستگی تازه بسازد، یک کنش کاربر چند هویت پیدا می‌کند.
 
-- **سؤال:** «چرا این Symptom رخ داده؟»
-- **تعریف:** توانایی پرس‌وجو از **Output (خروجی)** سیستم برای فهم رفتار داخلی بدون Deploy کد جدید.
-- **نیاز:** Log، Metric، Trace **با Correlation**؛ Context (زمینه) غنی.
+## ۲. سیگنال طلایی، RED، و هدفی که بودجه دارد
 
-در Microservices **Observability بخشی از Definition of Done (تعریف اتمام)** است — نه Ticket بعد از Launch.
+Golden Signals (سیگنال‌های طلایی) گوگل چهارتا هستند. Latency با صدک‌های p50 و p95 و p99. Traffic با درخواست در ثانیه. Errors با نرخ ۵xx و مهلت و خطای کسب‌وکار. Saturation (اشباع) با CPU و عمق صف و استخر اتصال. هر سرویس و هر وابستگی این چهار را جدا می‌خواهد. میانگین، کندی پرداخت را در سلامت موجودی قایم می‌کند.
 
----
+RED برای سرویس درخواست‌محور است. Rate نرخ `http_requests_total` است. Errors نسبت ۵xx به کل است.
 
-## سه ستون: Log، Metric، Trace
+Duration بافت‌نگار `http_request_duration_seconds` است و صدک ۹۹ از روی سطل‌ها در می‌آید، نه از میانگین. USE برای منبع است، CPU و دیسک و پایگاه. Utilization درصد استفاده است.
 
-```mermaid
-flowchart TB
- subgraph Pillars["Three Pillars"]
- LOG[Logs<br/>رویداد گسسته]
- MET[Metrics<br/>عدد سری زمانی]
- TRA[Traces<br/>مسیر درخواست]
- end
- REQ[User Request] --> GW[Gateway]
- GW --> S1[Service A]
- S1 --> S2[Service B]
- S1 --> LOG
- S1 --> MET
- S1 --> TRA
- S2 --> LOG
- S2 --> MET
- S2 --> TRA
-```
+Saturation کارِ در صف است. Errors خطای خود منبع است، مثل خطای رونوشت. داشبورد سفارش هر دو را دارد: RED برای API و USE برای پایگاه و صف خودش.
 
-### Logs (گزارش‌ها)
+SLI (شاخص) سنجهٔ قابل اندازه‌گیری کیفیت است. مثلاً درصد درخواست موفقی که تأخیرش زیر ۳۰۰ میلی‌ثانیه است، درصد پیامی که در ۶۰ ثانیه پردازش شده، یا دسترس‌پذیری بر اساس پروب مصنوعی. SLO (هدف) روی همان شاخص است، معمولاً در پنجرهٔ ۲۸ یا ۳۰ روز.
 
-- **چیست:** رویداد با Timestamp (برچسب زمان) و Context.
-- **قدرت:** جزئیات خطا، Business Event، Audit.
-- **ضعف:** حجم بالا؛ جستجوی Cross-service بدون ID سخت.
-- **ابزار:** ELK/EFK، Loki، CloudWatch Logs.
+نمونه: ۹۹٫۹ درصد `GET /orders` در ۲۸ روز زیر ۳۰۰ میلی‌ثانیه در صدک ۹۹. SLA (توافق) قرارداد با مشتری است و نقضش اعتبار یا جریمه دارد. معمولاً از SLO داخلی سخت‌گیرتر نیست، چون SLO باید حاشیه داشته باشد. نمونهٔ عملی: دسترس‌پذیری دروازه ۹۹٫۹۵ درصد، صدک ۹۹ تأخیر API سفارش زیر ۵۰۰ میلی‌ثانیه، نرخ موفقیت پرداخت ۹۹٫۹۹ درصد، و تأخیر پردازش مصرف‌کنندهٔ ناهم‌زمان با صدک ۹۵ زیر ۳۰ ثانیه.
 
-### Metrics (معیارها)
+بودجهٔ خطا برابر ۱۰۰ درصد منهای SLO است. برای ۹۹٫۹ درصد در ۳۰ روز، حدود ۴۳ دقیقه خاموشی در ماه مجاز است، یا ۰٫۱ درصد درخواست می‌تواند شکست بخورد. بودجهٔ زیاد یعنی انتشار قابلیت و آزمایش.
 
-- **چیست:** عدد Aggregated (تجمیع‌شده) در زمان — Counter، Gauge، Histogram.
-- **قدرت:** Alert سریع؛ Trend (روند)؛ SLO Burn Rate.
-- **ضعف:** جزئیات تک‌Request را از دست می‌دهد.
-- **ابزار:** Prometheus، Datadog، Grafana Mimir.
+بودجهٔ کم یعنی توقف قابلیت و تمرکز بر اطمینان. بودجهٔ تمام‌شده یعنی فقط اصلاح، بعد از مرور رخداد. هشدار نرخ سوختن چندپنجره‌ای است.
 
-### Traces (ردیابی‌ها)
+اگر در یک ساعت چنان بسوزد که بودجهٔ شش‌ساعته تمام شود، باید کسی را بیدار کند. این پل SRE و محصول است: چقدر می‌توانیم بشکنیم و هنوز قابل قبول باشیم.
 
-- **چیست:** Span (بازه)های مرتبط یک Request — Parent/Child.
-- **قدرت:** Bottleneck (گلوگاه) Latency در زنجیره.
-- **ضعف:** Sampling (نمونه‌برداری)؛ هزینهٔ Storage.
-- **ابزار:** Jaeger، Tempo، Zipkin، OpenTelemetry Collector.
+## ۳. گزارش ساخت‌یافته، کاردینالیتی، و درخت کندی
 
-### چه زمانی کدام؟
+گزارش متنی «سفارش شکست خورد» قابل پرس‌وجو نیست. JSON ساخت‌یافته زمان، سطح، نام سرویس، شناسهٔ رد و بازه و همبستگی، نام رویداد ماشین‌خوان مثل `payment_failed`، شناسهٔ سفارش و کاربر، کد خطا، و پیام انسانی دارد. فیلد استاندارد نسخه و محیط را هم شامل می‌شود.
 
-| نیاز | ابزار اول |
-|------|-----------|
-| «چند خطا در دقیقه؟» | Metric |
-| «Stack trace این Exception؟» | Log |
-| «کدام Hop ۸۰۰ms گرفت؟» | Trace |
-| «User X چه کرد؟» | Log + Trace ID |
+گذرواژه و توکن کامل و PAN (شمارهٔ کارت) هرگز داخلش نیستند. ERROR یعنی اثر روی کاربر و نیاز به اقدام. WARN غیرمنتظره است ولی بازیابی شده.
 
----
+INFO نقطهٔ عطف کسب‌وکار است، مثل ثبت سفارش. DEBUG فقط برای توسعه و میانی است. DEBUG سراسری در عملیاتی هم هزینه است هم ریسک افشا. اگر گزارش به رد وصل باشد، از خط لاگ در ابزار مشاهده به همان `POST /orders` می‌پرید.
 
-## Correlation ID و Trace ID
+Cardinality (کاردینالیتی) تعداد سری زمانی یکتاست، حاصل برچسب ضربدر مقدار. `user_id` یا `order_id` یا مسیر خام با شناسه، میلیون سری می‌سازد و Prometheus را کند یا خراب می‌کند و صورتحساب ابر را بالا می‌برد. برچسب خوب `service` و `method` و ردهٔ وضعیت و قالب مسیر `/orders/{id}` و نسخهٔ استقرار است.
 
-### Correlation ID
+شناسهٔ درخواست مال رد و گزارش است، نه مال سنجه. سطل بافت‌نگار را هم بی‌حساب ریز نکنید. دقت صدک بهای سری زمانی دارد.
 
-- **شناسهٔ Business** — یک User Action یا Job.
-- ممکن است Client تولید کند: `X-Correlation-Id: ord-20250802-abc`.
-- در **همهٔ Log** و Message (Kafka) تکرار شود.
+درخت عیب‌یابی را روی سفارش کند مشتری ۴۲ این‌طور طی کنید. اول سنجه: نرخ خطا و صدک تأخیر سفارش و اشباع استخر. اگر فقط یک درخواست کند است، رد همان شناسه را باز کنید و ببینید پرش پرداخت ۸۰۰ میلی‌ثانیه است یا پایگاه سفارش.
 
-### Trace ID (OpenTelemetry)
+اگر خطا ۵xx است، گزارش ساخت‌یافته با همان شناسه کد `PAYMENT_DECLINED` را از خطای داخلی جدا می‌کند. اگر مصرف‌کننده عقب است، تأخیر پردازش و عمق صف را ببینید نه CPU دروازه را. اگر برچسب کاربر را وارد سنجه کرده باشید، همین لحظهٔ حادثه داشبورد خودش می‌میرد. مشاهده‌پذیری وقتی تمام است که این مسیر را بدون حدس و بدون استقرار کد تازه طی کنید، و بودجهٔ خطا بگوید امروز حق آزمایش دارید یا فقط حق تعمیر.
 
-- **شناسهٔ فنی** Distributed Trace — W3C `traceparent` Header.
-- **Span ID** هر واحد کار در سرویس.
-
-```
-traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
-```
-
-### Propagation (انتشار)
-
-```mermaid
-sequenceDiagram
- participant C as Client
- participant G as Gateway
- participant O as orders
- participant P as payment
-
- C->>G: traceparent + correlation-id
- G->>O: propagate headers
- O->>P: propagate headers
- Note over O,P: Same trace_id, new span_id per hop
-```
-
-### Baggage (بار)
-
-Key-Value اختیاری در Trace Context — `tenant_id`، `user_tier`. **مراقب PII** — Baggage در همهٔ Span کپی می‌شود.
-
-### Anti-Pattern
-
-- Trace ID فقط در Gateway — زنجیره قطع.
-- Correlation ID random per Retry — یک User Action چند ID.
-
----
-
-## Golden Signals (سیگنال‌های طلایی)
-
-Google SRE چهار **Golden Signal** تعریف می‌کند:
-
-| Signal | معنی | Metric نمونه |
-|--------|------|--------------|
-| **Latency (تأخیر)** | زمان پاسخ | p50، p95، p99 |
-| **Traffic (ترافیک)** | بار | RPS (Request per Second) |
-| **Errors (خطا)** | نرخ شکست | 5xx، timeout، business error |
-| **Saturation (اشباع)** | چقدر پر است | CPU، queue depth، connection pool |
-
-در Microservices **هر سرویس** و **هر Dependency (وابستگی)** این چهار Signal را داشته باشد.
-
----
-
-## RED و USE
-
-### RED — برای Request-driven Service
-
-| حرف | معنی | مثال Prometheus |
-|-----|------|-----------------|
-| **R**ate | نرخ درخواست | `http_requests_total` |
-| **E**rrors | نرخ خطا | `5xx / total` |
-| **D**uration | توزیع Latency | `http_request_duration_seconds` histogram |
-
-```promql
-# Error rate
-sum(rate(http_requests_total{status=~"5.."}[5m]))
-/
-sum(rate(http_requests_total[5m]))
-
-# p99 latency
-histogram_quantile(0.99,
-  sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
-```
-
-### USE — برای Resource (CPU، Disk، DB)
-
-| حرف | معنی |
-|-----|------|
-| **U**tilization | درصد استفاده |
-| **S**aturation | کار در صف |
-| **E**rrors | خطای Resource |
-
-مثال: Database — CPU Utilization، Connection Pool Saturation، Replication Error.
-
-### انتخاب
-
-- API Service → **RED**.
-- Database، Cache، Queue → **USE**.
-- **هر دو** در Dashboard سرویس.
-
----
-
-## SLI، SLO و SLA
-
-### SLI (Service Level Indicator — شاخص سطح سرویس)
-
-**Metric قابل اندازه‌گیری** که کیفیت را نشان می‌دهد.
-
-مثال‌ها:
-
-- «درصد Request موفق HTTP که Latency < 300ms»
-- «درصد Message Consumer که در ۶۰s پردازش شده»
-- «Availability (دسترس‌پذیری) بر اساس Synthetic Probe (پروب مصنوعی)»
-
-### SLO (Service Level Objective — هدف سطح سرویس)
-
-**Target (هدف)** روی SLI — معمولاً بازهٔ زمانی ۲۸ یا ۳۰ روز.
-
-مثال: «۹۹٫۹٪ درخواست‌های `GET /orders` در ۲۸ روز زیر ۳۰۰ms (p99)».
-
-### SLA (Service Level Agreement — توافق سطح سرویس)
-
-**قرارداد** با Customer — نقض SLO → Credit (اعتبار) یا جریمه. SLA معمولاً **سخت‌گیرتر از SLO داخلی** نیست؛ SLO Buffer (حاشیه) دارد.
-
-### SLI نمونه برای Microservices
-
-| سرویس | SLI | SLO پیشنهادی |
-|-------|-----|--------------|
-| Gateway | Availability | 99.95% |
-| orders API | Latency p99 | < 500ms |
-| payment | Success rate | 99.99% |
-| async consumer | Processing lag | p95 < 30s |
-
----
-
-## Error Budget (بودجهٔ خطا)
-
-**Error Budget = 100% − SLO**
-
-برای SLO 99.9% در ۳۰ روز:
-
-- Allowed Downtime ≈ 43 دقیقه در ماه (تقریباً).
-- یا 0.1% Request می‌تواند Fail باشد.
-
-### کاربرد Error Budget
-
-| Budget باقی‌مانده | Policy |
-|-------------------|--------|
-| زیاد | Feature Release سریع، Experiment |
-| کم | Freeze Feature؛ Focus Reliability (قابلیت اطمینان) |
-| تمام شده | Incident Review؛ فقط Fix |
-
-### Burn Rate Alert (نرخ سوختن)
-
-Multi-window Alert — SLO 99.9% اگر در ۱h Burn Rate طوری باشد که کل Budget ۶h تمام شود → Page (فراخوان).
-
-```promql
-# مفهومی: fast burn
-(1 - slo_success_ratio[1h]) / (1 - 0.999) > 14.4
-```
-
-Error Budget **پل بین SRE و Product** است — «چقدر می‌توانیم بشکنیم و هنوز قابل قبول باشیم؟»
-
----
-
-## Structured Logging (ثبت ساخت‌یافته)
-
-### Plain Text vs Structured
-
-**بد:**
-
-```
-Order 12345 failed payment for user 678
-```
-
-**خوب (JSON):**
+گزارش شکست پرداخت باید ماشینی باشد تا در حادثه جست‌وجو شود. متن «سفارش شکست خورد» کافی نیست.
 
 ```json
 {
@@ -320,205 +100,20 @@ Order 12345 failed payment for user 678
   "level": "ERROR",
   "service": "orders",
   "trace_id": "4bf92f3577b34da6",
-  "span_id": "00f067aa0ba902b7",
   "correlation_id": "ord-20250802-abc",
   "event": "payment_failed",
-  "order_id": "12345",
-  "user_id": "678",
-  "error_code": "PAYMENT_DECLINED",
-  "message": "Payment provider returned decline"
+  "order_id": "ord-98765",
+  "user_id": "42",
+  "error_code": "PAYMENT_DECLINED"
 }
 ```
 
-### فیلدهای استاندارد
+گذرواژه و شمارهٔ کارت این شیء نیستند. `user_id` این‌جا در گزارش درست است و در برچسب سنجه غلط، چون میلیون سری زمانی می‌سازد. برچسب سنجه قالب مسیر `/orders/{id}` و ردهٔ وضعیت است.
 
-- `timestamp`، `level`، `service`، `version`، `environment`
-- `trace_id`، `span_id`، `correlation_id`
-- `event` — نام ثابت Machine-readable
-- Context Business — `order_id`، `tenant_id`
-- **نه** Password، Token کامل، PAN (شمارهٔ کارت)
-
-### Log Level
-
-| Level | کاربرد |
-|-------|--------|
-| ERROR | نیاز اقدام؛ User Impact |
-| WARN | غیرمنتظره ولی Recover شده |
-| INFO | Business Milestone |
-| DEBUG | فقط Dev/Staging |
-
-Production DEBUG سراسری = هزینه و Risk افشا.
-
-### OpenTelemetry Logs
-
-Log با Trace Link — کلیک از Log به Trace در Grafana/Datadog.
+صدک ۹۹ را از بافت‌نگار درآورید، نه از میانگین. اگر هدف ۹۹٫۹ درصد در سی روز باشد، حدود چهل‌وسه دقیقه بودجه دارید. سوختن تند در یک ساعت، طوری که بودجهٔ شش‌ساعته تمام شود، باید کسی را بیدار کند نه اینکه تا صبح در داشبورد بماند. درخت عیب‌یابی از همین شناسه شروع می‌شود: سنجه می‌گوید پرداخت اشباع است یا کل دروازه، رد می‌گوید کدام پرش ۸۰۰ میلی‌ثانیه گرفته، و گزارش کد تجاری را از خطای داخلی جدا می‌کند.
 
 ---
 
-## Cardinality (تعداد مقادیر یکتا) و دام‌ها
+**جمع‌بندی:** گزارش می‌گوید چه شد، سنجه می‌گوید چقدر و با چه نرخی، رد می‌گوید کجای زنجیره. هدف سطح خدمت این سه را به تصمیم انتشار وصل می‌کند و شناسهٔ مشتری را از برچسب سنجه دور نگه می‌دارد.
 
-**Cardinality:** تعداد Time Series (سری زمانی) منحصربه‌فرد — Label (برچسب) × مقادیر.
-
-### مثال انفجار Cardinality
-
-```promql
-http_requests_total{user_id="12345", path="/orders/12345"}
-```
-
-میلیون User → میلیون Series → Prometheus Crash، Query کند، هزینهٔ Cloud بالا.
-
-### Label مناسب vs خطرناک
-
-| Label خوب | Label بد |
-|-----------|----------|
-| `service`, `method`, `status_class` | `user_id` |
-| `route_template="/orders/{id}"` | `order_id` |
-| `deployment_version` | `request_id` (در Metric) |
-
-**Request ID** در **Trace/Log** — نه Label Metric.
-
-### Histogram Bucket
-
-Bucket زیاد + Label زیاد = Cardinality مضاعف. Bucket استاندارد HTTP کافی است.
-
-### Sampling Trace
-
-100% Trace در Production پرحجم غیرعملی است. **Head-based** یا **Tail-based** (خطا/کند را نگه دار).
-
----
-
-## درخت تصمیم عیب‌یابی Latency و Error
-
-### Symptom: Latency بالا
-
-```
-Latency بالا گزارش شده
-│
-├─ آیا فقط یک Endpoint است؟
-│  ├─ بله → Trace همان Endpoint؛ DB Query؟ External API؟
-│  └─ خیر → Infrastructure مشترک؟ (Network، Mesh، DNS)
-│
-├─ Trace: کدام Span بیشترین زمان؟
-│  ├─ DB Span → Slow Query، Lock، Connection Pool Exhaust
-│  ├─ HTTP Downstream → آن سرویس را باز کن
-│  ├─ Queue Wait → Consumer Lag، Under-provisioned
-│  └─ Gateway/Auth → Token Introspection کند
-│
-├─ Metric Saturation?
-│  ├─ CPU Throttling → Limit/K8s
-│  ├─ GC Pause → JVM tuning
-│  └─ Thread Pool Full → Bulkhead
-│
-└─ تغییر اخیر Deploy/Config/Flag?
-   └─ Rollback یا Compare Golden Signals pre/post
-```
-
-### Symptom: Error Rate بالا
-
-```
-Error Rate Spike
-│
-├─ HTTP Status?
-│  ├─ 4xx → Client/Auth/Validation؛ Deploy Client؟
-│  ├─ 5xx → Server؛ Stack در Log
-│  └─ 503 → Circuit Open، Overload، Readiness Fail
-│
-├─ همهٔ Instance یا subset?
-│  ├─ subset → Bad Pod؛ AZ؛ Version Canary
-│  └─ همه → Dependency Down (DB، Broker، IdP)
-│
-├─ Correlation با Traffic Spike?
-│  ├─ بله → Rate Limit، Scale، DDoS
-│  └─ خیر → Bug، Config، Data
-│
-└─ Async: DLQ (Dead Letter Queue) depth?
-   └─ Poison Message؛ Schema Change
-```
-
-### Runbook کوتاه
-
-1. **Dashboard Golden Signal** — کدام سرویس؟
-2. **Trace نمونهٔ کند/خطا** — Bottleneck.
-3. **Log با trace_id** — Exception.
-4. **Deploy/Change Timeline** — همبستگی زمانی.
-5. **Dependency Health** — USE روی DB/Cache.
-6. **Rollback** اگر Error Budget می‌سوزد و Root Cause نامشخص.
-
----
-
-## خطاهای رایج Observability
-
-### ۱. Metric بدون Label `service`
-
-در Dashboard تجمیعی Grep نمی‌کنید — هر Metric `service` داشته باشد.
-
-### ۲. Log بدون Trace ID
-
-«جستجو در ۵ Index» ساعت‌ها طول می‌کشد.
-
-### ۳. Alert روی Symptom نادر
-
-Flapping (روشن/خاموش) — Alert خستگی. **SLO-based Alert**.
-
-### ۴. Dashboard ۲۰۰ Panel
-
-کسی نگاه نمی‌کند. **Golden Dashboard per Service** — ۱۰ Panel.
-
-### ۵. PII در Log/Trace
-
-GDPR Incident. **Scrubber (پاک‌ساز)** در Pipeline.
-
-### ۶. Retry بدون Observability
-
-Retry Metric جدا — «خطای واقعی» vs «موفق در Retry دوم».
-
----
-
-## تمرین‌های عملی
-
-### تمرین ۱ — SLI/SLO
-
-برای `POST /checkout` سه SLI و SLO ۲۸ روزه بنویسید. Error Budget را محاسبه کنید.
-
-### تمرین ۲ — RED Dashboard
-
-Query Prometheus برای Rate، Error %، p95 Latency یک سرویس فرضی.
-
-### تمرین ۳ — Structured Log
-
-یک Exception Handler بنویسید که JSON با `trace_id` و `event` ثابت Log کند.
-
-### تمرین ۴ — Cardinality Audit
-
-۵ Label Metric پروژهٔ خود را Review کنید؛ کدام خطرناک است؟
-
-### تمرین ۵ — Incident Simulation
-
-«payment p99 از ۲۰۰ms به ۲s رسید» — درخت تصمیم را گام‌به‌گام پر کنید.
-
----
-
-## جمع‌بندی
-
-- **Observability** از Log، Metric و Trace با **Correlation** ساخته می‌شود.
-- **Golden Signals** و **RED/USE** چارچوب اندازه‌گیری‌اند.
-- **SLI/SLO** هدف قابل سنجش؛ **SLA** قرارداد؛ **Error Budget** Policy Release.
-- **Structured Logging** جستجو و Automation را ممکن می‌کند.
-- **Cardinality** پایین در Metric؛ جزئیات در Trace/Log.
-- **درخت تصمیم** Latency/Error از Symptom به Root Cause هدایت می‌کند.
-
----
-
-## خروجی پایان فصل
-
-پس از این فصل باید بتوانید:
-
-1. سه Pillar را برای Stack خود پیاده یا Review کنید.
-2. W3C Trace Context را در زنجیره Propagate کنید.
-3. SLO و Error Budget برای یک API تعریف کنید.
-4. Dashboard RED برای هر سرویس طراحی کنید.
-5. Incident Latency/Error را با Runbook سیستماتیک Preliminary (اولیه) تشخیص دهید.
-
----
-
-← [فصل قبل: امنیت و Zero Trust](12-security-identity-and-zero-trust.md) | [فصل بعد: Container، Orchestration و Deployment](14-containers-orchestration-and-deployment.md) →
+**قبلی:** [امنیت و هویت](12-security-identity-and-zero-trust.md) | **بعدی:** [کانتینر و استقرار](14-containers-orchestration-and-deployment.md)

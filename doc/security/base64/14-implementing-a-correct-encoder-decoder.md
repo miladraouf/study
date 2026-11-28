@@ -26,262 +26,46 @@
  }
 </style>
 
-# پیاده‌سازی Encoder/Decoder صحیح
+# ۱۴. قرارداد رمزگذار درست
 
-این فصل یک Encoder و Decoder آموزشی مطابق RFC 4648 می‌سازد، Test Vector می‌زند، و مرز سخت‌گیری را مشخص می‌کند. هدف فهم است؛ در Production از Library زبان استفاده کنید مگر دلیل روشنی داشته باشید.
+**هدف یادگیری:** بگویید خروجی کانونی Base64 استاندارد برای بدنهٔ سفارش چه شکلی است، رمزگشای سخت کدام ورودی را رد می‌کند، و چرا این فهم جای کتابخانه در تولید را نمی‌گیرد.
 
-**پیش‌نیاز فصل:** [فصل ۱۲](12-algorithm-internals-streaming-and-performance.md).
+**پیش‌نیاز:** [فصل ۱۳ — وقتی Base64 ابزار درست حمل نیست](13-related-encodings-hex-base32-base58-base85.md)
 
-**خروجی پایان فصل:** کدی دارید که جدول RFC را پاس می‌کند، ورودی نامعتبر را رد می‌کند، و می‌توانید url-safe را با همان هسته بسازید.
+**خروجی پایان فصل:** بردارهای شناخته‌شده را با خروجی خودتان یا کتابخانه یکی می‌کنید و آزمون منفی طول، نویسه، و بیت padding را از آزمون مثبت جدا می‌کنید.
 
 ---
 
-**قبلی:** [خانوادهٔ Encodingها](13-related-encodings-hex-base32-base58-base85.md) | **بعدی:** [آزمایشگاه‌ها](15-hands-on-labs-and-expert-projects.md)
+## خروجی فقط وقتی کانونی است که یک راه برای هر بایت بماند
 
-## فهرست مطالب
+پروفایل استاندارد این مجموعه ورودی را بایت می‌گیرد و فقط الفبای `A–Z`، `a–z`، `0–9`، `+`، `/` و در صورت نیاز `=` در انتها را بیرون می‌دهد. خط نمی‌شکند. رشتهٔ خالی به رشتهٔ خالی می‌رود. بیت‌هایی که داده نیستند صفرند. رمزگذار سه بایت را در یک عدد ۲۴بیتی می‌چیند، چهار شاخص شش‌بیتی را از جدول ثابت برمی‌دارد، و سه بایت جلو می‌رود. اگر یک بایت بماند، دو نویسه و دو `=` می‌آید. اگر دو بایت بماند، سه نویسه و یک `=`. چون بایت غایب را صفر فرض کرده‌اید، شاخص‌های padding از بیت صفر ساخته می‌شوند و برای هر ورودی فقط یک رشتهٔ کانونی وجود دارد. `Man` می‌شود `TWFu`، `M` می‌شود `TQ==`، `Ma` می‌شود `TWE=`، و `foo` می‌شود `Zm9v`. بردارهای `f`، `fo`، `foob`، `fooba` و `foobar` همان کف RFC هستند. اگر یکی شکست، یا جدول الفبا جابه‌جا است یا شاخهٔ ته بلوک یک بایت را با دو بایت عوض کرده‌اید.
 
-1. [اهداف یادگیری](#۱-اهداف-یادگیری)
-2. [مشخصات حداقلی](#۲-مشخصات-حداقلی)
-3. [Encoder](#۳-encoder)
-4. [Decoder سخت‌گیر](#۴-decoder-سختگیر)
-5. [url-safe و حذف Padding](#۵-url-safe-و-حذف-padding)
-6. [Test Vectorها](#۶-test-vectorها)
-7. [آزمون‌های منفی](#۷-آزمونهای-منفی)
-8. [مقایسه با Library استاندارد](#۸-مقایسه-با-library-استاندارد)
-9. [چه چیزی را خودتان ننویسید](#۹-چه-چیزی-را-خودتان-ننویسید)
-10. [خطاهای رایج](#۱۰-خطاهای-رایج)
-11. [تمرین](#۱۱-تمرین)
-12. [جمع‌بندی](#۱۲-جمعبندی)
-
-## ۱. اهداف یادگیری
-
-پس از این فصل می‌توانید:
-
-- Encoder کانونی به Python (یا زبان خود) بنویسید؛
-- Decoder را در برابر Padding بد، طول بد و نویسهٔ بد ایمن کنید؛
-- مجموعهٔ تست مثبت و منفی بسازید؛
-- تصمیم بگیرید کی Library بومی کافی است.
-
-## ۲. مشخصات حداقلی
-
-برای پروفایل `standard` این مجموعه:
-
-1. ورودی Encoder: `bytes`.
-2. خروجی: فقط Alphabet `A–Za–z0–9+/` و `=` انتهایی.
-3. بدون wrap.
-4. Padding بیتی صفر (Canonical).
-5. Decoder: فقط همان Alphabet و `=`؛ طول مضرب ۴؛ بدون نویسهٔ دیگر.
-6. بیت‌های غیر داده پس از Decode باید صفر باشند؛ وگرنه خطا.
-7. ورودی خالی ↔ خروجی خالی.
-
-پروفایل MIME wrap و whitespace جداست و در این کد پیش‌فرض نیست.
-
-## ۳. Encoder
+چسباندن نویسه با `+=` داخل حلقه برای فایل بزرگ هم کند است و هم وسط کار حافظه را چندبار کپی می‌کند. جمع کردن در فهرست و یک `join` در پایان همان خروجی را می‌دهد. این جزئیات پیاده‌سازی آموزشی است. در تولید، ماژول استاندارد زبان همین حلقه را با آزمونی که سال‌ها روی ته بلوک نشسته انجام می‌دهد.
 
 ```python
-ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-
-def b64encode(data: bytes) -> str:
-    out = []
-    n = len(data)
-    i = 0
-    while i + 2 < n:
-        b0, b1, b2 = data[i], data[i + 1], data[i + 2]
-        triple = (b0 << 16) | (b1 << 8) | b2
-        out.append(ALPHABET[(triple >> 18) & 63])
-        out.append(ALPHABET[(triple >> 12) & 63])
-        out.append(ALPHABET[(triple >> 6) & 63])
-        out.append(ALPHABET[triple & 63])
-        i += 3
-    rest = n - i
-    if rest == 1:
-        triple = data[i] << 16
-        out.append(ALPHABET[(triple >> 18) & 63])
-        out.append(ALPHABET[(triple >> 12) & 63])
-        out.append("=")
-        out.append("=")
-    elif rest == 2:
-        triple = (data[i] << 16) | (data[i + 1] << 8)
-        out.append(ALPHABET[(triple >> 18) & 63])
-        out.append(ALPHABET[(triple >> 12) & 63])
-        out.append(ALPHABET[(triple >> 6) & 63])
-        out.append("=")
-    return "".join(out)
+triple = (b0 << 16) | (b1 << 8) | b2
+chars = [
+    ALPHABET[(triple >> 18) & 63],
+    ALPHABET[(triple >> 12) & 63],
+    ALPHABET[(triple >> 6) & 63],
+    ALPHABET[triple & 63],
+]
 ```
 
-این تابع به‌خاطر صفر بودن بیت‌های جابه‌جا نشده کانونی است.
+## برگشت بیشتر از پیدا کردن شاخص است
 
-## ۴. Decoder سخت‌گیر
+رمزگشای سخت طول را مضرب ۴ می‌خواهد. `=` فقط در چارک آخر مجاز است، یکی یا دوتا، و جای درست: یک padding یعنی نویسهٔ چهارم، دو padding یعنی دو نویسهٔ آخر. `=` وسط، سه `=` یا بیشتر، و نویسهٔ بیرون جدول خطا هستند. بعد از چیدن چهار شاخص در عدد ۲۴بیتی، اگر یک padding بوده بایت سوم باید صفر باشد و فقط دو بایت داده بیرون بیاید. اگر دو padding بوده بایت دوم و سوم باید صفر باشند و فقط بایت اول بماند. بیت غیرصفر یعنی رشته کانونی نیست، حتی اگر چشم الفبا را درست ببیند. جدول برگشت برای نویسهٔ نامعتبر نباید صفر بگذارد، چون صفر یک شاخص معتبر الفباست و نویسهٔ بد را با `A` عوضی می‌گیرد. مقدار جدا برای «نامعتبر» و «padding» لازم است.
 
-```python
-DECODE = {c: i for i, c in enumerate(ALPHABET)}
+رشته‌ای که طولش مضرب ۴ نیست، مثل سه نویسهٔ `TWF`، بریده شده است. نویسهٔ `!` حتی اگر طول را بعداً درست کنید نامعتبر است. فاصله در این پروفایل سخت رد می‌شود. PEM و MIME پروفایل دیگری هستند و این رمزگشا پیش‌فرض آن‌ها نیست. برای url-safe اول `-` و `_` به `+` و `/` برمی‌گردند، بعد اگر padding حذف شده به مضرب ۴ `=` اضافه می‌شود، و همان بررسی بیت روی نتیجه اجرا می‌شود. اگر این گام را نزنید، نشان JWT که padding ندارد در رمزگشای سخت می‌شکند و شکست مال الگوریتم نیست. مال پروفایل است.
 
-class Base64Error(ValueError):
-    pass
+آزمون منفی را جدا از بردار مثبت نگه دارید. مثبت می‌گوید `TWFu` به `Man` برمی‌گردد. منفی می‌گوید ورودی بد استثنا می‌دهد نه بایتِ تقریباً درست. مقایسه با کتابخانه روی طول‌های تصادفی از صفر تا چند ده بایت، اختلاف الفبا را لو می‌دهد. کتابخانهٔ پیش‌فرض بعضی زبان‌ها از رمزگشای سخت شما نرم‌تر است و نویسهٔ اضافه را نادیده می‌گیرد. تفاوت در آن جهت به‌تنهایی باگ آموزش شما نیست. باگ است اگر شما بیت غیرصفر را بپذیرید و اسمش را سخت بگذارید.
 
-def b64decode(s: str) -> bytes:
-    if s == "":
-        return b""
-    if len(s) % 4 != 0:
-        raise Base64Error("length must be a multiple of 4")
-    if "=" in s.rstrip("="):
-        raise Base64Error("padding in the middle")
-    if s.endswith("==="):
-        raise Base64Error("too much padding")
+## فهم قرارداد دلیل نوشتن دوباره در تولید نیست
 
-    out = bytearray()
-    chunks = [s[j:j + 4] for j in range(0, len(s), 4)]
-    for k, ch in enumerate(chunks):
-        last = k == len(chunks) - 1
-        chars = list(ch)
-        pad_here = chars.count("=")
-        if pad_here and not last:
-            raise Base64Error("padding before final quartet")
-        if pad_here not in (0, 1, 2):
-            raise Base64Error("bad padding count")
-        if pad_here == 1 and chars[3] != "=":
-            raise Base64Error("padding placement")
-        if pad_here == 2 and chars[2:] != ["=", "="]:
-            raise Base64Error("padding placement")
-        idx = []
-        for c in chars:
-            if c == "=":
-                idx.append(0)
-            elif c not in DECODE:
-                raise Base64Error("invalid character")
-            else:
-                idx.append(DECODE[c])
-        triple = (idx[0] << 18) | (idx[1] << 12) | (idx[2] << 6) | idx[3]
-        b0 = (triple >> 16) & 255
-        b1 = (triple >> 8) & 255
-        b2 = triple & 255
-        if pad_here == 0:
-            out.extend((b0, b1, b2))
-        elif pad_here == 1:
-            if b2 != 0:
-                raise Base64Error("non-zero padding bits")
-            out.extend((b0, b1))
-        else:
-            if b1 != 0 or b2 != 0:
-                raise Base64Error("non-zero padding bits")
-            out.append(b0)
-    return bytes(out)
-```
+در سرویس سفارش از کتابخانهٔ همان زبان استفاده کنید. شتاب برداری و جریان چندنخی را فقط وقتی خودتان بنویسید که اندازه گرفته باشید و همان بردارها هنوز سبز باشند. رمزگشای خانگی را امن‌تر از استاندارد ندانید مگر آزمون منفی و بازبینی واقعاً وجود داشته باشد. دلیل آموزش این حلقه، دیدن padding و گونهٔ الفبا در خطای میان‌ابزار است. دلیل ننوشتن در مسیر مشتری این است که همین ته بلوک و جدول برگشت سال‌ها خطاهای واقعی ساخته‌اند. یک صفر به‌جای «نامعتبر» کافی است تا نویسهٔ بد به بایت آرام تبدیل شود و امضا یا فایل به شکل ساکت عوض شود.
 
-منطق Padding وسط و بیت غیرصفر همان سیاست سخت است. در آزمایشگاه می‌توانید این Decoder را با ورودی‌های بد واحد-آزمایش کنید.
+آزمایش‌های مجموعه همین بردارها را روی ابزار سیستم و روی یک رمزگذار تمرینی می‌نشانند. واژه‌نامه الفبا و چک‌لیست را جمع می‌کند. این فصل قرارداد را گفت تا وقتی دو خروجی برای یک بایت سفارش دیدید، بدانید کدام کانونی است و کدام را مسیر امضا نباید بپذیرد.
 
-نسخهٔ کوتاه‌تر آموزشی اگر خواندن نسخهٔ بالا سنگین است: ابتدا فقط Alphabet و طول مضرب ۴ را چک کنید؛ سپس بیت Padding را در تمرین اضافه کنید.
+---
 
-## ۵. url-safe و حذف Padding
-
-```python
-def b64url_encode(data: bytes, pad: bool = False) -> str:
-    s = b64encode(data).translate(str.maketrans("+/", "-_"))
-    return s if pad else s.rstrip("=")
-
-def b64url_decode(s: str) -> bytes:
-    t = s.translate(str.maketrans("-_", "+/"))
-    t += "=" * ((4 - len(t) % 4) % 4)
-    return b64decode(t)
-```
-
-توجه: پس از اضافه کردن `=`، Decoder سخت همان بررسی بیت را انجام می‌دهد.
-
-## ۶. Test Vectorها
-
-```python
-VECTORS = {
-    b"": "",
-    b"f": "Zg==",
-    b"fo": "Zm8=",
-    b"foo": "Zm9v",
-    b"foob": "Zm9vYg==",
-    b"fooba": "Zm9vYmE=",
-    b"foobar": "Zm9vYmFy",
-    b"Man": "TWFu",
-    b"Ma": "TWE=",
-    b"M": "TQ==",
-}
-
-def test_vectors():
-    for raw, encoded in VECTORS.items():
-        assert b64encode(raw) == encoded, raw
-        assert b64decode(encoded) == raw, encoded
-```
-
-اگر یکی شکست، اول Alphabet و سپس شاخهٔ `rest == 1/2` را ببینید.
-
-## ۷. آزمون‌های منفی
-
-باید خطا بدهند:
-
-| ورودی | دلیل |
-|---|---|
-| `TWF` | طول ۳ |
-| `TWFU` اگر Alphabet حساس به مورد باشد صبر — `TWFU` طول ۴ معتبر است اما Decode به بایت‌های دیگر |
-| `TWFu!` | نویسهٔ نامعتبر و طول ۵ |
-| `====` | Padding بدون دادهٔ کافی / نامعتبر |
-| `T=Fu` | `=` وسط |
-| رشته با فاصله | پروفایل سخت |
-
-برای غیرکانونی: Encoder خودتان هرگز `TR==` برای `M` نمی‌سازد. ساخت دستی `TR==` باید در Decoder سخت خطا دهد اگر بیت‌های اضافه غیرصفر باشند.
-
-```python
-def test_negatives():
-    for bad in ["TWF", "TWFu!", "T=Fu", "===="]:
-        try:
-            b64decode(bad)
-        except Base64Error:
-            continue
-        raise AssertionError(bad)
-```
-
-## ۸. مقایسه با Library استاندارد
-
-پس از سبز شدن تست‌ها:
-
-```python
-import base64, os
-
-def test_random():
-    for n in range(0, 64):
-        raw = os.urandom(n)
-        assert b64encode(raw) == base64.b64encode(raw).decode("ascii")
-        assert b64decode(b64encode(raw)) == raw
-```
-
-اگر `os.urandom` با استاندارد فرق داشت، Canonical یا Alphabet ایراد دارد.
-
-`base64.b64decode` پیش‌فرض نرم‌تر از Decoder شماست؛ تفاوت نشانهٔ باگ شما نیست.
-
-## ۹. چه چیزی را خودتان ننویسید
-
-در Production:
-
-- از `base64` پایتون، `Convert` در .NET، `Buffer` در Node استفاده کنید؛
-- SIMD و Streaming چندنخی را فقط با اندازه‌گیری بنویسید؛
-- Decoder خود را «امن‌تر از استاندارد» تبلیغ نکنید مگر تست منفی قوی و Review داشته باشید.
-
-دلیل نوشتن آموزشی: درک Interop و Canonical. دلیل ننوشتن عملیاتی: باگ Padding و جدول Decode سال‌ها CVE ساخته‌اند.
-
-## ۱۰. خطاهای رایج
-
-- **جدول Decode با ۰ برای نامعتبر.**
-- **`str +=` در حلقهٔ Encoder برای فایل بزرگ** بدون `join` یا `bytearray`.
-- **قبول کردن هر `len % 4 == 0` بدون بررسی `=`.**
-- **url-safe با Alphabet جدا کپی‌شده و جا ماندن یک نویسه.**
-- **تست فقط رشته‌های انگلیسی.**
-
-## ۱۱. تمرین
-
-1. کد Encoder را اجرا و `test_vectors` را سبز کنید.
-2. Decoder سخت را روی JWT بدون Padding بدون تابع `b64url_decode` صدا بزنید؛ شکست را ببینید؛ سپس تابع url را وصل کنید.
-3. سه آزمون منفی از جدول به Unit Test تبدیل کنید.
-4. در زبان دوم (PowerShell یا JS) فقط Encoder را با همان Vectorها بنویسید.
-5. بنویسید Library استاندارد زبان شما bitwise Padding غیرصفر را رد می‌کند یا نه؛ با یک آزمایش.
-
-## ۱۲. جمع‌بندی
-
-Encoder صحیح Shift کانونی و Alphabet ثابت است. Decoder صحیح بیشتر از «Lookup موفق» است: طول، محل `=`، نویسه، و بیت‌های غیر داده. Test Vector RFC کف است؛ آزمون منفی و مقایسه با Library سقف اطمینان آموزشی است. بعد از این فصل، آزمایشگاه‌ها همان کد و ابزارها را روی سناریوهای واقعی می‌نشانند.
-
-**قبلی:** [خانوادهٔ Encodingها](13-related-encodings-hex-base32-base58-base85.md) | **بعدی:** [آزمایشگاه‌ها](15-hands-on-labs-and-expert-projects.md)
+**قبلی:** [الفباهای خویشاوند](13-related-encodings-hex-base32-base58-base85.md) | **بعدی:** [آزمایشگاه](15-hands-on-labs-and-expert-projects.md)

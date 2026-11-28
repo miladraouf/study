@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -26,552 +20,84 @@
  }
 </style>
 
-# ۱۱. Service Discovery (کشف سرویس)، Config (پیکربندی) و Service Mesh (شبکهٔ سرویس)
+# کشف سرویس، پیکربندی و Service Mesh
 
-## فهرست
+**هدف یادگیری:** بفهمید سفارش چطور نشانی پرداخت را پیدا می‌کند، پیکربندی از تصویر جدا می‌ماند، و Mesh کی کمک است و کی بار اضافه.
 
-1. [اهداف یادگیری](#اهداف-یادگیری)
-2. [پیش‌نیازها](#پیش‌نیازها)
-3. [چرا Discovery و Config در Microservices حیاتی‌اند؟](#چرا-discovery-و-config-در-microservices-حیاتی‌اند)
-4. [Client-side Discovery (کشف سمت کلاینت)](#client-side-discovery-کشف-سمت-کلاینت)
-5. [Server-side Discovery (کشف سمت سرور)](#server-side-discovery-کشف-سمت-سرور)
-6. [DNS و Kubernetes Service (سرویس کوبرنتیز)](#dns-و-kubernetes-service-سرویس-کوبернتیز)
-7. [Externalized Configuration (پیکربندی بیرونی‌شده)](#externalized-configuration-پیکربندی-بیرونی‌شده)
-8. [Secret (راز) در برابر Config (پیکربندی)](#secret-راز-در-برابر-config-پیکربندی)
-9. [Feature Flag (پرچم قابلیت) به‌اختصار](#feature-flag-پرچم-قابلیت-به‌اختصار)
-10. [Service Mesh (شبکهٔ سرویس)؛ مفاهیم Istio و Linkerd](#service-mesh-شبکهٔ-سرویس-مفاهیم-istio-و-linkerd)
-11. [mTLS، Traffic Management و Observability Sidecar](#mtls-traffic-management-و-observability-sidecar)
-12. [چه زمانی Mesh اضافه است؟](#چه-زمانی-mesh-اضافه-است)
-13. [Health Check (بررسی سلامت)؛ Liveness و Readiness](#health-check-بررسی-سلامت-liveness-و-readiness)
-14. [خطاهای رایج و دام‌های عملیاتی](#خطاهای-رایج-و-دام‌های-عملیاتی)
-15. [تمرین‌های عملی](#تمرین‌های-عملی)
-16. [جمع‌بندی](#جمع‌بندی)
-17. [خروجی پایان فصل](#خروجی-پایان-فصل)
+**پیش‌نیاز:** [فصل ۶](06-synchronous-communication-rest-grpc-graphql.md) و [فصل ۱۰](10-resilience-patterns-and-fault-tolerance.md). فراخوانی هم‌زمان و مهلت باید روشن باشند.
+
+**خروجی پایان فصل:** برای `POST /orders` مسیر کشف را انتخاب می‌کنید، راز را از پیکربندی جدا می‌کنید، و پروب آمادگی را از پروب زنده بودن تشخیص می‌دهید.
+
+**قبلی:** [تاب‌آوری](10-resilience-patterns-and-fault-tolerance.md) | **بعدی:** [امنیت و هویت](12-security-identity-and-zero-trust.md)
 
 ---
 
-## اهداف یادگیری
+## ۱. سفارش باید بداند پرداخت کجاست
 
-پس از مطالعهٔ این فصل می‌توانید:
+در یک‌پارچه نشانی تابع، آدرس حافظه بود. بعد از شکاف، نمونهٔ پرداخت جابه‌جا می‌شود، مقیاس می‌گیرد و می‌میرد. اگر سفارش `localhost` یا یک IP ثابت را در پیکربندی عملیاتی داشته باشد، اولین استقرار مستقل می‌شکند. Discovery (کشف) یعنی در لحظهٔ `POST /orders`، نشانی زندهٔ وابستگی پیدا شود.
 
-- تفاوت **Client-side Discovery** (کشف سمت کلاینت) و **Server-side Discovery** (کشف سمت سرور) را با Trade-off (موازنه) توضیح دهید.
-- نقش **DNS (Domain Name System)**، **Load Balancer (متعادل‌کنندهٔ بار)** و **Kubernetes Service** را در مسیر درخواست ترسیم کنید.
-- **Externalized Configuration** (پیکربندی بیرونی‌شده) را از Secret (راز) تفکیک و هر کدام را درست مدیریت کنید.
-- مفاهیم **Service Mesh** (شبکهٔ سرویس) شامل **Sidecar (پروکسی کناری)**، **mTLS (TLS متقابل)** و **Traffic Policy (سیاست ترافیک)** را در سطح تصمیم‌گیری بفهمید.
-- **Liveness Probe (پروب زنده‌بودن)** و **Readiness Probe (پروب آمادگی)** را طوری تنظیم کنید که Deploy (استقرار) پایدار و Rollout (گسترش تدریجی) ایمن بماند.
-- تشخیص دهید چه زمانی Mesh ارزش هزینهٔ عملیاتی دارد و چه زمانی Overkill (بیش از حد) است.
+Client-side Discovery (کشف سمت کلاینت) یعنی خود سفارش از Registry (ثبات) فهرست نمونه‌ها را می‌گیرد و یکی را انتخاب می‌کند. مزیتش این است که منطق توازن کنار مشتری است و پرش اضافهٔ متعادل‌کننده ندارید. عیبش این است که هر زبان باید همان منطق را تکرار کند و ثبات کهنه، مشتری را به نمونهٔ مرده می‌فرستد.
 
-> **قاعدهٔ طراحی:** در Microservices، آدرس سرویس‌ها **دادهٔ پویا** است؛ نه ثابت در کد. هر جا IP یا Hostname سخت‌کد شده باشد، Scale (مقیاس‌دهی) و Recovery (بازیابی) شکسته می‌شود.
+پیاده‌سازی‌های رایج Eureka و Consul و کشف خودِ کلاینت روی DNS هستند. Server-side Discovery (کشف سمت سرور) یعنی سفارش یک نام پایدار را صدا می‌زند و متعادل‌کننده یا پراکسی نمونه را برمی‌گزیند. مشتری ساده می‌ماند.
 
----
+بهایش یک پرش و یک جزء زیرساختی دیگر است. متعادل‌کنندهٔ ابری و kube-proxy این الگو را می‌سازند.
 
-## پیش‌نیازها
+DNS خودش کشف است، به شرطی که رکورد با عمر کوتاه به مجموعه‌ای از نشانی‌ها اشاره کند و مشتری اتصال مرده را دور بیندازد. در Kubernetes، Service (سرویس) نام پایدار و معمولاً ClusterIP است و پشتش مجموعهٔ Pod آماده قرار دارد. داخل خوشه، نامی مثل `payment.production.svc.cluster.local` همان قراردادی است که سفارش به‌جای IP استفاده می‌کند.
 
-- [فصل ۱۰: الگوهای Resilience و Fault Tolerance](10-resilience-patterns-and-fault-tolerance.md) — Timeout، Retry، Circuit Breaker و Bulkhead.
-- [فصل ۶: ارتباط هم‌زمان](06-synchronous-communication-rest-grpc-graphql.md) — HTTP/gRPC و Load Balancing در سطح Application (برنامه).
-- آشنایی پایه با Container (کانتینر) و مفاهیم Kubernetes (کوبرنتیز) مفید است؛ جزئیات عمیق در [فصل ۱۴](14-containers-orchestration-and-deployment.md) تکمیل می‌شود.
+این کشف سمت سرور است، چون kube-proxy یا دادهٔ سطح شبکه ترافیک را پخش می‌کند. ثبات کهنه و گلهٔ هم‌زمان بعد از بازگشت ثبات، دو دام کلاسیک‌اند. مشتری باید نتیجه را لحظه‌ای کش کند، نه اینکه هر درخواست یک طوفان پرس‌وجو بسازد، و باید نمونهٔ ناسالم را از فهرست آماده حذف کند.
 
----
+## ۲. پیکربندی بیرون تصویر، و راز که پیکربندی نیست
 
-## چرا Discovery و Config در Microservices حیاتی‌اند؟
+Externalized Configuration (پیکربندی بیرونی‌شده) یعنی مهلت موجودی و نام پرداخت و پرچم قابلیت داخل Image (تصویر) پخته نشوند. اصل دوازده‌عاملی می‌گوید پیکربندی در محیط است و کد یکی است برای میانی و عملیاتی. لایه‌ها را قاطی نکنید.
 
-در Monolith (یک‌پارچه)، یک Process (فرآیند) و یک Deployment Unit (واحد استقرار) دارید؛ آدرس‌ها ثابت‌اند. در Microservices:
+پیش‌فرض در کد، مقدار غیرمحرمانه در پیکربندی محیط، و راز در مخزن راز. Spring Cloud Config و Consul و سرویس‌های مشابه پیکربندی را متمرکز می‌کنند، ولی نسخه و ممیزی تغییر هنوز لازم است. Config Drift (انحراف پیکربندی) یعنی دو نمونهٔ سفارش دو مهلت مختلف دارند و رد شکست قابل توضیح نیست.
 
-1. **Instance (نمونه)**ها می‌آیند و می‌روند — Auto Scaling (مقیاس‌دهی خودکار)، Crash (خرابی) و Rolling Update (به‌روزرسانی تدریجی).
-2. **چند نسخه** هم‌زمان ممکن است در Production باشند — Canary (استقرار آزمایشی) یا Blue-Green.
-3. **محیط‌ها** (Development، Staging، Production) پیکربندی متفاوت دارند بدون Build (ساخت) مجدد Image (تصویر).
-4. **سرویس‌ها** به یکدیگر وابسته‌اند؛ Client باید بداند «الان کجا سرویس X را پیدا کند؟».
+Secret (راز) گذرواژهٔ پایگاه و کلید امضا و توکن CI است. ConfigMap جای آن نیست، حتی اگر مقدار base64 در Secret خود Kubernetes باشد و آن را با رمزنگاری در حالت سکون اشتباه بگیرید. الگوی درست، مخزن بیرونی و تزریق در زمان اجراست، مثل عامل External Secrets، نه پختن راز در تصویر یا متغیر محیطی که در گزارش می‌افتد. چرخش راز نباید به تصویر تازه گره بخورد.
 
-سه مسئلهٔ جدا اما مرتبط:
+Feature Flag (پرچم قابلیت) همهٔ نوسان را به سرویس جدید تبدیل نمی‌کند. پرچم انتشار، مسیر کهنه و نوِ ثبت سفارش را کنار هم زنده نگه می‌دارد. پرچم آزمایش، پیشنهاد را برای بخشی از مشتری‌ها روشن می‌کند. پرچم عملیاتی، یک وابستگی را بدون استقرار خاموش می‌کند. پرچم رهاشده خودش پیکربندی منحرف است. مالک و تاریخ مرگ می‌خواهد.
 
-| مسئله | سؤال | ابزار/الگوی رایج |
-|-------|------|------------------|
-| **Discovery (کشف)** | آدرس Instanceهای سالم کدام‌اند؟ | Registry، DNS، K8s Service، Mesh |
-| **Config (پیکربندی)** | Timeout، Feature، URL غیرسری چیست؟ | ConfigMap، Consul KV، Spring Cloud Config |
-| **Secret (راز)** | Password، API Key، Certificate کجاست؟ | Vault، K8s Secret، Cloud Secret Manager |
+## ۳. Mesh وقتی صفحهٔ داده را از کد سفارش بیرون می‌کشد
 
----
+Service Mesh (شبکهٔ سرویس) یک Sidecar (همراه) کنار هر Pod می‌گذارد و ترافیک شرق-غرب از آن رد می‌شود. کد سفارش دیگر مجبور نیست mTLS و تلاش مجدد و سنجش را خودش برای هر زبان از نو بنویسد. Istio صفحهٔ کنترل غنی دارد: سیاست مجوز، تقسیم ترافیک، و مشاهده‌پذیری.
 
-## Client-side Discovery (کشف سمت کلاینت)
+Linkerd سطح کوچک‌تر و عملیاتی ساده‌تر است و روی mTLS و تله‌متری و قابلیت اطمینان تمرکز می‌کند. هر دو همراه را اضافه می‌کنند. مقایسهٔ کوتاه این است که Istio وقتی سیاست و مسیریابی پیچیده می‌خواهید به‌صرفه است و Linkerd وقتی می‌خواهید کمترین سطح مش را با عملیات سبک‌تر. انتخاب محصول جای فهم مدل نیست.
 
-در این الگو، **Client (کلاینت)** — یا کتابخانهٔ Embedded (جاسازی‌شده) در Application — مسئول یافتن Instanceهای سالم و انتخاب یکی برای درخواست است.
+mTLS یعنی هر دو طرف گواهی می‌دهند. مدیریت ترافیک یعنی می‌توانید ده درصد `POST /orders` را به نسخهٔ تازهٔ سفارش بفرستید یا در استقرار آبی-سبز وزن را جابه‌جا کنید. همراه، سنجه و رد را بدون تغییر کسب‌وکار جمع می‌کند.
 
-### جریان کار
+Mesh وقتی به‌صرفه است که سرویس زیاد، چند زبان، و نیاز واقعی به هویت متقابل و سیاست یکنواخت دارید. وقتی زیاده‌روی است که دو سرویس روی یک خوشه دارید، تیم عملیات دفتر اجرا برای صفحهٔ کنترل ندارد، و تأخیر همراه را نسنجیده‌اید. جایگزین سبک‌تر، کتابخانهٔ مشترک تاب‌آوری به‌علاوهٔ سیاست شبکه و TLS در دروازه است، تا وقتی درد واقعی مش را توجیه کند. مش بدون دفتر اجرا، ابزار براق روی خاموشی است.
 
-```mermaid
-sequenceDiagram
- participant C as Client Service
- participant R as Service Registry
- participant P as Provider Instances
+Health Check (بررسی سلامت) را با کشف قاطی نکنید. Liveness (زنده‌بودن) می‌پرسد فرایند گیر کرده یا نه. اگر شکست بخورد، ارکستریتور نمونه را می‌کشد.
 
- C->>R: Query service "orders"
- R-->>C: List of healthy instances
- C->>C: Load balance locally
- C->>P: HTTP/gRPC request
- P-->>C: Response
- P->>R: Heartbeat / register
-```
+این پروب نباید به پرداخت یا پایگاه وابسته باشد، وگرنه کندی همسایه سفارش سالم را هم راه‌اندازی مجدد می‌کند. Readiness (آمادگی) می‌پرسد آیا این نمونه باید ترافیک `POST /orders` بگیرد. اگر مهاجرت یا گرم شدن کش تمام نشده، از Service کنار می‌رود ولی کشته نمی‌شود.
 
-### مثال مفهومی
+Startup (راه‌اندازی) برای برنامه‌ای است که کند بالا می‌آید تا زنده بودن زودتر از موعد آن را نکشد. در به‌روزرسانی غلتان، اگر آمادگی دروغ بگوید ترافیک به نمونه‌ای می‌رود که هنوز سفارش را قبول نمی‌کند. پروتکل سلامت gRPC برای سرویس داخلی همان نقش را دارد و HTTP جدا الزام نیست، به شرطی که کشف همان وضعیت را بفهمد.
 
-Client از Registry (ثبت‌نام‌گاه) لیست `orders-service: [10.0.1.5:8080, 10.0.1.7:8080]` می‌گیرد؛ با Round Robin (چرخشی) یا Least Connections (کمترین اتصال) یکی را انتخاب می‌کند.
+خطاهای عملیاتی این مسیر را آشنا کنید. ثبات کهنه، سفارش را به پرداخت مرده می‌فرستد. گلهٔ رعدآسا بعد از بازگشت ثبات، پرداخت را دوباره می‌خواباند.
 
-### مزایا
+انحراف پیکربندی، مهلت فصل قبل را در یک نمونه بی‌اثر می‌کند. راز داخل ConfigMap، نشت است. مش بدون دفتر اجرا، زمان رخداد را صرف فهم صفحهٔ کنترل می‌کند.
 
-- **کنترل در Application:** الگوریتم Load Balance، Retry روی Instance دیگر، و Circuit Breaker در همان لایه.
-- **کم‌ترین Hop (پرش) شبکه** نسبت به Proxy اضافی — اگر Registry Cache (کش) داشته باشید.
-- **شفافیت** برای تیم توسعه در صورت استفاده از SDK (کیت توسعه) استاندارد.
+آمادگی نادرست در غلتان، استقرار را به قطعی تبدیل می‌کند. سفارش باید نام پایدار پرداخت را صدا بزند، راز را از محیط جدا کند، و فقط وقتی آماده است وارد فهرست کشف شود. فصل امنیت روی همان کانال، هویت سرویس را از هویت مشتری ۴۲ جدا می‌کند.
 
-### معایب
-
-- **Coupling (جفت‌شدگی)** Client به Registry و پروتکل Discovery — هر زبان/فریم‌ورک باید پشتیبانی شود.
-- **منطق شبکه در کد کسب‌وکار** — اگر مراقب نباشید، Business Logic (منطق کسب‌وکار) با Infrastructure (زیرساخت) قاطی می‌شود.
-- **به‌روزرسانی Registry** باید سریع و قابل‌اعتماد باشد؛ Cache Stale (کهنه) باعث درخواست به Instance مرده می‌شود.
-
-### پیاده‌سازی‌های رایج
-
-- **Netflix Eureka** + Ribbon (در اکوسیستم JVM).
-- **Consul** با Agent Sidecar یا Client Library.
-- **etcd** + custom client (در Kubernetes control plane).
-
----
-
-## Server-side Discovery (کشف سمت سرور)
-
-در این الگو Client به **یک آدرس ثابت** (Load Balancer یا Virtual IP) درخواست می‌زند؛ لایهٔ میانی Instance مناسب را انتخاب می‌کند.
-
-### جریان کار
-
-```mermaid
-sequenceDiagram
- participant C as Client
- participant LB as Load Balancer / Router
- participant R as Registry
- participant P as Provider Instances
-
- C->>LB: Request to stable endpoint
- LB->>R: Optional health lookup
- LB->>P: Forward to healthy instance
- P-->>LB: Response
- LB-->>C: Response
-```
-
-### مزایا
-
-- **Client ساده** — فقط یک URL می‌داند؛ مناسب Mobile App و Third-party Client.
-- **متمرکزسازی Policy** — TLS Termination (پایان TLS)، Rate Limit (محدودیت نرخ)، WAF (فایروال برنامه) در یک نقطه.
-- **زبان‌agnostیک** — نیازی به Library Discovery در هر سرویس نیست.
-
-### معایب
-
-- **Single Point of Failure (نقطهٔ تک‌خرابی)** اگر Load Balancer HA (با دسترس‌پذیری بالا) نباشد.
-- **Hop اضافی** و گاه Latency (تأخیر) بیشتر.
-- **Observability** ممکن است در Proxy پنهان شود مگر Header و Trace Propagation (انتشار ردیابی) درست باشد.
-
-### مثال‌ها
-
-- **AWS ELB/ALB** + Target Group.
-- **NGINX / HAProxy** جلوی Pool (مجموعه) Instance.
-- **Kubernetes Service** + kube-proxy یا dataplane مدرن (eBPF، IPVS).
-
----
-
-## DNS و Kubernetes Service (سرویس کوبرنتیز)
-
-### DNS به‌عنوان Discovery
-
-**DNS (Domain Name System)** نام را به IP (یا CNAME) تبدیل می‌کند. در Microservices:
-
-- `orders.internal` → Virtual IP یا Load Balancer.
-- **TTL (Time To Live)** کوتاه = به‌روزرسانی سریع‌تر اما Query (پرس‌وجو) بیشتر.
-- **SRV Record** می‌تواند Port و Weight (وزن) بدهد؛ در عمل کمتر از HTTP/gRPC Registry استفاده می‌شود.
-
-محدودیت DNS:
-
-- **Cache** در Client و Resolver باعث تأخیر در حذف Instance مرده می‌شود.
-- **Health Check** ندارد؛ فقط Resolution (تبدیل نام).
-- برای **Stateful (حالت‌دار)** یا **Shard-aware (آگاه از پارتیشن)** Routing کافی نیست.
-
-### Kubernetes Service
-
-در Kubernetes، **Service** یک Abstraction (انتزاع) برای دسترسی پایدار به Pod (پاد)های پشت Label Selector (انتخابگر برچسب) است.
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: orders-service
-  namespace: production
-spec:
-  selector:
-    app: orders
-    version: stable
-  ports:
-    - name: http
-      port: 80
-      targetPort: 8080
-  type: ClusterIP
-```
-
-- **ClusterIP:** آدرس داخلی Cluster؛ `orders-service.production.svc.cluster.local`.
-- **Headless Service (`clusterIP: None`):** DNS مستقیم به IP هر Pod — برای StatefulSet یا Client-side Discovery.
-- **NodePort / LoadBalancer:** دسترسی خارج Cluster.
-
-**kube-proxy** (یا جایگزین Cilium/Calico) ترافیک Virtual IP را به Endpoint (نقطهٔ پایانی) سالم هدایت می‌کند. **EndpointSlice** لیست Podهای آماده را نگه می‌دارد؛ با Readiness Probe هم‌راستا است.
-
-### DNS در Cluster
-
-CoreDNS (یا kube-dns) نام Service را Resolve می‌کند:
-
-```
-orders-service.production.svc.cluster.local → 10.96.45.123 (ClusterIP)
-```
-
-Pod دیگر فقط Hostname ثابت می‌زند؛ Kubernetes Discovery را انجام می‌دهد — نوعی **Server-side Discovery** در سطح Platform.
-
----
-
-## Externalized Configuration (پیکربندی بیرونی‌شده)
-
-**Externalized Configuration** یعنی رفتار Application از **Environment Variable (متغیر محیط)**، **Config Server (سرور پیکربندی)** یا **Key-Value Store (مخزن کلید-مقدار)** خوانده شود؛ نه فقط از فایل داخل Image.
-
-### اصول
-
-1. **Build once, deploy many** — یک Image برای همهٔ محیط‌ها؛ تفاوت در Config.
-2. **تغییر بدون Rebuild** — Timeout یا Feature را با Restart/Rollout عوض کنید.
-3. **Audit (ممیزی)** — چه کسی چه Configی را تغییر داد؟
-4. **Versioning (نسخه‌بندی)** — Rollback Config مانند Rollback Code.
-
-### لایه‌های Config
-
-| لایه | مثال | تغییرپذیری |
-|------|------|------------|
-| **Default (پیش‌فرض)** | داخل کد یا `application.yaml` | با Release |
-| **Environment** | `SPRING_PROFILES_ACTIVE=prod` | Deploy |
-| **Remote** | Consul، etcd، AWS AppConfig | Runtime |
-| **Override موقت** | Feature Flag، Emergency Toggle | فوری |
-
-### الگوی ۱۲-Factor
-
-[Twelve-Factor App](https://12factor.net/config) Config را در Environment نگه می‌دارد. در Container:
-
-```yaml
-env:
-  - name: ORDERS_TIMEOUT_MS
-    value: "3000"
-  - name: PAYMENT_BASE_URL
-    valueFrom:
-      configMapKeyRef:
-        name: service-routes
-        key: payment.url
-```
-
-### Spring Cloud Config / Consul / Nimbus
-
-- **Git-backed Config Server:** تاریخچه، Review، Branch per Environment.
-- **Consul KV:** Watch (نظارت) و Push به Application.
-- **Kubernetes ConfigMap:** ساده و نزدیک به Cluster.
-
-### نکات عملی
-
-- **Hot Reload (بارگذاری داغ):** همهٔ Configها را Runtime عوض نکنید؛ برخی نیاز به Restart دارند.
-- **Schema (طرح)** برای Config — Validation (اعتبارسنجی) در Startup؛ Config اشتباه به کل Cluster را خراب می‌کند.
-- **Hierarchy (سلسله‌مراتب):** Global → Service → Instance Override.
-
----
-
-## Secret (راز) در برابر Config (پیکربندی)
-
-| ویژگی | Config | Secret |
-|-------|--------|--------|
-| **حساسیت** | غیرمحرمانه | Password، Key، Token، Cert |
-| **ذخیره‌سازی** | ConfigMap، plain env | Secret Manager، encrypted etcd |
-| **Log** | می‌توان در Debug دید | **هرگز** در Log نریزید |
-| **Rotation (چرخش)** | کم‌فشار | دوره‌ای و اجباری |
-| **دسترسی** | تیم Dev/Ops | Least Privilege (حداقل امتیاز) |
-
-### Kubernetes Secret
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: db-credentials
-type: Opaque
-stringData:
-  username: orders_app
-  password: "<generated-strong-password>"
-```
-
-> Secret در etcd به‌صورت Base64 است نه Encryption (رمزنگاری) واقعی مگر **Encryption at Rest** فعال باشد. برای Production از **External Secret Operator** + Vault یا Cloud Secret Manager استفاده کنید.
-
-### External Secrets
-
-- **HashiCorp Vault:** Dynamic Secret، Lease (اجاره)، Audit.
-- **AWS Secrets Manager / GCP Secret Manager / Azure Key Vault.**
-- **Sealed Secrets / SOPS:** Secret رمز شده در Git.
-
-### Anti-Pattern (الگوی اشتباه)
-
-- Secret در Image Layer (لایهٔ تصویر) — در Registry لو می‌رود.
-- Secret در Git plain text — تاریخچهٔ Git پاک نمی‌شود.
-- یک Secret مشترک برای همهٔ سرویس‌ها — نقض Least Privilege.
-
----
-
-## Feature Flag (پرچم قابلیت) به‌اختصار
-
-**Feature Flag (پرچم قابلیت)** Configی است که **رفتار کد** را بدون Deploy جدید روشن/خاموش می‌کند.
-
-### انواع
-
-- **Release Flag:** rollout تدریجی قابلیت جدید.
-- **Ops Flag:** Kill Switch (کلید قطع) در Incident.
-- **Experiment Flag:** A/B Test.
-
-### در Microservices
-
-- Flag در **Config Service** یا **LaunchDarkly / Unleash / Flagsmith**.
-- **Consistency:** همهٔ Instance یک سرویس Flag یکسان ببینند؛ Cache TTL را در نظر بگیرید.
-- **مرز سرویس:** Flag در سرویس A نباید قرارداد API سرویس B را ناخودآگاه بشکند.
-
-Feature Flag جایگزین Versioning API نیست؛ برای تغییر Breaking (ناپایدار) همچنان Contract و Version لازم است.
-
----
-
-## Service Mesh (شبکهٔ سرویس)؛ مفاهیم Istio و Linkerd
-
-**Service Mesh (شبکهٔ سرویس)** لایهٔ Infrastructure برای **Traffic (ترافیک)**، **Security (امنیت)** و **Observability (مشاهده‌پذیری)** بین سرویس‌هاست — معمولاً با **Sidecar Proxy (پروکسی کناری)** در هر Pod.
-
-### معماری Sidecar
-
-```mermaid
-flowchart LR
- subgraph PodA["Pod: orders"]
- APP1[orders-app]
- PROXY1[envoy/linkerd-proxy]
- APP1 --> PROXY1
- end
- subgraph PodB["Pod: payment"]
- APP2[payment-app]
- PROXY2[envoy/linkerd-proxy]
- APP2 --> PROXY2
- end
- PROXY1 <-- mTLS --> PROXY2
- CONTROL[Control Plane<br/>istiod / linkerd-destination]
- CONTROL -. policy .-> PROXY1
- CONTROL -. policy .-> PROXY2
-```
-
-- **Data Plane (صفحهٔ داده):** Proxy کنار هر Instance — Envoy (در Istio) یا Linkerd proxy.
-- **Control Plane (صفحهٔ کنترل):** Policy، Certificate، Service Discovery را به Proxy می‌رساند.
-
-### Istio (ایستیو)
-
-- Control Plane: **istiod** — Pilot، Citadel (legacy naming)، Galley ادغام شده.
-- **VirtualService / DestinationRule:** Routing، Subset، Retry، Timeout در لایه Mesh.
-- **PeerAuthentication / RequestAuthentication:** mTLS و JWT.
-- **Telemetry:** Trace و Metric از Proxy.
-
-### Linkerd (لینkerd)
-
-- Proxy سبک‌تر (Rust micro-proxy).
-- Control Plane ساده‌تر؛ تمرکز بر **zero-config mTLS** و Observability.
-- CRD کمتر از Istio؛ منحنی یادگیری ملایم‌تر برای بسیاری از تیم‌ها.
-
-### مقایسهٔ کوتاه
-
-| معیار | Istio | Linkerd |
-|-------|-------|---------|
-| **پیچیدگی** | بالاتر | متوسط-پایین |
-| **انعطاف Traffic** | بسیار بالا | خوب |
-| **منابع** | سنگین‌تر | سبک‌تر |
-| **اکوسیستم** | گسترده | متمرکز |
-
----
-
-## mTLS، Traffic Management و Observability Sidecar
-
-### mTLS (Mutual TLS — TLS متقابل)
-
-- هر Sidecar **Certificate (گواهی)** از Control Plane می‌گیرد.
-- ارتباط Pod-to-Pod **رمزنگاری** و **دوطرفه احراز هویت** می‌شود.
-- Application نیازی به پیاده‌سازی TLS بین سرویس‌ها ندارد — **اما** باید بداند Trust Boundary (مرز اعتماد) کجاست.
-
-### Traffic Management (مدیریت ترافیک)
-
-- **Retry / Timeout** یکنواخت در Mesh — مراقب Retry Storm (طوفان تکرار) باشید؛ با فصل ۱۰ هماهنگ کنید.
-- **Traffic Split:** ۹۰٪ v1، ۱۰٪ v2 — Canary بدون تغییر Client.
-- **Fault Injection (تزریق خطا):** تست Resilience در Staging.
-- **Circuit Breaking** در Envoy — هم‌پوشانی با کتابخانهٔ Application.
-
-### Observability Sidecar
-
-Sidecar می‌تواند بدون Instrumentation (ابزارسازی) در کد:
-
-- **Metric:** Request rate، Latency، Error per Service pair.
-- **Trace:** Span (بازه) برای هر Hop — با **Trace Context Propagation**.
-- **Access Log:** هر Request ورودی/خروجی از Pod.
-
-> Mesh Observability جایگزین **Business Metric** و **Log ساخت‌یافتهٔ Application** نیست؛ مکمل است.
-
----
-
-## چه زمانی Mesh اضافه است؟
-
-### Mesh مناسب است وقتی
-
-- **ده‌ها سرویس** و **چند تیم**؛ Policy امنیت و Traffic باید یکنواخت باشد.
-- **mTLS everywhere** الزام Compliance (انطباق) است.
-- **Canary و Multi-cluster** بدون تغییر همهٔ Codebase.
-- Platform Team (تیم سکو) ظرفیت Operate (به‌ره‌برداری) Control Plane را دارد.
-
-### Mesh Overkill است وقتی
-
-- **۵ سرویس** و یک Cluster؛ Kubernetes Service + NetworkPolicy + کتابخانه Observability کافی است.
-- تیم هنوز **Config و Secret** را درست مدیریت نمی‌کند — Mesh پیچیدگی را چند برابر می‌کند.
-- **Latency حساس** و Overhead Sidecar (هر Request از Proxy) قابل‌قبول نیست.
-- **Debug (اشکال‌زدایی)** سخت می‌شود — «مشکل در App است یا Proxy؟»
-
-### جایگزین‌های سبک‌تر
-
-- **Library:** resilience4j، OpenTelemetry SDK.
-- **Ingress Gateway (دروازهٔ ورود)** + **Network Policy (سیاست شبکه)**.
-- **eBPF-based** observability بدون Sidecar per Pod (فناوری در حال تکامل).
-
----
-
-## Health Check (بررسی سلامت)؛ Liveness و Readiness
-
-Orchestrator (هماهنگ‌کننده) و Load Balancer باید بدانند Instance **زنده** است یا **آمادهٔ دریافت ترافیک**.
-
-### Liveness Probe (پروب زنده‌بودن)
-
-- **سؤال:** Process گیر نکرده؟ Deadlock (قفل مرگ) ندارد؟
-- **شکست →** Container **Restart** می‌شود.
-- **Endpoint:** `/health/live` — چک سبک؛ بدون وابستگی سنگین.
-
-```yaml
-livenessProbe:
-  httpGet:
-    path: /health/live
-    port: 8080
-  initialDelaySeconds: 30
-  periodSeconds: 10
-  failureThreshold: 3
-```
-
-### Readiness Probe (پروب آمادگی)
-
-- **سؤال:** آیا می‌توانم Traffic بفرستم؟ DB و Cache وصل‌اند؟
-- **شکست →** Instance از **Service Endpoint** حذف می‌شود؛ Restart نمی‌شود.
-- **Endpoint:** `/health/ready` — چک وابستگی‌ها.
+نامی که سفارش صدا می‌زند IP نیست. داخل خوشه چیزی شبیه `payment.production.svc.cluster.local` است و فقط Podهایی پشتش هستند که آمادگی‌شان سبز است. پروب زنده بودن نباید به پرداخت وصل باشد، وگرنه کندی همسایه سفارش سالم را بازراه می‌اندازد. پروب آمادگی اگر مهاجرت تمام نشده شکست می‌خورد و نمونه از فهرست سرویس کنار می‌رود، بدون اینکه کشته شود.
 
 ```yaml
 readinessProbe:
   httpGet:
-    path: /health/ready
+    path: /ready
     port: 8080
   periodSeconds: 5
-  failureThreshold: 2
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
 ```
 
-### Startup Probe (پروب راه‌اندازی)
+پیکربندی مهلت موجودی در محیط یا سرویس پیکربندی است. گذرواژهٔ پایگاه در ConfigMap نیست، حتی base64. مخزن راز آن را در زمان اجرا تزریق می‌کند و چرخشش به تصویر تازه گره نمی‌خورد.
 
-- برای Application با **Startup طولانی** — Liveness زودتر Fail نشود.
-
-### اشتباهات رایج
-
-| اشتباه | پیامد |
-|--------|-------|
-| Liveness به DB وابسته | Restart Loop (حلقهٔ راه‌اندازی) |
-| Readiness همیشه 200 | Traffic به Instance نیمه‌آماده |
-| Probe سنگین | CPU مصرفی و Latency |
-| یک Endpoint برای همه | تشخیص نادرست |
-
-### gRPC Health Checking Protocol
-
-برای gRPC از `grpc.health.v1.Health/Check` استفاده کنید — یکسان در Kubernetes و Mesh.
+اگر دو سرویس بیشتر ندارید و دفتر اجرای صفحهٔ کنترل مش را ننوشته‌اید، کتابخانهٔ مهلت به‌علاوهٔ همین سرویس کوبرنتیز کافی است. مش را وقتی اضافه کنید که چند زبان و سیاست یکنواخت mTLS واقعاً درد شده باشند، نه چون نامش مدرن است.
 
 ---
 
-## خطاهای رایج و دام‌های عملیاتی
+**جمع‌بندی:** کشف، نام را به نمونهٔ زنده وصل می‌کند. پیکربندی و راز از تصویر بیرون‌اند. مش صفحهٔ داده را یکدست می‌کند وقتی تعداد سرویس و تیم، هزینهٔ همراه را توجیه کند. پروب آمادگی تعیین می‌کند چه کسی حق دارد سفارش را ببیند.
 
-### ۱. Stale Registry
-
-Instance مرده هنوز در لیست — Client Timeout می‌خورد. **Heartbeat**، **TTL** و **Deregistration on Shutdown (Graceful)** ضروری است.
-
-### ۲. Thundering Herd (گلهٔ رعدآسا)
-
-همهٔ Client پس از Expire Cache هم‌زمان Registry را Query می‌کنند. **Cache با Jitter (پراکندگی)** و **Watch** به‌جای Poll (نظرسنجی) مداوم.
-
-### ۳. Config Drift (انحراف پیکربندی)
-
-محیط‌ها بدون Git یا Audit diverge (واگرا) می‌شوند. **Infrastructure as Code** و **Config در Version Control**.
-
-### ۴. Secret در ConfigMap
-
-Password در ConfigMap — Incident امنیتی. جدا نگه دارید؛ RBAC (کنترل دسترسی مبتنی بر نقش) متفاوت.
-
-### ۵. Mesh بدون Runbook
-
-Control Plane Down — آیا ترافیک Pass-through می‌شود؟ قبل از Production سناریو را مستند کنید.
-
-### ۶. Readiness در Rolling Update
-
-Pod جدید Ready اعلام می‌شود قبل از Warm-up Cache — Error Spike (جهش خطا). **minReadySeconds** و **PreStop Hook** برای Drain (تخلیه).
-
----
-
-## تمرین‌های عملی
-
-### تمرین ۱ — Client vs Server Discovery
-
-سه سرویس `gateway`، `catalog`، `inventory` دارید. برای هر سناریو الگو را انتخاب و دلیل بیاورید:
-
-1. Mobile App مستقیم به Backend.
-2. سرویس داخلی JVM به سرویس Go.
-3. Third-party Partner با IP ثابت.
-
-### تمرین ۲ — Kubernetes Service
-
-یک Deployment با ۳ Replica و Service ClusterIP بسازید. از Pod دیگر `curl` بزنید؛ یک Pod را Delete کنید و مشاهده کنید DNS/Service همچنان پاسخ می‌دهد. Readiness را Fail کنید و EndpointSlice را بررسی کنید.
-
-### تمرین ۳ — Config و Secret
-
-`application.yaml` را به ConfigMap و DB Password را به Secret (یا Vault mock) منتقل کنید. Image را بدون Secret Build کنید و با env تزریق کنید.
-
-### تمرین ۴ — Health Probes
-
-Liveness را عمداً به Endpoint کند وصل کنید — Restart Loop بسازید و با Startup Probe یا اصلاح Liveness حل کنید.
-
-### تمرین ۵ — تصمیم Mesh
-
-برای سیستم ۸ سرویس، ۲ تیم، الزام mTLS داخلی — Istio، Linkerd، یا «بدون Mesh»؟ جدول Trade-off بنویسید.
-
----
-
-## جمع‌بندی
-
-- **Discovery** آدرس پویا را مدیریت می‌کند؛ Client-side کنترل بیشتر، Server-side سادگی Client.
-- **DNS و Kubernetes Service** پایهٔ Server-side در Container Platform هستند؛ Health با Readiness ترکیب می‌شود.
-- **Config بیرونی** استقلال Deploy را کامل می‌کند؛ **Secret** جدا، رمز شده و با Rotation.
-- **Feature Flag** برای rollout و Kill Switch؛ نه جایگزین Contract Versioning.
-- **Service Mesh** Policy یکنواخت mTLS، Traffic و Telemetry می‌دهد؛ هزینهٔ عملیاتی و پیچیدگی دارد.
-- **Liveness / Readiness / Startup** برای Stable Rollout حیاتی‌اند.
-
----
-
-## خروجی پایان فصل
-
-پس از این فصل باید بتوانید:
-
-1. برای Stack خود Client-side یا Server-side Discovery را با استدلال انتخاب کنید.
-2. Service Kubernetes با Probe درست تعریف کنید.
-3. Config و Secret را تفکیک و Externalize کنید.
-4. توضیح دهید Mesh چه مشکلی حل می‌کند و چه زمانی اضافه است.
-5. Checklist Health و Registry برای Production بنویسید.
-
----
-
-← [فصل قبل: Resilience و Fault Tolerance](10-resilience-patterns-and-fault-tolerance.md) | [فصل بعد: امنیت، Identity و Zero Trust](12-security-identity-and-zero-trust.md) →
+**قبلی:** [تاب‌آوری](10-resilience-patterns-and-fault-tolerance.md) | **بعدی:** [امنیت و هویت](12-security-identity-and-zero-trust.md)

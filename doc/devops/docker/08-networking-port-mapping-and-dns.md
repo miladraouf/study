@@ -1,105 +1,59 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Networking، Port Mapping و DNS داخلی
+# ۸. شبکه، نگاشت پورت و نام داخلی
 
-این فصل **Docker Network** و ارتباط Containerها را پوشش می‌دهد.
+**هدف یادگیری:** بگویید درخواست مشتری ۴۲ از پورت میزبان چطور به فرایند داخل کانتینر می‌رسد، و چرا دو کانتینر با نام همدیگر را پیدا می‌کنند یا پیدا نمی‌کنند.
 
-**پیش‌نیاز:** [فصل ۷](07-volumes-bind-mounts-and-persistence.md)
+**پیش‌نیاز:** [فصل ۷ — Volume](07-volumes-bind-mounts-and-persistence.md)
 
-**خروجی پایان فصل:** Custom Network، Port Publish و DNS بین Container.
-
----
-
-**قبلی:** [Volume](07-volumes-bind-mounts-and-persistence.md) | **بعدی:** [Compose](09-docker-compose-multi-container-apps.md)
-
-## ۱. Network Driver (درایور شبکه)
-
-| Driver | کاربرد |
-|--------|--------|
-| **bridge** | پیش‌فرض؛ Container روی Host |
-| **host** | Container از Network Namespace Host |
-| **none** | بدون شبکه |
-| **overlay** | Swarm چند Host |
-| **macvlan** | MAC مجازی روی LAN |
-
-## ۲. Bridge پیش‌فرض
-
-```bash
-docker network ls
-docker network inspect bridge
-```
-
-Container روی `bridge` با IP داخلی؛ Publish Port برای دسترسی خارجی.
-
-```bash
-docker run -d --name web -p 8080:80 nginx:alpine
-```
-
-## ۳. Custom Network
-
-```bash
-docker network create app-net
-docker run -d --name api --network app-net myapi:1.0
-docker run -d --name db --network app-net postgres:16-alpine
-```
-
-DNS داخلی: از `api` می‌توان به Hostname `db` resolve کرد.
-
-```bash
-docker exec api ping -c 1 db
-```
-
-## ۴. Port Mapping جزئیات
-
-```bash
--p 8080:80          # همه interface
--p 127.0.0.1:8080:80  # فقط localhost
--p 8080:80/tcp
--P                   # publish همه EXPOSE
-```
-
-## ۵. host Network
-
-```bash
-docker run --network host myapp
-```
-
-Container مستقیماً Port Host را می‌بیند — سریع اما ایزولاسیون کمتر؛ فقط Linux رفتار یکسان.
-
-## ۶. ارتباط Container به Host
-
-| محیط | Hostname |
-|------|----------|
-| Linux | `172.17.0.1` (gateway bridge) یا `host.docker.internal` (جدیدتر) |
-| Docker Desktop | `host.docker.internal` |
-
-## ۷. فایروال و iptables
-
-Docker قوانین iptables/nftables برای NAT اضافه می‌کند. فایروال Host ممکن است Port Published را block کند.
-
-## ۸. عیب‌یابی شبکه
-
-```bash
-docker exec web wget -qO- http://api:3000/health
-docker port web
-docker network inspect app-net
-```
-
-## ۹. خطاهای رایج
-
-- دو Container روی bridge بدون `--link` (منسوخ) — از Custom Network استفاده کنید؛
-- `localhost` داخل Container = خود Container، نه Host؛
-- Port Publish اشتباه (8080:8080 وقتی app روی 3000 است).
-
-## ۱۰. جمع‌بندی
-
-Custom Network + DNS نام سرویس، پایهٔ Compose است. فصل ۹ چند Container را با یک فایل مدیریت می‌کند.
+**خروجی پایان فصل:** برای سرویس سفارش و پایگاه، شبکهٔ مشترک و نگاشت پورت را جدا طراحی می‌کنید و خطای «پورت گرفته شده» را از «نام حل نشد» جدا می‌کنید.
 
 ---
 
-**قبلی:** [Volume](07-volumes-bind-mounts-and-persistence.md) | **بعدی:** [Compose](09-docker-compose-multi-container-apps.md)
+## پورت میزبان همان پورت داخل کانتینر نیست
+
+فرایند سفارش داخل کانتینر به پورت ۸۰۸۰ روی رابط شبکهٔ خودش گوش می‌دهد. آن رابط در شبکهٔ Docker است، نه روی کارت شبکهٔ میزبان. تا وقتی نگاشت نسازید، مرورگر روی لپ‌تاپ به آن پورت نمی‌رسد، حتی اگر `docker ps` بگوید کانتینر Running است. `-p 8080:8080` یعنی پورت ۸۰۸۰ میزبان به پورت ۸۰۸۰ کانتینر وصل شود. عددها می‌توانند فرق داشته باشند: `-p 18080:8080` هنوز همان فرایند را نشان می‌دهد، فقط درِ میزبان عوض شده است. اگر برنامه فقط به `127.0.0.1` داخل کانتینر چسبیده باشد، نگاشت به رابط بیرونی کانتینر می‌رسد و فرایند جواب نمی‌دهد. باید به `0.0.0.0` گوش بدهد.
+
+اگر پورت میزبان از قبل مال کانتینر دیگری یا مال خود Spring روی میزبان باشد، `run` همان اول با allocated شکست می‌خورد. هیچ درخواستی از مشتری ۴۲ رد نمی‌شود چون کانتینر اصلاً بالا نیامده است. این با خطای برنامه بعد از بالا آمدن فرق دارد. دومی را در logs می‌بینید؛ اولی را در خروجی خود `run`.
+
+شبکهٔ پیش‌فرض bridge به کانتینرها نشانی خصوصی می‌دهد و با NAT آن‌ها را به بیرون وصل می‌کند. کانتینرها روی این شبکهٔ پیش‌فرض همیشه با نام همدیگر را حل نمی‌کنند. برای اینکه سرویس سفارش، نام `db` را به نشانی پایگاه ترجمه کند، هر دو را روی یک شبکهٔ ساختهٔ خودتان می‌گذارید. آن‌وقت DNS داخلی Docker نام کانتینر را به IP همان شبکه برمی‌گرداند. سفارش به `db:5432` وصل می‌شود، بدون اینکه پورت پایگاه را روی میزبان منتشر کنید. انتشار پورت پایگاه روی لپ‌تاپ فقط برای ابزار انسانی است؛ مسیر برنامه به پایگاه باید داخل همان شبکه بماند.
+
+## حالت میزبان، رسیدن به میزبان، و دیواره
+
+حالت شبکهٔ `host` پشتهٔ شبکهٔ میزبان را با کانتینر شریک می‌کند. نگاشت `-p` دیگر معنی جدا ندارد، چون پورت مال میزبان است. جداسازی شبکه از بین می‌رود. روی لینوکس گاهی برای کاهش پرش NAT وسوسه‌انگیز است و روی Desktop اغلب آن‌طور که انتظار دارید کار نمی‌کند. برای فروشگاه، bridge با شبکهٔ اختصاصی شفاف‌تر است: مرز را می‌بینید.
+
+از داخل کانتینر، `localhost` خود کانتینر است نه لپ‌تاپ. اگر پایگاه را روی میزبان نصب کرده‌اید و از داخل کانتینر `localhost` را صدا بزنید، به پایگاهی که وجود ندارد می‌رسید. نام ویژهٔ میزبانِ Docker Desktop یا درگاه bridge باید صریح باشد. این اشتباه شبیه قطعی DNS است ولی در واقع آدرس غلط است: نام حل می‌شود، ولی به ماشین اشتباه.
+
+دیوارهٔ آتش میزبان و قاعده‌های iptables که Docker خودش می‌گذارد می‌توانند بسته را بعد از نگاشت پورت حذف کنند. نشانه این است که کانتینر زنده است، از داخل شبکهٔ Docker سلامت است، و از بیرون timeout می‌گیرید. `docker logs` خالی از درخواست است چون بسته هرگز به فرایند نرسیده است.
+
+مسیر سالم سفارش این است. مشتری به پورت منتشرشدهٔ میزبان می‌زند. دیمون بسته را به رابط کانتینر سفارش می‌برد. سفارش اگر به پایگاه نیاز دارد، نام `db` را در شبکهٔ مشترک حل می‌کند و به پورت داخلی پایگاه وصل می‌شود، نه به localhost و نه به یک پورت تصادفی روی اینترنت. فصل بعد همین دو کانتینر را به‌جای دو فرمان طولانی، در یک فایل Compose کنار هم بالا می‌آورد.
+
+---
+
+**قبلی:** [Volume و ماندگاری](07-volumes-bind-mounts-and-persistence.md) | **بعدی:** [Compose](09-docker-compose-multi-container-apps.md)

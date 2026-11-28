@@ -1,446 +1,84 @@
 <style>
-* { direction: rtl; text-align: right; }
-h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote,
-table, thead, tbody, tr, th, td, hr, strong, em, a, span, div {
-  direction: rtl;
-  text-align: right;
+ * {
+direction: rtl;
+text-align: right;
 }
+
+h1, h2, h3, h4, h5, h6,
+p, li, ul, ol, blockquote,
+table, thead, tbody, tr, th, td,
+hr, strong, em, a, span, div {
+direction: rtl;
+text-align: right;
+}
+
 code, pre, kbd, samp {
-  direction: ltr;
-  text-align: left;
-  unicode-bidi: isolate;
+direction: ltr;
+text-align: left;
+unicode-bidi: isolate;
 }
+
 blockquote {
-  border-right: 4px solid #ccc;
-  border-left: none;
-  padding-right: 1em;
-  padding-left: 0;
+border-right: 4px solid #ccc;
+border-left: none;
+padding-right: 1em;
+padding-left: 0;
 }
 </style>
 
-# ۱۴. خودکارسازی، Git و CI/CD با SSH
+# ۱۴. خودکارسازی، Git و CI/CD
 
-## اهداف
+**هدف یادگیری:** انتشار سرویس سفارش را غیرتعاملی، شکست‌سریع و قابل ممیزی کنید، با میزبان شناخته‌شده و کلیدی که فقط همان کار را حق دارد.
 
-در پایان می‌توانید:
+**پیش‌نیاز:** [فصل ۱۳](13-operations-observability-and-troubleshooting.md) و محدودیت کلید در [فصل‌های ۷ و ۸](07-authentication-methods.md).
 
-- اتصال noninteractive (غیرتعاملی) را fail-fast، قابل تکرار و قابل ممیزی بسازید.
-- exit status، stdin و quoting چندلایه را درست مدیریت کنید.
-- Git over SSH، deploy key و machine user را با کمترین اختیار طراحی کنید.
-- host verification و secret lifecycle را در CI/CD ایمن پیاده کنید.
-- Ansible، multiplexing و idempotency را آگاهانه به‌کار ببرید و از `sshpass` دوری کنید.
+**خروجی پایان فصل:** یک job می‌نویسید که اگر کلید میزبان نخواند یا فرمان وضعیت غیرصفر بدهد متوقف شود، و رمز را نه در مخزن بگذارد و نه در فهرست فرایند.
 
-## قرارداد یک job غیرتعاملی
+**قبلی:** [فصل ۱۳ — عملیات و عیب‌یابی](13-operations-observability-and-troubleshooting.md) | **بعدی:** [فصل ۱۵ — گواهی، CA و Bastion](15-openssh-certificates-ca-and-bastions.md)
 
-job نباید منتظر prompt بماند. ورودی، هویت، اعتماد به host، timeout و خروجی باید صریح باشند:
+---
 
-```bash
-ssh \
-  -o BatchMode=yes \
-  -o ConnectTimeout=10 \
-  -o ConnectionAttempts=1 \
-  -o ServerAliveInterval=15 \
-  -o ServerAliveCountMax=2 \
-  -o IdentitiesOnly=yes \
-  -i "$SSH_KEY_FILE" \
-  deploy@app.example.com \
-  'sudo -n /opt/app/bin/health-check'
-```
+## شغلی که کسی پای پایانه نیست
 
-`BatchMode=yes` پرسش passphrase/password و برخی promptها را غیرفعال می‌کند؛ host key ناشناخته همچنان باید با policy مشخص مدیریت شود. `sudo -n` نیز prompt رمز را به failure تبدیل می‌کند.
+اپراتور انسان می‌تواند هشدار کلید میزبان را ببیند و بایستد. خط لولهٔ ساخت نمی‌تواند؛ اگر سؤال بپرسد یا تا ابد منتظر عبارت عبور بماند، انتشار فروشگاه گیر می‌کند یا بدتر، کسی برای سبز شدنش وارسی میزبان را خاموش می‌کند. قرارداد job این است که هویت، فایل اعتماد، مهلت، و فرمان از قبل معلوم باشد. `BatchMode` یعنی کلاینت حق ندارد پرسش تعاملی بپرسد؛ نبود کلید یا نبود میزبان در `known_hosts` باید همان لحظه شکست باشد. مهلت اتصال جلوی شغل آویزان را می‌گیرد. `IdentitiesOnly` یعنی فقط همان کلید استقرار پیشنهاد شود، نه هر کلیدی که عامل سازنده اتفاقاً در حافظه دارد.
 
-برای shell script:
+میزبان باید در فایل اعتماد job از موجودی رسمی آمده باشد، همان اثر انگشتی که برای `shop.example` ثبت شده، نه از اولین اتصال کور داخل شبکهٔ سازنده. رمز عبور را با ابزاری که آن را روی خط فرمان می‌گذارد وارد نکنید. آن متن در فهرست فرایند و گاهی در لاگ ساخت دیده می‌شود.
+
+کلید خصوصی job در مخزن کد نیست؛ سامانهٔ رمز خط لوله آن را همان لحظه در اختیار فرایند می‌گذارد و بعد از کار دور می‌ریزد. اگر آن کلید عبارت عبور دارد، باز کردنش باید با سازوکار عامل همان محیط باشد نه با تایپ انسان. job را یک‌بار عمداً با میزبان غایب در فایل اعتماد اجرا کنید و ببینید همان لحظه می‌میرد نه این‌که سؤال بپرسد. این آزمون ثابت می‌کند BatchMode واقعاً روشن است. شغلی که در این آزمون منتظر بماند، روز هشدار واقعی هم منتظر می‌ماند یا بدتر، کسی وارسی را خاموش می‌کند.
+
+دو job هم‌زمان را با قفل سمت سرور سری کنید. دو کانال SSH دو فایل موقت را با هم جابه‌جا می‌کنند و یکی نیمه‌کاره می‌ماند. قفل باید با مرگ job هم آزاد شود وگرنه انتشار بعدی تا حضور انسان می‌خوابد.
+
+## Git، کلید استقرار، و فرمان ثابت
+
+کشیدن کد سفارش روی SSH همان دست‌دهی است با یک فرمان سمت سرور مخزن، نه یک پروتکل جدا از اعتماد. کلید استقرار مخزن فقط باید همان مخزن را بخواند، نه این‌که پوستهٔ سرور ساخت را هم باز کند. روی خود `shop.example` کلید انتشار با کلید انسان `ops` فرق دارد. عمومی‌اش در حساب محدود است و اگر کارش فقط جایگزینی نسخه و یک بررسی سلامت است، همان فرمان ثابت فصل ۷ به آن چسبیده است.
+
+اثرش این است که خط لوله نمی‌تواند وسط انتشار، لاگ مشتری ۴۲ را ورق بزند یا پوستهٔ آزاد بگیرد، حتی اگر فایل خصوصی job لو برود؛ سقف خسارت همان فرمان است، به شرط آن‌که خود آن فرمان مراقب ورودی باشد. نقل‌قول فرمان راه دور را یک‌بار روی لپ‌تاپ و یک‌بار روی پوستهٔ سرور حساب کنید. متغیری که محلی معنی دارد اگر بی‌دقت داخل رشته برود، یا خالی اجرا می‌شود یا به نام دیگری گسترش می‌یابد. کد خروج را job باید ببیند: کپی موفق ولی بررسی سلامت ناموفق یعنی انتشار شکست خورده و نباید برچسب موفقیت بخورد. ورودی استاندارد را عمداً ببندید یا بدهید تا فرمان راه دور منتظر داده‌ای نماند که هرگز نمی‌آید.
 
 ```bash
-set -euo pipefail
-
-if output=$(ssh -o BatchMode=yes deploy@app.example.com \
-  '/opt/app/bin/health-check' 2>&1); then
-  printf '%s\n' "$output"
-else
-  rc=$?
-  printf 'deployment failed: %s\n' "$output" >&2
-  exit "$rc"
-fi
+ssh -o BatchMode=yes -o IdentitiesOnly=yes -i "$SSH_KEY_FILE" \
+  deploy@shop.example /opt/orders/bin/release-check
 ```
 
-قرار دادن assignment در شرط `if` اجازه می‌دهد status واقعی `ssh` در شاخهٔ `else` از `$?` خوانده شود. الگوی `if ! output=$(...); then rc=$?` نادرست است، چون `!` status را معکوس می‌کند و `$?` داخل شاخه معمولاً صفر خواهد بود. انتقال داده و argument به مقصد نیز باید با stdin یا quoting ساختاریافته انجام شود که در ادامه می‌آید.
+این طرح ذهنی است: بدون پرسش، با یک کلید مشخص، و با فرمانی که وضعیت را غیرصفر برمی‌گرداند اگر نسخهٔ در حال اجرا با انتظار نخواند. پر کردن `known_hosts` در تصویر job بخشی از آماده‌سازی محیط است، نه گزینه‌ای که کنار این خط فراموش شود. کلید job را در مخزن رمز بگذارید و در مخزن کد فقط نام میزبان و اثر انگشت عمومی باشد. اگر خصوصی یک‌بار commit شد، حذف در commit بعدی کافی نیست و باید همان کلید روی سرور باطل شود.
 
-## exit status و مرزهای خطا
+تاریخچه را طبق سیاست سازمان پاک کنید و فرض را بر لو رفتن بگذارید. لاگ خط لوله حق دارد اثر انگشت کلید و شناسهٔ ساخت را داشته باشد و حق ندارد دامپ سفارش را. اسکریپت سلامت را طوری بنویسید که ردیف مشتری را چاپ نکند حتی وقتی خطا می‌دهد. خطای پایگاه را با کد و بدون محتوا برگردانید.
 
-`ssh host command` در حالت عادی exit status فرمان remote را برمی‌گرداند. اگر transport/session ایجاد نشود، OpenSSH معمولاً `255` می‌دهد. اما:
+## تکرار، ردپا، و مرز انسان
 
-- برنامهٔ remote نیز می‌تواند عمداً `255` برگرداند؛ برای تمایز log لازم است.
-- pipeline محلی بدون `pipefail` ممکن است شکست SSH را پنهان کند.
-- قطع اتصال پس از اجرای فرمان می‌تواند نتیجه را مبهم کند: شاید side effect انجام شده ولی ACK نرسیده باشد.
+انتشار باید تکرارپذیر باشد. زدن دوبارهٔ همان job نباید نسخه را نصفه‌نیمه کند؛ فصل ۹ گفت فایل نهایی با جابه‌جایی نام عوض می‌شود و بررسی سلامت بعد از آن است. هم‌پوشانی دو انتشار همزمان را قفل سمت سرور باید بگیرد، وگرنه دو کانال SSH دو فایل موقت را با هم قاطی می‌کنند. شناسهٔ ساخت، اثر انگشت کلید استفاده‌شده، و کد خروج را لاگ خط لوله نگه می‌دارد تا بعداً بشود گفت کدام هویت نسخه را گذاشت.
 
-```bash
-set -o pipefail
-ssh -o BatchMode=yes app 'do-work' 2>&1 | tee ssh.log
-rc=${PIPESTATUS[0]}
-case "$rc" in
-  0)   echo "success" ;;
-  255) echo "transport/auth/session failure or remote 255" >&2 ;;
-  *)   echo "remote command failed: $rc" >&2 ;;
-esac
-exit "$rc"
-```
+خود متن سفارش مشتری لازم نیست در آن لاگ باشد. چندکاناله کردن اتصال در خط لوله اگر پنهان باشد، شکست را مبهم می‌کند؛ برای job کوتاه معمولاً یک اتصال ساده روشن‌تر است. ابزار مدیریت پیکربندی اگر از SSH استفاده می‌کند، همان قواعد میزبان شناخته‌شده و کلید محدود را ارث می‌برد. انسان `ops` هنوز برای حادثه و برای کاری که فرمان ثابت بلد نیست لازم است، ولی مسیر روزمرهٔ انتشار نباید به حضور او و به قبول دستی هشدار وابسته باشد.
 
-PowerShell:
+اگر روزی فهرست کلیدهای job از کنترل خارج شد، فصل ۱۵ به‌جای صد خط `authorized_keys` یک گواهی کوتاه‌عمر پیشنهاد می‌کند. تا آن روز، ابطال یعنی برداشتن همان عمومی از سرور و دورانداختن خصوصی از مخزن رمز، و تمرین این کار بخشی از آمادگی است نه تزئین. فرمان ثابت انتشار نباید آرگومان پوسته را از رشتهٔ آزاد بگیرد. شناسهٔ ساخت را خود اسکریپت روی سرور از یک فهرست مجاز بخواند.
 
-```powershell
-$output = & ssh.exe -o BatchMode=yes deploy@app.example.com `
-  "/opt/app/bin/health-check" 2>&1
-$rc = $LASTEXITCODE
-if ($rc -ne 0) {
-    $output | Write-Error
-    throw "SSH command failed with exit code $rc"
-}
-```
+این‌طور سقف خسارت کلید job همان اسکریپت می‌ماند حتی اگر نقل‌قول خط لوله یک‌بار غلط شود. عامل سازنده اگر کلیدهای آدم‌های دیگر را هم دارد، بدون IdentitiesOnly ممکن است کلید غلط را به فروشگاه پیشنهاد کند و لاگ پر از رد شدن شود. یک کلید مشخص، هم ممیزی را ساده می‌کند هم جلوی سر خوردن به روش دیگر را می‌گیرد.
 
-PowerShell 7 می‌تواند native stderr را متفاوت از Windows PowerShell 5.1 مدیریت کند؛ رفتار pipeline و `$PSNativeCommandUseErrorActionPreference` وابسته به نسخه است. همیشه `$LASTEXITCODE` را فوراً ذخیره کنید.
+## چه چیزی حق دارد داخل مخزن باشد
 
-## stdin، TTY و quoting
+فایل پیکربندی عمومی job، نام میزبان، و حتی اثر انگشت عمومی `shop.example` می‌توانند در مخزن بمانند چون راز نیستند و بودن‌شان جلوی اعتماد کور را می‌گیرد. کلید خصوصی، رمز، و عبارت عبور عامل رازاند و حتی در شاخهٔ آزمایشی هم نباید commit شوند. اگر یک‌بار به اشتباه رفتند، ابطال همان کلید و پاک کردن از تاریخچه طبق سیاست سازمان لازم است؛ فقط حذف در commit بعدی فایل را از اشیاء قبلی مخزن برنمی‌دارد. لاگ ساخت حق دارد بگوید انتشار نسخهٔ مشخص با کلید برچسب‌خورده موفق یا ناموفق بود.
 
-سه parser ممکن است درگیر باشند:
+حق ندارد ردیف سفارش ۴۲ را چون در خروجی یک فرمان اشکال‌زدایی چاپ شده، برای همیشه نگه دارد. جدا کردن این دو خروجی کار همان اسکریپت سلامت است: یک خط نسخه برای ماشین، و هیچ دامپ مشتری برای انسان کنجکاو خط لوله. وقتی این مرز روشن باشد، شکست job یک حادثهٔ انتشار است نه یک نشت ناخواستهٔ داده. کد خروج بررسی سلامت را از کد خروج کپی جدا کنید.
 
-1. shell محلی؛
-2. پردازش argument توسط `ssh`؛
-3. shell remote که رشتهٔ command را تفسیر می‌کند.
+فایل رسیده ولی سرویس هنوز نسخهٔ کهنه را در حافظه دارد یعنی انتشار تمام نشده. برچسب سبز روی فقط کپی، فردا اپراتور را گول می‌زند که مشتری ۴۲ نسخهٔ جدید را دیده است. انسان `ops` برای حادثه می‌ماند و برای انتشار روزمره نه. اگر تنها راه برگشت نسخه، حضور او و قبول دستی هشدار باشد، شب حادثه همان جایی است که مسیر را میان‌بر می‌زنید. تمرین ابطال کلید job را در تقویم بگذارید، مثل تمرین ورود تازه.
 
-SSH argv ساختاریافته مانند API اجرا منتقل نمی‌کند؛ command معمولاً به‌صورت رشته به shell کاربر داده می‌شود. بنابراین concatenate کردن دادهٔ untrusted خطر command injection دارد.
-
-### الگوی امن‌تر: داده از stdin
-
-```bash
-printf '%s' "$RELEASE_JSON" |
-  ssh -T -o BatchMode=yes deploy@app.example.com \
-  '/opt/app/bin/deploy-from-json'
-```
-
-`-T` تخصیص PTY را غیرفعال می‌کند. برای automation معمولاً درست است. `-n` stdin محلی را از `/dev/null` می‌گیرد و وقتی loop روی ورودی دارید مفید است:
-
-```bash
-while IFS= read -r host; do
-  ssh -n -o BatchMode=yes "$host" 'uptime'
-done < hosts.txt
-```
-
-بدون `-n`، فرمان remote ممکن است ادامهٔ `hosts.txt` را بخواند.
-
-### انتقال argument با escaping کنترل‌شده
-
-اگر Bash در remote قطعی است:
-
-```bash
-printf -v q_release '%q' "$RELEASE_ID"
-ssh deploy@app.example.com "/opt/app/bin/deploy --release $q_release"
-```
-
-`%q` Bash-specific است و برای `/bin/sh` یا PowerShell remote قابل حمل نیست. برای دادهٔ پیچیده JSON/base64 از stdin و parser معتبر بهتر است.
-
-### Heredoc و خطر expansion
-
-این heredoc در **سمت محلی** expand می‌شود:
-
-```bash
-ssh app.example.com 'bash -s' <<EOF
-echo "local value: $TOKEN"
-EOF
-```
-
-این کار ممکن است secret را به متن command/script، log یا process tooling وارد کند. delimiter نقل‌قول‌شده expansion محلی را متوقف می‌کند:
-
-```bash
-ssh app.example.com 'bash -se' <<'REMOTE_SCRIPT'
-set -euo pipefail
-hostname
-systemctl is-active myapp
-REMOTE_SCRIPT
-```
-
-اما متغیرهای local دیگر منتقل نمی‌شوند. داده را جدا و با قرارداد روشن منتقل کنید. همچنین heredoc از stdin استفاده می‌کند؛ برنامهٔ remote که خودش stdin می‌خواهد نیاز به channel/file دیگری دارد.
-
-PowerShell here-string:
-
-```powershell
-$script = @'
-set -euo pipefail
-hostname
-systemctl is-active myapp
-'@
-$script | ssh.exe -T -o BatchMode=yes deploy@app.example.com "bash -se"
-if ($LASTEXITCODE -ne 0) { throw "Remote script failed" }
-```
-
-در here-string تک‌نقل‌قولی PowerShell interpolation محلی انجام نمی‌شود.
-
-## Idempotency و ambiguity
-
-Idempotency (تکرارپذیری بدون اثر مضاعف) برای retry ضروری است. فرمان‌هایی مثل «افزایش شمارنده»، `append` یا «ایجاد کاربر بدون بررسی» idempotent نیستند.
-
-الگوها:
-
-- desired state را اعلام و state فعلی را مقایسه کنید.
-- releaseها immutable و با checksum باشند.
-- از temporary file + atomic rename استفاده کنید.
-- operation ID یکتا و جدول deduplication داشته باشید.
-- retry را فقط برای خطاهای مشخص transport و با backoff محدود انجام دهید.
-- اگر نتیجه مبهم است ابتدا state را query کنید، نه اینکه کور retry کنید.
-
-```bash
-ssh deploy@app 'bash -se' <<'EOF'
-set -euo pipefail
-want='sha256:abc...'
-have=$(cat /opt/app/current.digest 2>/dev/null || true)
-if [[ "$have" != "$want" ]]; then
-  /opt/app/bin/activate-release "$want"
-fi
-EOF
-```
-
-## Git over SSH
-
-Git commandهایی مانند clone/fetch/push، `ssh` را به‌عنوان transport اجرا می‌کنند:
-
-```bash
-git clone git@github.com:org/repo.git
-GIT_SSH_COMMAND='ssh -o BatchMode=yes -o IdentitiesOnly=yes -i /run/secrets/git_key' \
-  git fetch --prune origin
-git config --local core.sshCommand \
-  'ssh -o BatchMode=yes -o IdentitiesOnly=yes -i /run/secrets/git_key'
-```
-
-`GIT_SSH_COMMAND` برای همان process و `core.sshCommand` برای repository است؛ مسیر secret را در config قابل commit ذخیره نکنید. برای تشخیص:
-
-```bash
-GIT_TRACE=1 GIT_SSH_COMMAND='ssh -vvv' git ls-remote origin
-```
-
-trace ممکن است URL، username یا metadata حساس را ثبت کند؛ log را محدود کنید.
-
-### Deploy key یا machine user؟
-
-**Deploy key (کلید استقرار):**
-
-- معمولاً به یک repository متصل است.
-- برای read-only clone مناسب است.
-- کلید جدا برای هر repo/job blast radius را کم می‌کند.
-- بعضی providerها reuse یک deploy key یا scopeهای آن را محدود می‌کنند.
-
-**Machine user/service account (کاربر ماشینی):**
-
-- وقتی چند repository یا audit identity مشترک لازم است.
-- باید least privilege، owner، expiry/rotation و MFA/interactive-login policy روشن داشته باشد.
-- token/app integration ممکن است از SSH key بهتر باشد، مخصوصاً برای دسترسی کوتاه‌عمر و granular.
-
-کلید write را فقط وقتی job واقعاً push می‌کند بدهید. کلید build untrusted یا pull request خارجی نباید به secret production دسترسی داشته باشد.
-
-## تأیید host در CI
-
-`StrictHostKeyChecking=no` و `UserKnownHostsFile=/dev/null` اعتماد را حذف می‌کنند و MITM (مرد میانی) را ممکن می‌سازند. راه درست:
-
-1. `known_hosts` را از منبع کنترل‌شده و fingerprint تأییدشده بسازید.
-2. آن را به‌صورت artifact/config versioned یا secret protected وارد runner کنید.
-3. permission و hostname/port syntax را درست کنید.
-
-```bash
-install -d -m 700 ~/.ssh
-install -m 600 ci/known_hosts ~/.ssh/known_hosts
-ssh-keygen -F git.example.com -f ~/.ssh/known_hosts
-ssh -o BatchMode=yes -o StrictHostKeyChecking=yes git@git.example.com
-```
-
-برای پورت غیر ۲۲ entry به شکل `[host]:port` است. `ssh-keyscan` داخل همان job، بدون مقایسه با fingerprint مستقل، در برابر MITM حفاظت نمی‌کند:
-
-```bash
-ssh-keyscan -p 2222 git.example.com > candidate
-ssh-keygen -lf candidate
-# fingerprint را با منبع مستقل مقایسه، سپس publish کنید.
-```
-
-در OpenSSH جدید، `StrictHostKeyChecking=accept-new` host جدید را می‌پذیرد ولی تغییر را رد می‌کند؛ برای bootstrap کنترل‌شده مفید است، اما اولین اتصال همچنان TOFU (اعتماد در اولین استفاده) است. availability و رفتار نسخهٔ کلاینت را بررسی کنید.
-
-برای fleet داخلی، host certificate امضاشده توسط CA مدیریت known_hosts را ساده می‌کند؛ فصل [۱۵](15-openssh-certificates-ca-and-bastions.md).
-
-## مدیریت secret و کلید در CI/CD
-
-- کلید جدا برای محیط و pipeline؛ هرگز کلید شخصی توسعه‌دهنده.
-- ترجیح secret manager و credential کوتاه‌عمر بر secret ثابت.
-- فایل موقت با mode `600`، پاک‌سازی قطعی و runner ephemeral.
-- secret را در argv، command echo، artifact، cache و Docker layer قرار ندهید.
-- secret masking دفاع کامل نیست؛ variantهای encoding یا stderr ممکن است نشت کنند.
-- branch/environment protection مانع دسترسی PRهای untrusted به production شود.
-- public-key fingerprint، owner، scope، last-used و موعد rotation را inventory کنید.
-
-نمونهٔ Bash:
-
-```bash
-umask 077
-keyfile=$(mktemp)
-cleanup() { rm -f "$keyfile"; }
-trap cleanup EXIT HUP INT TERM
-printf '%s\n' "$DEPLOY_SSH_KEY" > "$keyfile"
-ssh-keygen -y -f "$keyfile" >/dev/null
-ssh -o BatchMode=yes -o IdentitiesOnly=yes -i "$keyfile" deploy@app 'true'
-```
-
-متغیر چندخطی در CI ممکن است newline یا CRLF را تغییر دهد؛ ترجیحاً secret manager فایل‌محور یا encoding مستند استفاده کنید. passphrase بدون agent/KMS قابل استفاده دوباره secret دیگری ایجاد می‌کند؛ طراحی کوتاه‌عمر یا certificate بهتر است.
-
-### `ssh-agent`
-
-```bash
-eval "$(ssh-agent -s)"
-trap 'ssh-agent -k >/dev/null' EXIT
-ssh-add /run/secrets/deploy_key
-ssh-add -l
-```
-
-agent socket را بین jobهای نامطمئن share نکنید. agent forwarding (`ssh -A`) به host واسط اجازه می‌دهد تا در طول اتصال از agent شما درخواست امضا کند؛ به‌جای آن ProxyJump یا credential مقصد روی runner را ترجیح دهید.
-
-## چرا `sshpass` نه؟
-
-`sshpass` password automation را ممکن می‌کند، اما معمولاً:
-
-- password بلندعمر و مشترک ایجاد می‌کند؛
-- ممکن است از argv/environment/file نشت کند؛
-- host/user attribution و rotation ضعیف‌تر است؛
-- prompt parsing شکننده است؛
-- teams را به خاموش‌کردن verification سوق می‌دهد.
-
-جایگزین: public key محدود، OpenSSH certificate کوتاه‌عمر، secret manager/KMS، API بومی یا configuration management. اگر legacy اجتناب‌ناپذیر است، scope حداقلی، secret file descriptor، host verification سخت‌گیرانه، runner isolated و برنامهٔ حذف تاریخ‌دار لازم است.
-
-## Ansible
-
-Ansible معمولاً SSH را transport قرار می‌دهد و ماژول‌ها desired state را پیاده می‌کنند:
-
-```ini
-# inventory.ini
-[web]
-web01 ansible_host=203.0.113.11
-
-[web:vars]
-ansible_user=automation
-ansible_ssh_private_key_file=/run/secrets/ansible_key
-ansible_ssh_common_args=-o BatchMode=yes -o StrictHostKeyChecking=yes
-```
-
-```yaml
-- name: Deploy configuration safely
-  hosts: web
-  become: true
-  serial: 1
-  tasks:
-    - name: Install validated config
-      ansible.builtin.template:
-        src: myapp.conf.j2
-        dest: /etc/myapp.conf
-        owner: root
-        group: root
-        mode: "0644"
-        validate: "/usr/bin/myapp --check-config %s"
-      notify: Reload myapp
-  handlers:
-    - name: Reload myapp
-      ansible.builtin.service:
-        name: myapp
-        state: reloaded
-```
-
-نکات:
-
-- به‌جای `shell`/`command` تا حد ممکن module idempotent استفاده کنید.
-- `changed_when` و `failed_when` را واقع‌بینانه تعریف کنید.
-- `--check --diff` مفید است ولی همهٔ moduleها check mode کامل ندارند و diff ممکن است secret نشان دهد.
-- `host_key_checking=False` را راه‌حل onboarding ندانید.
-- نسخه‌های جدید Ansible ممکن است transport/plugin و گزینه‌های متفاوت داشته باشند؛ `ansible-config dump --only-changed` را ثبت کنید.
-
-## ControlMaster و multiplexing
-
-Connection multiplexing (چندگانه‌سازی اتصال) چند session را روی یک TCP/SSH connection می‌فرستد و latency authentication را کم می‌کند:
-
-```sshconfig
-Host app-*
-    ControlMaster auto
-    ControlPersist 60s
-    ControlPath ~/.ssh/cm-%C
-```
-
-```bash
-ssh -O check app-01
-ssh -O exit app-01
-```
-
-ملاحظات:
-
-- socket directory باید private باشد؛ از مسیر shared یا قابل پیش‌بینی ناامن دوری کنید.
-- `%C` hash مقصد/کاربر/پارامترهاست و مشکل طول path را کم می‌کند.
-- تغییر config/identity روی master موجود ممکن است اعمال نشود؛ برای تست master را ببندید.
-- قطع master همهٔ channelها را متاثر می‌کند.
-- در runnerهای ephemeral سود محدود، در Ansible fleet سود زیاد است.
-- `MaxSessions` سرور تعداد channelهای session روی یک connection را محدود می‌کند.
-
-## الگوهای طراحی
-
-### اجرای فرمان محدود
-
-در `authorized_keys`:
-
-```text
-restrict,command="/usr/local/sbin/deploy-wrapper" ssh-ed25519 AAAA...
-```
-
-`restrict` در OpenSSHهای جدید مجموعه‌ای از محدودیت‌ها را فعال می‌کند؛ availability تابع نسخه است. wrapper باید `SSH_ORIGINAL_COMMAND` را allowlist کند، environment را پاک، pathها را ثابت، ورودی را validate و audit کند. string را با `eval` اجرا نکنید.
-
-### Pull به‌جای Push
-
-agent مقصد artifact امضاشده را از registry می‌کشد. مزایا: inbound SSH کمتر و credential کوتاه‌تر؛ معایب: نیاز به agent/control plane. انتخاب تابع threat model است.
-
-### Certificate کوتاه‌عمر
-
-CI با OIDC به broker احراز هویت و گواهی SSH چنددقیقه‌ای با principal و critical option محدود می‌گیرد. کلید ثابت حذف یا کم‌اهمیت می‌شود؛ CA availability، audit و clock sync حیاتی‌اند.
-
-## Runbook شکست pipeline
-
-1. مشخص کنید failure در Git، SSH transport، auth یا remote command است.
-2. نسخه‌های `ssh -V` و `git --version` و config مؤثر را ثبت کنید.
-3. secret presence را بدون چاپ محتوا و fingerprint public key را کنترل کنید.
-4. `known_hosts` و hostname/port واقعی را بررسی کنید.
-5. یک تست `ssh -vvv -o BatchMode=yes ... true` در runner امن اجرا کنید.
-6. exit code SSH را پیش از pipelineها ذخیره کنید.
-7. log سرور را با timestamp/source/job correlation دهید.
-8. اگر نتیجهٔ deploy مبهم است، state مقصد را query کنید؛ کور retry نکنید.
-9. secret نشت‌کرده یا مشکوک را revoke/rotate کنید.
-10. fix را canary و سپس rollout کنید.
-
-## خطاهای رایج
-
-- استفاده از `StrictHostKeyChecking=no`.
-- `ssh-keyscan` و اعتماد فوری به همان خروجی.
-- قرار دادن private key در repository، image یا cache.
-- یک کلید write مشترک برای همهٔ پروژه‌ها.
-- فرض اینکه `set -e` همهٔ خطاهای pipeline/subshell را می‌گیرد.
-- استفاده از PTY برای job و تغییر semantics خروجی/سیگنال.
-- interpolation دادهٔ untrusted در command remote.
-- retry فرمان غیر idempotent پس از قطع مبهم.
-- agent forwarding از طریق bastion نامطمئن.
-- باقی‌ماندن ControlMaster با policy قدیمی.
-
-## تمرین
-
-1. scriptی بنویسید که timeout، `255` و exit status remote را جدا log کند.
-2. JSON شامل quote و newline را بدون interpolation از stdin منتقل و validate کنید.
-3. pipeline آزمایشی را از `StrictHostKeyChecking=no` به known_hosts pinned مهاجرت دهید.
-4. deploy key read-only و machine user را برای سه repository از نظر blast radius مقایسه کنید.
-5. یک playbook غیر idempotent را به moduleهای idempotent و handler تبدیل کنید.
-6. ambiguity ناشی از قطع شبکه پس از deploy را با operation ID حل کنید.
-
-## جمع‌بندی
-
-خودکارسازی امن فقط «اجرای ssh در script» نیست؛ قرارداد noninteractive، trust anchor، least privilege، secret lifecycle، exit-status صحیح و عملیات idempotent لازم است. Git و CI باید host را واقعاً اعتبارسنجی کنند، identity اختصاصی و کوتاه‌عمر داشته باشند و شکست مبهم را کور retry نکنند. Ansible و ControlMaster ابزار کارایی‌اند، نه جایگزین طراحی امنیتی.
-
-## پیوندهای این مجموعه
-
-- [۱۳. عملیات، مشاهده‌پذیری و عیب‌یابی](13-operations-observability-and-troubleshooting.md)
-- [۱۵. گواهی‌های OpenSSH، CA و Bastion](15-openssh-certificates-ca-and-bastions.md)
-- [۱۶. کارایی، سازگاری و درون‌سازوکار پروتکل](16-performance-compatibility-and-protocol-internals.md)
+**قبلی:** [فصل ۱۳ — عملیات و عیب‌یابی](13-operations-observability-and-troubleshooting.md) | **بعدی:** [فصل ۱۵ — گواهی، CA و Bastion](15-openssh-certificates-ca-and-bastions.md)

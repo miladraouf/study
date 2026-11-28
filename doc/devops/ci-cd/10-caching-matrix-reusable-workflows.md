@@ -26,236 +26,32 @@
  }
 </style>
 
-# ۱۰. Cache، Matrix و Reusable Workflow
+# ۱۰. کش شتاب است و ماتریس هزینه را ضرب می‌کند
 
-وقتی Workflow روزانه کار می‌کند، سه درد ظاهر می‌شود: کندی نصب وابستگی، تکرار تست روی چند نسخه، و کپی‌پیست YAML بین Repoها. این فصل هر سه را جدا می‌کند.
+**هدف یادگیری:** بگویید کش وابستگی سرویس سفارش چه وقت درست است و چه وقت خروجی کهنه را به‌جای ساخت واقعی قالب می‌کند، و چرا ماتریس کامل روی هر درخواست ادغام گران است.
 
-**هدف یادگیری:** Cache را طوری کلید بزنید که نتیجهٔ Build را غلط نکند؛ Matrix را برای نسخه‌های Runtime به کار ببرید؛ Workflow قابل‌فراخوانی بنویسید تا تکرار کم شود.
+**پیش‌نیاز:** [فصل ۹ — مصنوع و ارتقای همان بایت](09-artifacts-releases-and-status-badges.md)
 
-**پیش‌نیاز:** [فصل ۹ — Artifact و Release](09-artifacts-releases-and-status-badges.md)
-
-**خروجی پایان فصل:** `setup-node` با `cache: npm` یا `actions/cache` دستی دارید؛ یک Job ماتریس Node 18/20؛ و می‌دانید `workflow_call` چه چیزی را باید پارامتر بگیرد.
-
-**قبلی:** [فصل ۹ — Artifact، Release و Status Badge](09-artifacts-releases-and-status-badges.md) | **بعدی:** [فصل ۱۱ — Docker در CI](11-docker-in-ci-images-and-registries.md)
+**خروجی پایان فصل:** کلید کش را به قفل وابستگی گره می‌زنید، روی درخواست فقط نسخهٔ تولید را می‌آزمایید، و گردش‌کار مشترک را فقط وقتی تکرار از خوانایی گران‌تر شده استخراج می‌کنید.
 
 ---
 
-## ۱۰.۱ Cache: شتاب، نه منبع حقیقت
+## اگر کش نباشد، ساخت باید هنوز درست باشد
 
-یادآوری از [فصل ۴](04-pipeline-anatomy-stages-jobs-runners-artifacts.md): اگر Cache نباشد، Build باید همچنان درست باشد — فقط کندتر.
+کش دانلود را کوتاه می‌کند. اگر نباشد، نصب از قفل باید همان نتیجه را بدهد، فقط کندتر. کلید دقیق یعنی همان فایل قفل. پیشوند بازیابی یعنی نزدیک‌ترین کش قبلی، که ممکن است ناقص باشد و نصب بقیه را کامل کند. این سالم است. ناسالم کلیدی است که فقط نام سیستم‌عامل دارد. وابستگی عوض می‌شود و کش کهنه می‌ماند و آزمون روی درختی اجرا می‌شود که دیگر مال این کامیت نیست. بعد از تغییر قفل باید انتظار از دست رفتن کش را داشته باشید. این شکست نیست. نشان می‌دهد کلید به محتوا بسته بوده.
 
-در Node، `setup-node` کش npm را بر اساس Lockfile می‌سازد:
+خروجی ساخت محصول را کش نکنید. آن مصنوع است و اگر از کش بیاید، استقرار ممکن است بایت دیگری جز شناسهٔ این اجرا باشد. راز و `.env` هم کش نیستند. اگر وارد کش شوند، اجرای بعدی و شاید مخزن دیگر روی runner مشترک آن‌ها را می‌بیند. runner خودمیزبان بدون جداسازی مخزن، کش را بین پروژه‌ها آلوده می‌کند. اعتماد به کش بدون نصب مجدد، فایل ناقص را سبز نشان می‌دهد. لایهٔ تصویر داکر کش جداگانه‌ای است و با همین قاعده فقط وقتی کلیدش به فایل ساخت وابسته است قابل دفاع است. سکو کش را با سقف و حذف کهنه‌ها اداره می‌کند. کش بزرگ بی‌فایده فقط جا را از کش مفید می‌گیرد.
 
-```yaml
-- uses: actions/setup-node@v4
-  with:
-    node-version: "20"
-    cache: npm
-```
+وابستگی زبان و کش کامپایلر با کلید کامپایلر به‌علاوهٔ منبع مناسب‌اند. فضای کار کثیف به‌جای سیاست مناسب نیست. ماشین باید یا تمیز شروع شود یا صریحاً بگویید چه چیزی اجازه دارد بماند.
 
-کش دستی وقتی ابزار Setup ندارد:
+## یک درخواست، یک نسخه؛ شب، بقیهٔ خانه‌ها
 
-```yaml
-- uses: actions/cache@v4
-  with:
-    path: ~/.cache/pip
-    key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-    restore-keys: |
-      ${{ runner.os }}-pip-
-```
+ماتریس یک job را در چند نسخه و چند سیستم‌عامل تکرار می‌کند. خاموش کردن توقف فوری باعث می‌شود همهٔ خانه‌های قرمز را ببینید، به قیمت دقیقه. سه سیستم‌عامل در چهار نسخه دوازده ماشین برای هر درخواست است. الگوی بالغ این است که درخواست ادغام فقط نسخهٔ همان تولید را بسنجد و شب یا شاخهٔ `main` ماتریس کامل را. خانهٔ آزمایشی را طوری علامت بزنید که خبر بدهد ولی ادغام را نبندد. نام بررسی ماتریس چندتاست. همان job جمع‌کنندهٔ فصل رویداد این‌جا جلوی قفل یا جا ماندن یک خانه را می‌گیرد.
 
-`key` دقیق = همان وابستگی‌ها. `restore-keys` پیشوندی = نزدیک‌ترین کش (ممکن است ناقص باشد؛ نصب بقیه را تکمیل می‌کند).
+گردش‌کار قابل‌فراخوانی تکرار نصب و آزمون را یک‌جا می‌گذارد و ورودی نسخه و راز اختیاری را از صداکننده می‌گیرد. راز را پیش‌فرض به گردش‌کار مشترک ندهید. فقط همان که واقعاً لازم است و صریحاً رد شده. خروجی job برای اتصال نرم به درد می‌خورد، مثلاً اینکه آزمون گذشت تا استقرار شروع شود. این استخراج وقتی به‌صرفه است که چند فایل واقعاً همان ده خط را کپی می‌کنند و تغییرشان با هم می‌شکند. اگر فقط یک سرویس سفارش دارید، فایل دوم قابل‌فراخوانی خواندن را سخت می‌کند بدون اینکه باگی را کم کند. خشکی را با خوانایی بسنجید نه با تعداد فایل.
 
-دام‌ها:
-
-| دام | نتیجه |
-|-----|--------|
-| کلید فقط `linux-deps` بدون Hash | وابستگی عوض می‌شود ولی کش کهنه می‌ماند |
-| کش کردن `dist/` | Artifact غلط به‌عنوان Cache |
-| کش روی Self-hosted بدون جداسازی Repo | آلودگی بین پروژه |
-| اعتماد به کش برای تست بدون نصب مجدد | فایل ناقص، تست دروغین سبز |
-
-بعد از تغییر Lockfile باید انتظار Cache miss داشته باشید؛ این سالم است.
+سرویس جانبی داخل ماتریس هزینه را باز هم ضرب می‌کند. پایگاه تست برای هر خانه جدا بالا می‌آید. اگر به آن نیاز نیست، ماتریس را روی آزمونی نگذارید که سرویس می‌خواهد. اثر روی مشتری ۴۲ این است که درخواست کوچک معطل دوازده ماشین نمی‌ماند، و بایتی که شب روی نسخهٔ دیگر شکست، قبل از اینکه تولید همان نسخه را عوض کند دیده می‌شود. فصل‌های بعد تصویر و تحویل را از همین شناسه ادامه می‌دهند، نه از کش دیروز.
 
 ---
 
-## ۱۰.۲ چه چیزی را Cache کنیم؟
-
-| مناسب | نامناسب |
-|--------|----------|
-| دانلود npm/pip/Maven/Go pkg | خروجی Build محصول |
-| لایه‌های Docker (با دقت) — فصل ۱۱ | Secret و `.env` |
-| Cache کامپایلر (ccache) با کلید Compiler+سورس | Workspace کثیف Self-hosted به‌جای سیاست |
-
-GitHub محدودیت اندازهٔ Cache دارد؛ LRU حذف می‌کند. کش بزرگ بی‌فایده را ذخیره نکنید.
-
----
-
-## ۱۰.۳ Matrix: یک Job، چند بعد
-
-```yaml
-jobs:
-  unit:
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["20", "22"]
-        os: [ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: npm test
-```
-
-`fail-fast: false` همهٔ سلول‌ها را نشان می‌دهد. هزینه = ضرب ابعاد. ماتریس ۳ OS × ۴ نسخهٔ Node = ۱۲ ماشین؛ روی هر PR گران است.
-
-الگوی بالغ:
-
-- روی PR: یک نسخهٔ «اصلی» (همان Production)؛
-- nightly یا `main`: ماتریس کامل.
-
-`include` / `exclude` برای سلول خاص:
-
-```yaml
-matrix:
-  node: ["20", "22"]
-  include:
-    - node: "22"
-      experimental: true
-```
-
-سپس `continue-on-error: ${{ matrix.experimental }}` تا نسخهٔ آینده اطلاع بدهد ولی Merge را نبندد.
-
-نام Check ماتریس در Branch protection چندتاست؛ الگوی `ci-success` فصل ۸ اینجا خیلی مفید است.
-
----
-
-## ۱۰.۴ Reusable Workflow (`workflow_call`)
-
-فایل `.github/workflows/reusable-npm-ci.yml`:
-
-```yaml
-name: reusable-npm-ci
-
-on:
-  workflow_call:
-    inputs:
-      node-version:
-        type: string
-        default: "20"
-    secrets:
-      optional_token:
-        required: false
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ inputs.node-version }}
-          cache: npm
-      - run: npm ci
-      - run: npm test
-```
-
-فراخوان از `ci.yml`:
-
-```yaml
-jobs:
-  call-ci:
-    uses: ./.github/workflows/reusable-npm-ci.yml
-    with:
-      node-version: "20"
-```
-
-بین Repoها:
-
-```yaml
-uses: my-org/actions/.github/workflows/reusable-npm-ci.yml@v1
-```
-
-Pin به Tag/SHA. تغییر `v1` همهٔ مصرف‌کننده‌ها را تحت تأثیر می‌دهد — SemVer برای خود Pipeline.
-
-محدودیت‌ها: تو در توی `workflow_call` سقف دارد؛ برخی Contextها در callee فرق می‌کنند. Composite Action (یک Step چندمرحله‌ای) برای Checkout+Setup کوچک‌تر از Workflow کامل است.
-
-```yaml
-# .github/actions/setup-node-ci/action.yml
-name: setup-node-ci
-runs:
-  using: composite
-  steps:
-    - uses: actions/setup-node@v4
-      with:
-        node-version: "20"
-        cache: npm
-    - run: npm ci
-      shell: bash
-```
-
-استفاده: `uses: ./.github/actions/setup-node-ci`.
-
-انتخاب:
-
-| نیاز | ابزار |
-|------|--------|
-| چند Step تکراری داخل Job | Composite Action |
-| کل Job/گراف تکراری | `workflow_call` |
-| منطق پیچیدهٔ چندزبانه | اسکریپت در `scripts/ci/` + یک `run` |
-
----
-
-## ۱۰.۵ DRY در برابر خوانایی
-
-کپی سه خط `checkout` + `setup-node` بین دو Job بهتر از Abstraction مبهم است. وقتی چهار Repo همان قالب را دارند، Reusable ارزش پیدا می‌کند. YAML صددرصد DRY لزوماً قابل‌نگهداری نیست.
-
----
-
-## ۱۰.۶ خروجی Job (`outputs`) برای اتصال نرم
-
-```yaml
-jobs:
-  version:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.v.outputs.tag }}
-    steps:
-      - id: v
-        run: echo "tag=v0.0.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-
-  build:
-    needs: version
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "building ${{ needs.version.outputs.tag }}"
-```
-
-برای عبور فایل بزرگ از Output استفاده نکنید؛ Artifact است.
-
----
-
-## ۱۰.۷ Service در Matrix
-
-هر سلول ماتریس می‌تواند Service Container خودش را داشته باشد. هزینه و تداخل Port روی یک Runner معمولاً مسئله نیست چون Job جدا است. روی Self-hosted با Runner مشترک، Port ثابت Postgres ممکن است تصادم کند — از Dynamic یا Isolation استفاده کنید.
-
----
-
-## ۱۰.۸ چک‌لیست
-
-- [ ] Cache key شامل Hash Lockfile و OS است؛
-- [ ] نبود Cache تست را خراب نمی‌کند؛
-- [ ] Matrix PR کوچک است؛ ماتریس کامل روی مسیر گران‌تر؛
-- [ ] Reusable نسخه‌دار است اگر بین Repo باشد؛
-- [ ] یک Job جمع‌کننده برای Required Check دارید.
-
----
-
-**جمع‌بندی:** Cache زمان می‌خرد اگر کلید درست باشد. Matrix ابعاد واقعیت Runtime را می‌سنجد اگر هزینه را بپذیرید. Reusable تکرار سیاست را کم می‌کند اگر نسخه و ورودی‌هایش صریح باشند.
-
-**قبلی:** [فصل ۹ — Artifact، Release و Status Badge](09-artifacts-releases-and-status-badges.md) | **بعدی:** [فصل ۱۱ — Docker در CI](11-docker-in-ci-images-and-registries.md)
+**قبلی:** [مصنوع و انتشار](09-artifacts-releases-and-status-badges.md) | **بعدی:** [تصویر در خط لوله](11-docker-in-ci-images-and-registries.md)

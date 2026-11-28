@@ -1,140 +1,57 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Dockerfile و ساخت Image
+# ۶. Dockerfile و ساخت Image
 
-این فصل **Dockerfile** را از دستورات پایه تا Best Practice (بهترین روش) آموزش می‌دهد.
+**هدف یادگیری:** از کد سرویس سفارش به یک Image برسید و بدانید کدام دستور فقط لایهٔ ساخت است و کدام دستور روز اجرا فرایند را شروع می‌کند.
 
-**پیش‌نیاز:** [فصل ۵](05-first-container-and-daily-cli.md)
+**پیش‌نیاز:** [فصل ۵ — فرمان‌های روزانه](05-first-container-and-daily-cli.md)
 
-**خروجی پایان فصل:** Dockerfile برای اپ Node/Python و Build موفق.
-
----
-
-**قبلی:** [اولین Container](05-first-container-and-daily-cli.md) | **بعدی:** [Volume](07-volumes-bind-mounts-and-persistence.md)
-
-## ۱. ساختار Dockerfile
-
-```dockerfile
-# syntax=docker/dockerfile:1
-FROM node:20-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
-COPY . .
-EXPOSE 3000
-USER node
-CMD ["node", "server.js"]
-```
-
-## ۲. دستورات اصلی
-
-| دستور | نقش |
-|-------|-----|
-| `FROM` | Base Image (ایمیج پایه) — اجباری |
-| `WORKDIR` | مسیر کاری |
-| `COPY` / `ADD` | کپی فایل (ADD برای tar/auto-extract — ترجیح COPY) |
-| `RUN` | اجرا در Build (لایه جدید) |
-| `ENV` | متغیر محیطی |
-| `EXPOSE` | مستندسازی Port (Publish نمی‌کند) |
-| `USER` | User اجرا |
-| `CMD` | فرمان پیش‌فرض (قابل override) |
-| `ENTRYPOINT` | نقطهٔ ورود ثابت |
-| `ARG` | متغیر Build-time |
-
-### ENTRYPOINT vs CMD
-
-```dockerfile
-ENTRYPOINT ["python", "app.py"]
-CMD ["--port", "8080"]
-```
-
-`docker run img --port 9000` → `python app.py --port 9000`
-
-## ۳. Build
-
-```bash
-docker build -t myapp:1.0 .
-docker build -t myapp:1.0 -f docker/Dockerfile .
-docker build --no-cache -t myapp:1.0 .
-```
-
-BuildKit (پیش‌فرض جدید):
-
-```bash
-DOCKER_BUILDKIT=1 docker build -t myapp:1.0 .
-```
-
-## ۴. .dockerignore
-
-```
-node_modules
-.git
-.env
-*.md
-Dockerfile*
-```
-
-کاهش Context (زمینهٔ Build) = Build سریع‌تر و امن‌تر.
-
-## ۵. Cache و ترتیب لایه
-
-- لایه‌ها از بالا Cache می‌شوند تا اولین تغییر.
-- وابستگی‌ها را **قبل از** کد Source کپی کنید:
-
-```dockerfile
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
-```
-
-## ۶. مثال Python (Flask)
-
-```dockerfile
-FROM python:3.12-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
-ENV FLASK_APP=app.py
-EXPOSE 5000
-CMD ["flask", "run", "--host=0.0.0.0"]
-```
-
-`0.0.0.0` برای دسترسی از خارج Container لازم است (نه فقط localhost).
-
-## ۷. Shell Form vs Exec Form
-
-```dockerfile
-CMD node server.js          # Shell: /bin/sh -c
-CMD ["node", "server.js"]   # Exec: Signal به process مستقیم
-```
-
-برای PID 1 و Signal handling، **Exec Form** ترجیح دارد.
-
-## ۸. خطاهای رایج
-
-| مشکل | علت |
-|------|-----|
-| `npm ci` fail | package-lock نبود |
-| Permission در Runtime | USER قبل از COPY مالکیت |
-| پورت در دسترس نیست | bind به 127.0.0.1 |
-| Image بزرگ | Base سنگین، cache بی‌ربط |
-
-## ۹. تمرین
-
-1. Dockerfile برای اپ ساده HTTP بنویسید.
-2. `.dockerignore` اضافه کنید و تفاوت زمان Build را بسنجید.
-3. با `docker history` لایه‌ها را ببینید.
-
-## ۱۰. جمع‌بندی
-
-Dockerfile قرارداد Image است؛ ترتیب COPY/RUN برای Cache حیاتی است. Multi-stage در فصل ۱۵؛ Volume در فصل ۷.
+**خروجی پایان فصل:** یک Dockerfile کوتاه را طوری می‌چینید که وابستگی قبل از کد کپی شود، پورت فقط مستند باشد، و سیگنال توقف به خود برنامه برسد.
 
 ---
 
-**قبلی:** [اولین Container](05-first-container-and-daily-cli.md) | **بعدی:** [Volume](07-volumes-bind-mounts-and-persistence.md)
+## دستورها دو زمان متفاوت دارند
+
+تا وقتی Dockerfile ننوشته‌اید، تصویر سرویس سفارش وجود ندارد و `docker run` چیزی برای شروع JVM ندارد. `docker build -t orders:1.0 .` زمینهٔ پوشه را به دیمون می‌فرستد و دستورها را به ترتیب اجرا می‌کند. هر `RUN` و `COPY` که فایل‌سیستم را عوض کند لایه‌ای فقط‌خواندنی می‌سازد. آن لایه هنوز درخواست مشتری ۴۲ را نمی‌شنود. شنیدن مال زمانی است که از روی تصویر تمام‌شده کانتینر بسازید و `CMD` یا `ENTRYPOINT` فرایند اصلی را بالا بیاورد.
+
+`FROM` تصویر پایه را می‌آورد؛ بدون آن ساخت شروع نمی‌شود. `WORKDIR` مسیر دستورهای بعدی است. `COPY` فایل زمینه را داخل تصویر می‌گذارد. `ADD` هم کپی می‌کند و گاهی آرشیو را باز می‌کند؛ برای کد معمولی `COPY` شفاف‌تر است. `RUN` در زمان ساخت اجرا می‌شود، مثلاً نصب وابستگی، و نتیجه‌اش در لایه می‌ماند. `ENV` متغیر را در تصویر ثبت می‌کند تا روز اجرا در محیط فرایند باشد. `EXPOSE` فقط به انسان و ابزار می‌گوید برنامه قصد دارد به کدام پورت گوش بدهد؛ خودش پورت میزبان را باز نمی‌کند. انتشار همچنان با `-p` در run است. `USER` می‌گوید فرایند روز اجرا ریشه نباشد. اگر این را نگذارید، باگ سرویس سفارش همان دسترسی ریشهٔ کانتینر را دارد.
+
+`CMD` فرمان پیش‌فرض است و با آرگومان‌های `docker run` قابل جایگزینی است. `ENTRYPOINT` نقطهٔ ورود ثابت‌تر است و `CMD` آرگومان پیش‌فرض آن می‌شود. اگر بنویسید ورود `java -jar app.jar` و فرمان پیش‌فرض خالی باشد، run همان را اجرا می‌کند. شکل Exec یعنی `CMD ["java","-jar","/app.jar"]` فرایند را مستقیم PID 1 می‌کند تا SIGTERM هنگام `docker stop` به خود جاوا برسد. شکل Shell یعنی `CMD java -jar app.jar` یک شل را PID 1 می‌کند و شل اغلب سیگنال را به فرزند نمی‌دهد؛ کانتینر تا timeout می‌ماند و بعد کشته می‌شود، وسط پردازش سفارش.
+
+## کش، زمینه، و گوش دادن از بیرون
+
+لایه‌ها از بالا تا اولین دستورِ عوض‌شده از کش می‌آیند. اگر اول کل سورس را کپی کنید و بعد وابستگی را نصب کنید، هر تغییر یک خط جاوا نصب را از نو اجرا می‌کند. اگر اول فایل وابستگی را کپی و نصب کنید و آخر سورس را کپی کنید، تغییر کد فقط لایهٔ آخر را باطل می‌کند. برای مشتری مهم نیست، برای مدت build مهم است. `.dockerignore` زمینه را کوچک می‌کند تا `.git` و `target` و `.env` به دیمون نرود. فایل رمز که وارد زمینه شود ممکن است داخل لایه بماند حتی اگر بعداً در کانتینر پاکش کنید؛ لایهٔ قبلی هنوز آن را دارد.
+
+برنامه باید روی `0.0.0.0` گوش بدهد نه فقط `127.0.0.1`. داخل کانتینر، localhost خود کانتینر است. نگاشت `-p` ترافیک را به رابط شبکهٔ کانتینر می‌رساند؛ اگر برنامه فقط به loopback خودش چسبیده باشد، curl از میزبان connection refused می‌گیرد در حالی که logs می‌گوید برنامه بالا آمده است. این همان شکاف «فرایند زنده است ولی سفارش ۴۲ به آن نمی‌رسد» است.
+
+`docker build --no-cache` وقتی کش دروغ می‌گوید همه‌چیز را از نو می‌سازد. `-f` مسیر Dockerfile را عوض می‌کند اگر کنار سورس نباشد. تگ `orders:1.0` همان اشاره‌گری است که run فردا استفاده می‌کند. تا push نکنید این تصویر فقط روی دیسک همین دیمون است. ساختن تصویر اثر پایدار محلی است؛ اجرای کانتینر اثر زنده است. فصل بعد جایی را مشخص می‌کند که دادهٔ سفارش بعد از `rm` هم بماند، چون لایهٔ تصویر جای ردیف مشتری نیست.
+
+---
+
+**قبلی:** [فرمان‌های روزانه](05-first-container-and-daily-cli.md) | **بعدی:** [Volume و ماندگاری](07-volumes-bind-mounts-and-persistence.md)

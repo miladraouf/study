@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -26,670 +20,115 @@
  }
 </style>
 
-# ۰۷ — پیام‌رسانی ناهم‌زمان، Event و Broker
+# پیام‌رسانی ناهم‌زمان، Event و Broker
 
-وقتی **Synchronous Communication (ارتباط هم‌زمان)** Coupling (جفت‌شدگی) زمانی، Latency (تأخیر) زنجیره‌ای یا Availability (دسترس‌پذیری) ضعیف ایجاد می‌کند، **Asynchronous Messaging (پیام‌رسانی ناهم‌زمان)** جایگزین می‌شود. این فصل تفاوت **Command (فرمان)**، **Event (رویداد)** و **Message (پیام)** را روشن می‌کند؛ نقش **Message Broker (میان‌افزار پیام)** را توضیح می‌دهد؛ تضمین‌های تحویل **At-Least-Once (حداقل یک‌بار)**، **At-Most-Once (حداکثر یک‌بار)** و **Exactly-Once (دقیقاً یک‌بار)** را واقع‌بینانه بررسی می‌کند؛ و پیش‌نمایشی از **Outbox Pattern (الگوی صندوق خروجی)**، **Choreography (رقص‌آرایی)** و **Orchestration (ارکستراسیون)** ارائه می‌دهد.
+**هدف یادگیری:** بعد از `POST /orders`، خبر ثبت را از Command (فرمان) جدا کنید و بدانید Broker (میان‌افزار) چه تضمینی می‌دهد و چه تضمینی نمی‌دهد.
 
-## فهرست مطالب
+**پیش‌نیاز:** [فصل ۶](06-synchronous-communication-rest-grpc-graphql.md). تفاوت هم‌زمان و ناهم‌زمان و شناسهٔ همبستگی باید روشن باشد.
 
-1. [چرا Async در Microservices](#چرا-async-در-microservices)
-2. [Command، Event و Message](#command-event-و-message)
-3. [نقش Message Broker](#نقش-message-broker)
-4. [تضمین‌های تحویل](#تضمین‌های-تحویل)
-5. [Consumer Group و Ordering](#consumer-group-و-ordering)
-6. [Poison Message و Dead Letter Queue](#poison-message-و-dead-letter-queue)
-7. [Transactional Outbox (پیش‌نمایش)](#transactional-outbox-پیش‌نمایش)
-8. [Choreography vs Orchestration (پیش‌نمایش)](#choreography-vs-orchestration-پیش‌نمایش)
-9. [Kafka vs RabbitMQ: عوامل تصمیم](#kafka-vs-rabbitmq-عوامل-تصمیم)
-10. [سناریوی عملی: سفارش ثبت شد](#سناریوی-عملی-سفارش-ثبت-شد)
-11. [اشتباهات رایج](#اشتباهات-رایج)
-12. [تمرین‌ها](#تمرین‌ها)
-13. [جمع‌بندی](#جمع‌بندی)
+**خروجی پایان فصل:** برای اعلان چای مشتری ۴۲ یک رویداد، یک کلید ترتیب، سیاست تحویل و مسیر پیام سمی طراحی می‌کنید و می‌دانید Saga ساده رقص است یا ارکستر.
 
-## اهداف یادگیری
-
-پس از مطالعهٔ این فصل باید بتوانید:
-
-- Command، Event و Message را از هم تفکیک و برای هر Use Case انتخاب کنید.
-- نقش Broker، Topic (موضوع)، Queue (صف) و Partition (بخش) را توضیح دهید.
-- تفاوت At-Least-Once، At-Most-Once و Exactly-Once را با پیامدهای Idempotency (یک‌بار‌اجرایی منطقی) شرح دهید.
-- Consumer Group، Ordering و محدودیت‌های آن را طراحی کنید.
-- Poison Message و Dead Letter Queue (صف نامهٔ مرده) را مدیریت کنید.
-- Outbox و Saga را در سطح مفهومی بشناسید (جزئیات در فصل ۹).
-- بین Kafka و RabbitMQ بر اساس نیاز سیستم تصمیم بگیرید.
-
-## پیش‌نیاز
-
-- [فصل ۰۶ — ارتباط هم‌زمان: REST، gRPC و GraphQL](06-synchronous-communication-rest-grpc-graphql.md): تفاوت Sync و Async و Correlation ID.
-- آشنایی پایه با Queue و Publish/Subscribe (انتشار/اشتراک).
+**قبلی:** [ارتباط هم‌زمان](06-synchronous-communication-rest-grpc-graphql.md) | **بعدی:** [قرارداد و دروازه](08-api-contracts-versioning-and-gateway.md)
 
 ---
 
-## چرا Async در Microservices
+## ۱. سفارش منتظر پیامک نمی‌ماند
 
-### مدل ذهنی
+در مسیر Asynchronous (ناهم‌زمان)، Producer (تولیدکننده) پیام را می‌فرستد و منتظر تمام شدن کار Consumer (مصرف‌کننده) نمی‌ماند. حداکثر Acknowledgement (تأیید دریافت) میان‌افزار را می‌گیرد. مصرف‌کننده در زمان خودش کار می‌کند.
 
-در Async، Producer (تولیدکننده) پیام را می‌فرستد و منتظر پاسخ فوری Consumer (مصرف‌کننده) نمی‌ماند (یا فقط Acknowledgement (تأیید دریافت) می‌گیرد). Consumer در زمان مناسب خود پردازش می‌کند.
+سفارش `OrderCreated` را منتشر می‌کند. میان‌افزار همان را به اعلان و به تحلیل می‌رساند. هر کدام ACK می‌دهند. سفارش بدون انتظار برای نامه ادامه می‌دهد و به مشتری ۲۰۱ را زودتر برمی‌گرداند.
 
-```mermaid
-sequenceDiagram
- participant O as Order Service
- participant B as Message Broker
- participant N as Notification Service
- participant A as Analytics Service
- O->>B: Publish OrderCreated
- B->>N: Deliver event
- B->>A: Deliver event
- N-->>B: ACK
- A-->>B: ACK
- Note over O: Order Service ادامه می‌دهد بدون انتظار N و A
-```
+این جداسازی یعنی سفارش به زنده بودن اعلان وابسته نیست. Broker اوج بار را بافر می‌کند. یک رویداد چند شنونده دارد.
 
-### مزایا
+تلاش مجدد و صف نامهٔ مرده در لایهٔ میان‌افزار می‌نشیند. بهایش پیچیدگی است. اشکال‌زدایی و رد و استدلال سخت‌تر می‌شود.
 
-- **Decoupling (جداسازی)**: Producer به Availability Consumer وابسته نیست.
-- **Buffering (بافر)**: Broker Peak Traffic را جذب می‌کند.
-- **Fan-Out**: یک Event، چند Consumer.
-- **Resilience**: Retry و DLQ (Dead Letter Queue) در لایه Broker.
+سازگاری نهایی یعنی مشتری ممکن است چند ثانیه دیرتر پیامک را ببیند. تکرار و ترتیب، مسئلهٔ طراحی‌اند نه جزئیات پیاده‌سازی.
 
-### معایب
+Message (پیام) واحد عام داده است. شناسهٔ پیام، نوع، زمان، شناسهٔ همبستگی، بار مفید با شناسهٔ سفارش و مشتری ۴۲ و مبلغ، و فرادادهٔ منبع و نسخهٔ طرح را با خود دارد. Command می‌گوید این کار را بکن و معمولاً یک مصرف‌کنندهٔ مشخص دارد.
 
-- **Complexity (پیچیدگی)**: Debug، Trace و Reasoning (استدلال) سخت‌تر.
-- **Eventual Consistency (سازگاری نهایی)**: کاربر ممکن است تأخیر ببیند.
-- **Duplicate (تکراری)** و **Ordering (ترتیب)** چالش‌های طراحی هستند.
+نامش فعل امر است، مثل `ReserveInventory` یا `ProcessPayment`. صف نقطه‌به‌نقطه جایش است، چون فقط یک کارگر پیام را برمی‌دارد. Event (رویداد) می‌گوید این اتفاق افتاد.
 
----
+نامش گذشته است، `OrderCreated` نه `CreateOrder`. صفر یا چند Subscriber (مشترک) دارد و انتشار/اشتراک جایش است. شکست یک شنونده، بقیه را گروگان نمی‌گیرد. فرمان جفت‌شدگی قوی‌تری دارد چون فرستنده گیرنده را می‌شناسد.
 
-## Command، Event و Message
+رویداد اعلان می‌تواند فقط `orderId` بدهد. این Event Notification است و شنونده را وادار به پرس‌وجوی هم‌زمان می‌کند. Event-Carried State Transfer (انتقال حالت همراه رویداد) وضعیت لازم را داخل خود پیام می‌گذارد تا اعلان برای فرستادن پیامک دوباره سفارش را صدا نزند. برای نامه، حالت حمل‌شده معمولاً ارزان‌تر از یک رفت‌وبرگشت تازه است.
 
-### Message (پیام)
+## ۲. میان‌افزار چه کار می‌کند و تحویل را چطور قول می‌دهد
 
-**Message** واژهٔ عمومی برای واحد دادهٔ منتقل‌شده در Broker است. ساختار معمول:
+Message Broker پیام را می‌گیرد، پایدار یا بافر می‌کند، و به مصرف‌کننده می‌رساند. منطق «اگر موجودی نبود پول را برگردان» مال میان‌افزار نیست. آن منطق در سرویس می‌ماند، همان لولهٔ سادهٔ فصل منظره.
+
+Producer و Consumer دو سرند. Topic (موضوع) کانال انتشار است، مثل Kafka و SNS. Queue (صف) کانال نقطه‌به‌نقطه است، مثل صف RabbitMQ و SQS.
+
+Partition (بخش) زیرمجموعهٔ موضوع برای مقیاس افقی است. Offset (انحراف) جای مصرف‌کننده در Stream (جریان) است. Exchange (تبادل) در RabbitMQ مسیریاب است، مستقیم یا پخش یا موضوعی، و Binding (پیوند) قانون رسیدن تبادل به صف است.
+
+At-Most-Once (حداکثر یک‌بار) ممکن است پیام را گم کند و دوبار تحویل نمی‌دهد. آتش‌و‌فراموشی است و برای سنجش غیرحیاتی مناسب است، نه برای «پول چای برگشت». At-Least-Once (حداقل یک‌بار) پیش‌فرض واقع‌بینانهٔ صنعت است.
+
+پیام دست‌کم یک‌بار می‌رسد و ممکن است تکراری باشد. ACK بعد از پردازش موفق، یا بعد از پایدار شدن در میان‌افزار، است و مصرف‌کننده باید Idempotent (یک‌باراجرا) باشد. اگر `messageId` را قبلاً دیده باشید، نامهٔ خوشامد را دوباره نمی‌فرستید و همان شناسه را علامت می‌زنید.
+
+Exactly-Once (دقیقاً یک‌بار) سرتاسری در سیستم توزیع‌شده گران و پیچیده است. معنی دقیقاً-یک‌بار در Kafka معمولاً محدودهٔ تولیدکننده و میان‌افزار و تراکنش مصرف‌کننده است، نه کل گردش‌کار سفارش. در عمل حداقل-یک‌بار به‌علاوهٔ کلید یک‌باراجرایی و حذف تکرار است.
+
+اگر پایگاه نوشته شود و انتشار جداگانه شکست بخورد، مسئلهٔ نوشتن دوتایی است که Outbox در فصل داده حلش می‌کند. کل Saga با جبران و یک‌باراجرایی جمع می‌شود، نه با یک قول جادویی میان‌افزار.
+
+ترتیب ACK مهم است. میان‌افزار پیام را می‌دهد. مصرف‌کننده اثر را در پایگاه می‌نویسد و کلید را ذخیره می‌کند.
+
+بعد ACK یا ثبت انحراف را می‌فرستد. اگر قبل از ACK بمیرد، تحویل دوباره می‌آید. اگر بعد از پایگاه و قبل از ACK بمیرد، تکراری می‌آید و کلید باید آن را بی‌اثر کند. ACK را بعد از اثر جانبی موفق بدهید، یا در همان تراکنشی که Inbox (صندوق ورودی) را می‌نویسد.
+
+Consumer Group (گروه مصرف) مجموعه‌ای است که یک موضوع را با هم تقسیم می‌کند و هر بخش به یک عضو می‌رسد. سه بخش و سه نمونهٔ کارگر اعلان یعنی هر نمونه یک بخش. مقیاس تا تعداد بخش بالا می‌رود.
+
+ورود و خروج نمونه Rebalance (توازن مجدد) می‌کند و بخش جابه‌جا می‌شود. ترتیب فقط داخل یک بخش یا یک صف تضمین می‌شود. رویدادهای یک سفارش باید کلید بخش‌شان `orderId` باشد تا ثبت و لغو همان فنجان قاطی نشود.
+
+ترتیب جهانی یعنی یک بخش و مقیاس محدود. ترتیب بین موجودیت‌های بی‌ربط معمولاً لازم نیست. دوازده بخش یعنی حداکثر دوازده مصرف‌کنندهٔ موازی در یک گروه. کلید `customerId` ترتیب را به‌ازای مشتری نگه می‌دارد، نه به‌ازای کل چای‌فروشی.
+
+## ۳. پیام سمی، صندوق خروجی، و انتخاب میان‌افزار
+
+Poison Message (پیام سمی) همیشه می‌شکند. طرح نامعتبر است، مصرف‌کننده باگ دارد، یا داده ترمیم‌پذیر نیست. بدون Dead Letter Queue (صف نامهٔ مرده) تلاش بی‌نهایت صف را می‌بندد و یک پیام بد خط لوله را نگه می‌دارد.
+
+بعد از چند شکست، مثلاً پنج بار با پس‌رفت نمایی، پیام به موضوع `order-events.dlq` می‌رود. سرآیند را نگه دارید. رد پشته را در محیط عملیاتی داخل پیام لاگ نکنید.
+
+عملیات این است که عمق صف مرده اگر از صفر بیشتر شد هشدار بدهد، بار و سرآیند و شناسهٔ همبستگی را ببینید، باگ یا داده را اصلاح کنید، و با همان یک‌باراجرایی بازپخش کنید. اگر غیرقابل ترمیم و غیرحیاتی است، ردش کنید. تأخیر ثابت برای خطای گذرای کوتاه است.
+
+پس‌رفت نمایی برای سربار موقت است. خطای واضح طرح، بدون تلاش مجدد مستقیم به صف مرده می‌رود.
+
+نوشتن دوتایی این است که سفارش را در پایگاه ثبت کنید و جداگانه `OrderCreated` را منتشر کنید. اگر اولی بماند و دومی بشکند، پایگاه هست و رویداد نیست. اگر رویداد برود و تراکنش برگردد، شنونده چیزی را می‌بیند که دیگر حقیقت نیست.
+
+Outbox (صندوق خروجی) ردیف رویداد را در همان تراکنش سفارش درج می‌کند. کارگر جدا ردیف‌های منتشرنشده را برمی‌دارد، منتشر می‌کند، و `published_at` را می‌گذارد. انتشار همچنان حداقل-یک‌بار است، پس مصرف‌کننده باید تکراری را تحمل کند.
+
+جزئیات صندوق ورودی و Saga در فصل داده است. اینجا فقط بدانید انتشار را از Commit جدا نکنید.
+
+Saga تراکنش توزیع‌شده را به گام‌های محلی با Compensation (جبران) تقسیم می‌کند و پیام پایهٔ رایج آن است. Choreography (رقص‌آرایی) هماهنگ‌کنندهٔ مرکزی ندارد. سفارش می‌گوید ساخته شد.
+
+موجودی رزرو می‌کند و می‌گوید رزرو شد. پرداخت می‌گوید تمام شد. سفارش همان را می‌شنود.
+
+جفت‌شدگی گسیخته است و نقطهٔ شکست مرکزی ندارد، ولی جریان در کد پنهان است و عوض کردن گردش‌کار سخت است. Orchestration (ارکستراسیون) فرمان‌ها را از یک جا می‌زند و حالت گردش‌کار را نگه می‌دارد. اگر پرداخت شکست بخورد، ارکستر رزرو را آزاد می‌کند.
+
+جریان صریح است و برای شاخه و مهلت بهتر است. بهایش گلوگاه و جفت‌شدگی به ارکستر و نیاز به انبار حالت است. گردش‌کار ساده و رویدادمحور برقصد. گردش‌کار پیچیده با شاخه و مهلت، ارکستر شود.
+
+Kafka جریان مبتنی بر لاگ است. پیام افزودنی است و Retention (نگهداری) زمانی یا حجمی دارد. موضوع و بخش و انحراف و گروه مصرف و ثبت انحراف دارد. توانش بالاست و گذشته را می‌شود Replay (بازپخش) کرد.
+
+RabbitMQ صف کلاسیک است. تبادل و پیوند و ACK به‌ازای پیام دارد و صف بعد از ACK معمولاً خالی می‌شود. مسیریابی‌اش منعطف است و برای صف کار تأخیر کم می‌دهد. جریان رویداد با نگهداری طولانی، بازپخش، گزارش حسابرسی، و چند مصرف‌کننده روی تاریخ، سمت Kafka است.
+
+استخر کارگر نامه، فرمان، درخواست-پاسخ روی صف، نامهٔ مرده و صف اولویت، سمت RabbitMQ است. ترتیب به‌ازای کلید در Kafka با بخش است و در RabbitMQ با یک صف. راه‌اندازی Kafka برای تیم کوچک سنگین‌تر است. بسیاری هر دو را دارند و یک میان‌افزار برای همه‌چیز الزام نیست.
+
+نسخهٔ مدیریت‌شده، مثل MSK و SQS و SNS و Service Bus و Pub/Sub، عملیات را کم می‌کند و قفل فروشنده و هزینه را عوضش می‌کند. طرح رویداد را نسخه‌دار کنید، مثلاً `com.example.order.created.v1`، و شناسهٔ همبستگی همان مسیری باشد که در فصل هم‌زمان از دروازه آمده. اعلان مصرف‌کننده است. اگر فردا تحلیل هم بخواهد بشنود، سفارش را دوباره مستقر نمی‌کنید.
+
+فقط یک مشترک تازه به همان موضوع وصل می‌شود. پیامی که از صندوق خروجی بیرون می‌آید شناسه، نوع، زمان، همان شناسهٔ همبستگی مسیر هم‌زمان، و بار سفارش را با هم دارد. کلید بخش `orderId` است تا لغو بعد از ثبت، در بخش دیگری جلو نزند.
 
 ```json
 {
-  "messageId": "msg-8f2a1b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
+  "messageId": "msg-8f2a1b3c",
   "type": "OrderCreated",
-  "timestamp": "2026-08-02T14:30:00Z",
   "correlationId": "7f3a9c2e-4b1d-4e8a-9f0c-1a2b3c4d5e6f",
   "payload": {
     "orderId": "ord-98765",
-    "customerId": "cust-42",
-    "totalAmount": 450000
-  },
-  "metadata": {
-    "source": "order-service",
-    "schemaVersion": "1.0"
+    "customerId": "42",
+    "totalAmount": 90000
   }
 }
 ```
 
-### Command (فرمان)
-
-**Command** درخواست انجام کار است؛ معمولاً یک Consumer مشخص هدف دارد.
-
-| ویژگی | Command |
-|-------|---------|
-| قصد | «این کار را انجام بده» |
-| مخاطب | یک سرویس/Queue مشخص |
-| مثال | `ReserveInventory`, `ProcessPayment` |
-| نام | فعل امری: `CreateInvoice` |
-
-```json
-{
-  "commandType": "ReserveInventory",
-  "orderId": "ord-98765",
-  "items": [{"sku": "SKU-1001", "quantity": 2}]
-}
-```
-
-Queue Point-to-Point (نقطه‌به‌نقطه) برای Command رایج است: فقط یک Worker (کارگر) پیام را Consumption (مصرف) می‌کند.
-
-### Event (رویداد)
-
-**Event** واقعیتی است که **رخ داده**؛ نام گذشته‌نما.
-
-| ویژگی | Event |
-|-------|-------|
-| قصد | «این اتفاق افتاد» |
-| مخاطب | صفر، یک یا چند Subscriber (مشترک) |
-| مثال | `OrderCreated`, `PaymentCompleted` |
-| نام | گذشته: `OrderCreated` نه `CreateOrder` |
-
-```json
-{
-  "eventType": "OrderCreated",
-  "orderId": "ord-98765",
-  "occurredAt": "2026-08-02T14:30:00Z"
-}
-```
-
-Publish/Subscribe برای Event: چند سرویس مستقل Subscribe می‌کنند.
-
-### مقایسه
-
-| | Command | Event |
-|---|---------|-------|
-| جهت Coupling | قوی‌تر (فرستنده می‌داند گیرنده کیست) | ضعیف‌تر |
-| تعداد Consumer | معمولاً 1 | 0..N |
-| شکست Consumer | معمولاً باید Retry/Error | سایر Subscriber مستقل |
-| نام‌گذاری | فعل امری | گذشته |
-
-> **Event Notification vs Event-Carried State Transfer:** Event می‌تواند فقط `orderId` بدهد (Notification) یا کل State (وضعیت) لازم را حمل کند (State Transfer). Notification Coupling بیشتری به Query Sync ایجاد می‌کند.
+اگر این پیام طرح نامعتبر داشته باشد، پنج تلاش با پس‌رفت نمایی کافی است و بعد باید به `order-events.dlq` برود. هشدار وقتی است که عمق صف مرده از صفر بیشتر شود. بازپخش فقط بعد از اصلاح، و فقط چون مصرف‌کننده `messageId` را دیده و نامه را دوباره نمی‌فرستد. برای نامه، RabbitMQ به‌عنوان صف کار اغلب کافی است. اگر فردا باید همان تاریخ ثبت را برای تحلیل از نو پخش کنید، جریان نگهداری‌دار Kafka جای درست‌تری است. لازم نیست یکی را دین همهٔ چای‌فروشی کنید.
 
 ---
 
-## نقش Message Broker
+**جمع‌بندی:** اعلان را با رویداد بیدار کنید، تحویل را حداقل-یک‌بار فرض کنید، ترتیب را با کلید سفارش حفظ کنید، و پیام سمی را از صف اصلی بیرون ببرید. میان‌افزار لوله است، نه مغز ثبت چای.
 
-**Message Broker** واسطه‌ای است که پیام را از Producer دریافت، Persist (پایدار) یا Buffer می‌کند و به Consumer تحویل می‌دهد.
-
-### اجزای اصلی
-
-| مفهوم | توضیح |
-|-------|-------|
-| **Producer/Publisher** | فرستنده |
-| **Consumer/Subscriber** | گیرنده |
-| **Topic** | کانال Publish/Subscribe (Kafka، SNS) |
-| **Queue** | کانال Point-to-Point (RabbitMQ Queue، SQS) |
-| **Partition** | زیرمجموعه Topic برای Scale افقی (Kafka) |
-| **Offset** | موقعیت Consumer در Stream (جریان) |
-| **Exchange** | مسیریاب پیام در RabbitMQ (direct، fanout، topic) |
-| **Binding** | قانون Exchange → Queue |
-
-```mermaid
-flowchart TB
- subgraph broker [Message Broker]
-   T[Topic: order-events]
-   P1[Partition 0]
-   P2[Partition 1]
-   Q[Queue: reserve-inventory]
- end
- OS[Order Service] -->|Publish| T
- T --> P1
- T --> P2
- P1 --> NS[Notification Service]
- P2 --> AS[Analytics Service]
- OS -->|Send Command| Q
- Q --> IS[Inventory Worker]
-```
-
-### Broker چه کار می‌کند
-
-1. **Persistence**: پیام روی Disk (بسته به تنظیم) تا Consumer بخواند.
-2. **Routing (مسیریابی)**: Topic/Exchange/Key.
-3. **Load Balancing**: Consumer Group اعضا Partition/Queue را Share می‌کنند.
-4. **Retry & DLQ**: پیام شکست‌خورده را جدا می‌کند.
-5. **Backpressure (فشار معکوس)**: Consumer کند → Queue رشد می‌کند (مانیتور کنید).
-
-### Broker چه کار نمی‌کند
-
-- Business Logic (منطق کسب‌وکار) را اجرا نمی‌کند.
-- Transaction توزیع‌شده ACID بین DB و پیام را به‌تنهایی تضمین نمی‌کند (Outbox لازم است).
-- Exactly-Once End-to-End را جادویی نمی‌سازد.
-
----
-
-## تضمین‌های تحویل
-
-### At-Most-Once (حداکثر یک‌بار)
-
-پیام **ممکن است گم شود** ولی **دوبار تحویل نمی‌شود**.
-
-- Fire-and-Forget: بدون ACK.
-- مناسب: Telemetry (تله‌متری) غیرحیاتی، Metric از دست رفته.
-
-### At-Least-Once (حداقل یک‌بار)
-
-پیام **حداقل یک‌بار** تحویل می‌شود؛ **ممکن است Duplicate** باشد.
-
-- ACK پس از پردازش موفق (یا پس از Persist در Broker).
-- **پیش‌فرض صنعت** و واقع‌بینانه‌ترین انتخاب.
-- **الزام:** Consumer **Idempotent** باشد.
-
-```python
-# Idempotent consumer — مفهومی
-def handle_order_created(event):
-    if already_processed(event["messageId"]):
-        return  # duplicate — safe ignore
-    send_welcome_email(event["customerId"])
-    mark_processed(event["messageId"])
-```
-
-### Exactly-Once (دقیقاً یک‌بار)
-
-در سیستم توزیع‌شده **Exactly-Once End-to-End** بسیار گران و پیچیده است.
-
-- Kafka «Exactly-Once Semantics» در محدوده Producer + Broker + Consumer Transaction دارد؛ نه کل Workflow.
-- در عمل: **At-Least-Once + Idempotency Key + Dedup (حذف تکرار)**.
-
-| سطح | واقعیت |
-|-----|--------|
-| Broker → Consumer | At-Least-Once معمول |
-| DB Write + Publish | بدون Outbox: Dual Write Problem |
-| کل Saga | Compensation + Idempotency |
-
-### Acknowledgement (ACK) و Commit
-
-```mermaid
-sequenceDiagram
- participant C as Consumer
- participant B as Broker
- participant DB as Database
- B->>C: Deliver message
- C->>DB: Process + store idempotency key
- DB-->>C: OK
- C->>B: ACK (commit offset)
- Note over C,B: اگر crash قبل از ACK: redelivery
- Note over C,B: اگر crash بعد از DB و قبل از ACK: duplicate
-```
-
-**قاعده:** ACK **بعد از** Side Effect موفق (یا در همان Transaction با Inbox — فصل ۹).
-
----
-
-## Consumer Group و Ordering
-
-### Consumer Group
-
-**Consumer Group** مجموعه Consumerهایی است که با هم یک Topic/Queue را Share می‌کنند؛ هر Partition/پیام به **یک** عضو Group تحویل می‌شود.
-
-```text
-Topic: order-events (3 partitions)
-Consumer Group: notification-workers (3 instances)
-  Instance A → Partition 0
-  Instance B → Partition 1
-  Instance C → Partition 2
-```
-
-- Scale: افزودن Instance تا تعداد Partition.
-- Rebalance (توازن مجدد): با Join/Leave Instance، Partition جابه‌جا می‌شود.
-
-### Ordering (ترتیب)
-
-**Ordering فقط در یک Partition/Queue تضمین می‌شود** (در اکثر Brokerها).
-
-| نیاز | طراحی |
-|------|-------|
-| ترتیب Eventهای یک Order | Partition Key = `orderId` |
-| ترتیب Global | یک Partition (Scale محدود) |
-| ترتیب بین Entityها | معمولاً لازم نیست؛ طراحی Saga |
-
-```json
-{
-  "key": "ord-98765",
-  "value": {"eventType": "OrderCreated", ...}
-}
-```
-
-همه Eventهای `ord-98765` به یک Partition → ترتیب حفظ.
-
-### Parallelism vs Ordering Trade-off
-
-```text
-Partitions = 12 → حداکثر 12 Consumer موازی در یک Group
-Partition Key = customerId → ترتیب per customer
-```
-
----
-
-## Poison Message و Dead Letter Queue
-
-### Poison Message (پیام سمی)
-
-پیامی که **همیشه** شکست می‌خورد: Schema (طرح) نامعتبر، Bug Consumer، دادهٔ غیرقابل‌ترمیم.
-
-بدون DLQ:
-
-- Retry بی‌نهایت → Queue Block.
-- یک پیام بد کل Pipeline (خط لوله) را متوقف می‌کند.
-
-### Dead Letter Queue (DLQ)
-
-```mermaid
-flowchart LR
- MainQ[Main Queue] --> C[Consumer]
- C -->|Success| ACK[ACK]
- C -->|Fail after N retries| DLQ[Dead Letter Queue]
- DLQ --> Ops[Ops / Manual Fix / Replay]
-```
-
-پیکربندی نمونه (مفهومی):
-
-```yaml
-consumer:
-  max-retries: 5
-  retry-backoff: exponential
-  dead-letter:
-    topic: order-events.dlq
-    include-headers: true
-    include-stack-trace: false  # در Production log نکنید
-```
-
-### عملیات DLQ
-
-1. **Alert (هشدار)**: DLQ depth > 0.
-2. **Inspect (بازبینی)**: Payload، Header، Correlation ID.
-3. **Fix**: Bug را Patch کنید یا داده را اصلاح.
-4. **Replay (بازپخش)**: پیام را به Main Topic برگردانید (با Idempotency).
-5. **Skip (رد)**: اگر غیرقابل‌ترمیم و غیرحیاتی.
-
-### Retry Policy
-
-| Retry | مناسب |
-|-------|-------|
-| Fixed Delay | خطای گذرای کوتاه |
-| Exponential Backoff | Overload موقت |
-| No Retry + DLQ | Poison واضح (Schema error) |
-
----
-
-## Transactional Outbox (پیش‌نمایش)
-
-### Dual Write Problem (مشکل نوشتن دوتایی)
-
-```text
-1. DB Transaction: INSERT order
-2. Publish: OrderCreated to Broker
-```
-
-اگر (1) موفق و (2) شکست → DB دارد، Event ندارد.
-اگر (2) موفق و (1) Rollback → Event دارد، DB ندارد.
-
-### Outbox Pattern
-
-در **همان Transaction DB**، ردیف Outbox هم Insert شود؛ Worker جدا Outbox را می‌خواند و Publish می‌کند.
-
-```sql
-BEGIN;
-INSERT INTO orders (id, customer_id, status) VALUES ('ord-98765', 'cust-42', 'CREATED');
-INSERT INTO outbox (id, aggregate_type, aggregate_id, event_type, payload)
-  VALUES ('out-1', 'Order', 'ord-98765', 'OrderCreated', '{"orderId":"ord-98765",...}');
-COMMIT;
-```
-
-```mermaid
-sequenceDiagram
- participant OS as Order Service
- participant DB as Database
- participant OW as Outbox Worker
- participant B as Broker
- OS->>DB: BEGIN — order + outbox
- DB-->>OS: COMMIT
- OW->>DB: Poll outbox (unpublished)
- OW->>B: Publish OrderCreated
- OW->>DB: Mark outbox published
-```
-
-جزئیات Inbox، Idempotency و Saga در [فصل ۰۹](09-data-per-service-consistency-and-saga.md).
-
----
-
-## Choreography vs Orchestration (پیش‌نمایش)
-
-### Saga (ساگا)
-
-**Saga** تراکنش توزیع‌شده را به چند Step محلی با **Compensation (جبران)** تقسیم می‌کند. Async Messaging پایهٔ رایج آن است.
-
-### Choreography (رقص‌آرایی)
-
-هر سرویس Event گوش می‌دهد و Event بعدی Publish می‌کند؛ **بدون Coordinator (هماهنگ‌کننده) مرکزی**.
-
-```mermaid
-sequenceDiagram
- participant O as Order
- participant I as Inventory
- participant P as Payment
- participant B as Broker
- O->>B: OrderCreated
- B->>I: OrderCreated
- I->>B: InventoryReserved
- B->>P: InventoryReserved
- P->>B: PaymentCompleted
- B->>O: PaymentCompleted
-```
-
-| مزیت | معایب |
-|------|-------|
-| Coupling گسیخته | Debug سخت |
-| بدون SPOF (نقطهٔ شکست واحد) مرکزی | Flow ضمنی در کد |
-| Scale مستقل | تغییر Workflow دشوار |
-
-### Orchestration (ارکستراسیون)
-
-**Orchestrator** مرکزی Stepها را صدا می‌زند (Command) و State Workflow را نگه می‌دارد.
-
-```mermaid
-sequenceDiagram
- participant Orch as Order Saga Orchestrator
- participant O as Order
- participant I as Inventory
- participant P as Payment
- Orch->>O: CreateOrder
- O-->>Orch: OK
- Orch->>I: ReserveInventory
- I-->>Orch: OK
- Orch->>P: ProcessPayment
- P-->>Orch: Failed
- Orch->>I: ReleaseInventory (compensate)
-```
-
-| مزیت | معایب |
-|------|-------|
-| Flow صریح و قابل مشاهده | Orchestrator SPOF/ Bottleneck |
-| Debug و Version Workflow | Coupling به Orchestrator |
-| مناسب Workflow پیچیده | نیاز به State Store |
-
-انتخاب: Workflow ساده و Event-Centric → Choreography؛ Workflow پیچیده با Branch/Timeout → Orchestration.
-
----
-
-## Kafka vs RabbitMQ: عوامل تصمیم
-
-این بخش **راهنمای تصمیم** است، نه Manual کامل محصول.
-
-### Kafka (خلاصهٔ مدل)
-
-- **Log-based Stream**: پیام Append-Only با Retention (نگهداری) زمانی/حجمی.
-- Topic + Partition + Offset.
-- Consumer Group با Offset Commit.
-- Throughput بسیار بالا؛ Replay (بازپخش) تاریخی.
-
-### RabbitMQ (خلاصهٔ مدل)
-
-- **Message Queue کلاسیک**: Queue، Exchange، Binding.
-- ACK per message؛ Queue پس از ACK خالی می‌شود (معمولاً).
-- Routing انعطاف‌پذیر (direct، topic exchange).
-- Latency پایین برای Task Queue.
-
-### ماتریس تصمیم
-
-| عامل | Kafka | RabbitMQ |
-|------|-------|----------|
-| Event Stream با Retention طولانی | ✓✓ | محدود |
-| Replay از گذشته | ✓✓ | معمولاً نه |
-| Task Queue / Command | ✓ | ✓✓ |
-| Routing پیچیده | محدودتر | ✓✓ |
-| Throughput بسیار بالا | ✓✓ | ✓ |
-| تیم کوچک، Setup ساده | سنگین‌تر | ✓ |
-| Ordering per Key | ✓ (Partition) | ✓ (Single Queue) |
-| Ops و Expertise | نیاز بیشتر | متوسط |
-
-### سناریوهای انتخاب
-
-| Use Case | پیشنهاد |
-|----------|---------|
-| Event Sourcing Light، Analytics Stream | Kafka |
-| Email/SMS Worker Pool | RabbitMQ |
-| Audit Log با Replay | Kafka |
-| RPC-over-Queue (Request-Reply) | RabbitMQ |
-| چند Consumer مستقل روی History | Kafka |
-| Dead Letter و Priority Queue | RabbitMQ |
-
-> **Hybrid (ترکیبی):** بسیاری از سازمان‌ها Kafka برای Event Stream و RabbitMQ/SQS برای Task استفاده می‌کنند. یک Broker برای همه چیز الزامی نیست.
-
-### Cloud Managed (مدیریت‌شده)
-
-AWS: MSK (Kafka)، SQS/SNS، Amazon MQ (RabbitMQ).
-Azure: Event Hubs (Kafka-compatible)، Service Bus.
-GCP: Pub/Sub.
-
-Trade-off: Ops کمتر، Vendor Lock-in (قفل فروشنده)، هزینه.
-
----
-
-## سناریوی عملی: سفارش ثبت شد
-
-### Event Schema
-
-```json
-{
-  "specversion": "1.0",
-  "type": "com.example.order.created.v1",
-  "source": "/order-service",
-  "id": "evt-001",
-  "time": "2026-08-02T14:30:00Z",
-  "datacontenttype": "application/json",
-  "correlationid": "7f3a9c2e-4b1d-4e8a-9f0c-1a2b3c4d5e6f",
-  "data": {
-    "orderId": "ord-98765",
-    "customerId": "cust-42",
-    "items": [{"sku": "SKU-1001", "quantity": 2}],
-    "totalAmount": 450000
-  }
-}
-```
-
-CloudEvents (استاندارد) فیلدهای Metadata یکسان می‌دهد.
-
-### Subscriberها
-
-| سرویس | واکنش | Sync/JAsync |
-|-------|-------|-------------|
-| Notification | Email/SMS | Async |
-| Analytics | Insert ClickHouse | Async |
-| Inventory (Read Model) | Update projection | Async |
-| Fraud Detection | Score | Async |
-
-### Topic Design
-
-```text
-Topic: order.events.v1
-  Partition Key: orderId
-  Retention: 7 days
-  Consumers:
-    - notification-service (group: notif-v1)
-    - analytics-service (group: analytics-v1)
-    - inventory-projector (group: inv-proj-v1)
-DLQ: order.events.v1.dlq
-```
-
-### Monitoring
-
-| Metric | Alarm |
-|--------|-------|
-| Consumer Lag (تأخیر) | Lag > 1000 for 5m |
-| DLQ Depth | > 0 |
-| Publish Rate vs Consume Rate | Consume < Publish sustained |
-| Retry Count | Spike |
-
----
-
-## اشتباهات رایج
-
-### ۱. Event به‌جای Command و برعکس
-
-«InventoryReserved» Event است؛ «ReserveInventory» Command. مخلوط کردن باعث Subscriber ناخواسته می‌شود.
-
-### ۲. فرض Exactly-Once بدون Idempotency
-
-Duplicate Email، Double Charge، Double Ship.
-
-### ۳. ACK قبل از پردازش
-
-Crash → پیام گم. ACK **بعد از** Side Effect.
-
-### ۴. Partition Key اشتباه
-
-`orderId` vs `customerId`: ترتیب اشتباه = Bug ظریف.
-
-### ۵. بدون DLQ
-
-Poison Message کل Queue را می‌خواباند.
-
-### ۶. Event بزرگ (Fat Event) بدون نیاز
-
-Payload 5MB در Broker → Cost و Latency. Reference + Query یا State Transfer آگاهانه.
-
-### ۷. استفاده از Broker به‌عنوان Database
-
-Query روی Topic جای DB نیست؛ Event Stream ≠ Source of Truth (مگر Event Sourcing کامل).
-
-### ۸. Ignore Consumer Lag
-
-Lag رو به رشد = Incident در راه.
-
-### ۹. Dual Write بدون Outbox
-
-ناهماهنگی DB و Event.
-
-### ۱۰. Kafka برای همه Task Queueهای کوچک
-
-Overhead Ops بی‌دلیل.
-
----
-
-## تمرین‌ها
-
-### تمرین ۱ — Command یا Event
-
-برای هر مورد نوع پیام و نام مناسب بنویسید:
-
-1. «موجودی رزرو شد»
-2. «لطفاً موجودی را رزرو کن»
-3. «کاربر ثبت‌نام کرد»
-4. «فاکتور را صادر کن»
-
-### تمرین ۲ — Idempotent Consumer
-
-Pseudo-code Consumer برای `PaymentCompleted` بنویسید که Duplicate را Handle کند.
-
-### تمرین ۳ — Partition Key
-
-Eventهای `OrderCreated`, `OrderPaid`, `OrderShipped` برای یک Order. Partition Key چیست؟ چرا؟
-
-### تمرین ۴ — Kafka vs RabbitMQ
-
-سه Use Case در سازمان خود (واقعی یا فرضی) لیست کنید و Broker انتخاب کنید.
-
-### تمرین ۵ — DLQ Playbook
-
-Runbook (دستورالعمل عملیات) برای وقتی DLQ depth از 10 عبور کرد بنویسید.
-
-### تمرین ۶ — Choreography Diagram
-
-Saga ثبت سفارش با Choreography: Eventها و Subscriberها را در Sequence Diagram بکشید.
-
----
-
-## جمع‌بندی
-
-**Asynchronous Messaging** Decoupling، Buffering و Fan-Out را ممکن می‌کند؛ هزینهٔ Eventual Consistency، Duplicate و پیچیدگی Debug را دارد. **Command** «کار کن»؛ **Event** «اتفاق افتاد». Broker Persist، Route و Load Balance می‌کند؛ **At-Least-Once + Idempotency** واقع‌بینانه‌تر از توهم Exactly-Once سراسری است.
-
-**Consumer Group** Scale می‌دهد؛ **Ordering** فقط در Partition. **Poison Message** به **DLQ** می‌رود. **Outbox** Dual Write را حل می‌کند. **Choreography** vs **Orchestration** Trade-off Coupling و Observability است. **Kafka** برای Stream و Replay؛ **RabbitMQ** برای Task و Routing — یا ترکیب هر دو.
-
-## خروجی پایان فصل
-
-پس از این فصل باید بتوانید:
-
-- Command، Event و Message را تفکیک و Schema طراحی کنید.
-- At-Least-Once و Idempotency را در Consumer پیاده کنید.
-- Topic، Partition Key و Consumer Group را برای Ordering و Scale طراحی کنید.
-- DLQ و Retry Policy تعریف کنید.
-- Outbox و Saga را در سطح مفهومی توضیح دهید.
-- بین Kafka و RabbitMQ با عوامل تصمیم انتخاب کنید.
-
----
-
-**قبلی:** [فصل ۰۶ — ارتباط هم‌زمان: REST، gRPC و GraphQL](06-synchronous-communication-rest-grpc-graphql.md)
-
-**بعدی:** [فصل ۰۸ — قرارداد API، Versioning و API Gateway](08-api-contracts-versioning-and-gateway.md)
+**قبلی:** [ارتباط هم‌زمان](06-synchronous-communication-rest-grpc-graphql.md) | **بعدی:** [قرارداد و دروازه](08-api-contracts-versioning-and-gateway.md)

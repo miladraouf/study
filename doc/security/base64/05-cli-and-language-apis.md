@@ -28,303 +28,90 @@
 
 # ابزارهای CLI و API زبان‌ها
 
-این فصل Encode و Decode را با ابزارهای واقعی روی Windows، Linux و macOS و در Python، PowerShell، JavaScript و OpenSSL انجام می‌دهد.
+**هدف یادگیری:** ساختن `TWFu` از بایت‌های علامت سفارش مشتری ۴۲ با Python، PowerShell و فرمان سیستم، و برگشت همان بایت‌ها.
 
-**پیش‌نیاز فصل:** [فصل ۴](04-hand-encoding-and-decoding.md) — بتوانید نتیجه را با `TWFu` و جدول RFC چک کنید.
+**پیش‌نیاز:** [فصل ۴](04-hand-encoding-and-decoding.md)؛ کاغذی که ۷۷ و ۹۷ و ۱۱۰ را به `TWFu` رساند.
 
-**خروجی پایان فصل:** روی سیستم خود یک رشته و یک فایل را Encode/Decode می‌کنید و تفاوت GNU، BSD، `btoa` و `Convert` را می‌شناسید.
+**خروجی پایان فصل:** می‌توانید همان سه بایت را Encode کنید و Decode را تا برابری با کاغذ پیش ببرید، و خط جدید و Charset را از خود الفبا جدا کنید.
 
 ---
 
+کتابخانهٔ HTTP هنوز سوکت را باز نکرده است، اما پیش‌نویس `POST /orders` دیگر فقط روی کاغذ نیست. فیلد `signature` باید `TWFu` باشد، همان چهار حرفی که از بایت‌های ۷۷ و ۹۷ و ۱۱۰ درآمد. این فصل همان حساب را به CLI (خط فرمان) و API (رابط برنامه‌نویسی) می‌سپارد. ابزار الگوریتم را عوض نمی‌کند و کلیدی هم اضافه نمی‌کند؛ فقط بایت را می‌گیرد و نویسه‌های الفبا را پس می‌دهد. اگر خروجی با کاغذ فرق داشت، شکل حمل خراب است. Base64 همچنان Encoding (کدگذاری) است و Encryption (رمزنگاری) نیست.
+
 **قبلی:** [Encode دستی](04-hand-encoding-and-decoding.md) | **بعدی:** [فایل و Stream](06-files-streams-and-binary-safety.md)
 
-## فهرست مطالب
+## ۱. چهار واقعیت، پیش از صدای فرمان
 
-1. [اهداف یادگیری](#۱-اهداف-یادگیری)
-2. [قاعدهٔ طلایی پیش از فرمان](#۲-قاعدهٔ-طلایی-پیش-از-فرمان)
-3. [Python](#۳-python)
-4. [PowerShell و .NET](#۴-powershell-و-net)
-5. [فرمان `base64` در GNU و BSD](#۵-فرمان-base64-در-gnu-و-bsd)
-6. [OpenSSL](#۶-openssl)
-7. [certutil در Windows](#۷-certutil-در-windows)
-8. [JavaScript در مرورگر و Node](#۸-javascript-در-مرورگر-و-node)
-9. [مقایسهٔ رفتارها](#۹-مقایسهٔ-رفتارها)
-10. [مثال‌های عملی](#۱۰-مثالهای-عملی)
-11. [خطاهای رایج](#۱۱-خطاهای-رایج)
-12. [تمرین](#۱۲-تمرین)
-13. [جمع‌بندی](#۱۳-جمعبندی)
+پیش از اجرای هر فرمان، کنار سفارش چهار واقعیت نوشته می‌شود. ورودی علامت سه بایت است، نه کلمهٔ چای. اگر فیلدی متن باشد، Charset (مجموعه نویسه) این مجموعه UTF-8 است. Alphabet (الفبا) همین استاندارد با `+` و `/` است و Padding (پَدگذاری) سر جایش می‌ماند. شکست خط خاموش است، چون مقدار JSON باید یک خط بماند. عدد `customerId` برابر ۴۲ هرگز وارد الفبا نمی‌شود.
 
-## ۱. اهداف یادگیری
+دام رایج Shell (پوسته) است. فرمان `echo` در بسیاری از سیستم‌ها یک بایت خط جدید، یعنی ۱۰، به ته ورودی می‌چسباند. آن‌وقت ابزار چهار بایت می‌بیند نه سه، و خروجی `TWFuCg==` می‌شود نه `TWFu`. `printf 'Man'` دقیقاً بایت‌های ۷۷ و ۹۷ و ۱۱۰ را می‌فرستد. این سه عدد همان کدهای ASCII (کد استاندارد نویسه) حروف `M` و `a` و `n` هستند و بردار آزمون با همین حروف نوشته می‌شود، اما ابزار هنوز بایت مصرف می‌کند. دیدن حرف `M` در ورودی به‌معنی آمدن حرف `M` در خروجی نیست؛ `T` شاخص ۱۹ است.
 
-پس از این فصل می‌توانید:
-
-- برای سیستم خود یک مسیر Encode/Decode قابل تکرار انتخاب کنید؛
-- `echo` را از ورودی بایتی جدا کنید (newline پنهان)؛
-- محدودیت `btoa`/`atob` با Unicode را توضیح دهید؛
-- url-safe را در Python و معادل‌هایش پیدا کنید.
-
-## ۲. قاعدهٔ طلایی پیش از فرمان
-
-قبل از هر ابزار چهار چیز را بنویسید:
-
-1. ورودی بایت است یا متن؟
-2. اگر متن است، Charset چیست؟ (این مجموعه: UTF-8 مگر خلافش گفته شود)
-3. Alphabet: standard یا url-safe؟
-4. Padding و wrap (شکست خط) روشن یا خاموش؟
-
-`echo` در Shell معمولاً newline اضافه می‌کند. برای رشتهٔ `foo` این یعنی چهار بایت، نه سه، و خروجی با `Zm9v` یکی نخواهد بود.
-
-## ۳. Python
-
-ماژول استاندارد `base64` مرجع خوب آموزشی است چون standard و url-safe را جدا دارد.
+اگر فرمان روی همان ماشینی که سفارش را می‌سازد `TWFu` نساخت، الفبا عوض نشده است. یا خط جدید وارد شده، یا ورودی به‌جای بایت، رشته‌ای با Charset دیگر بوده است. Decode (کدگشایی) باید همین سه بایت را برگرداند تا انبار فنجان را با مرکب کاغذ یکی بداند. هیچ‌کدام از این فرمان‌ها کلید نمی‌خواهند. هرکس رشته را در لاگ بدنه ببیند، با همین ابزار به ۷۷ و ۹۷ و ۱۱۰ می‌رسد.
 
 ```python
 import base64
-
-raw = "Man".encode("utf-8")
-encoded = base64.b64encode(raw)
-print(encoded)                 # b'TWFu'
-print(encoded.decode("ascii")) # TWFu
-
-decoded = base64.b64decode(encoded)
-print(decoded.decode("utf-8")) # Man
+raw = bytes([77, 97, 110])
+print(base64.b64encode(raw).decode("ascii"))
 ```
 
-url-safe:
+## ۲. Python و PowerShell همان کاغذ را تکرار می‌کنند
 
-```python
-url = base64.urlsafe_b64encode(raw)
-print(url)  # هنوز ممکن است = داشته باشد
-print(base64.urlsafe_b64decode(url))
-```
+ماژول `base64` در Python ورودی شبیه `bytes` می‌خواهد، نه `str`. عبارت `"Man".encode("utf-8")` همان سه بایت را می‌سازد، چون این حروف در UTF-8 هر کدام یک بایت‌اند. `b64encode` نتیجه را در یک شیء `bytes` برمی‌گرداند و `decode("ascii")` آن را به متن چهارحرفی تبدیل می‌کند تا در JSON بنشیند. برگشت با `b64decode` و `validate=True` همان ۷۷ و ۹۷ و ۱۱۰ را می‌دهد و نویسهٔ بیرون الفبا را رد می‌کند. بدون این پرچم، بعضی نسخه‌ها نویسهٔ اضافه را نادیده می‌گیرند و امضا کوتاه‌تر از چیزی می‌شود که فرستنده ساخته بود. انبار نباید امضایی را بپذیرد که آرام بریده شده است.
 
-بدون Padding (الگوی JWT؛ جزئیات فصل ۹):
-
-```python
-def b64url_nopad(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
-```
-
-نکته‌ها:
-
-- `b64encode` ورودی `bytes-like` می‌خواهد، نه `str`.
-- `b64decode` به‌صورت پیش‌فرض نویسهٔ نامعتبر را نادیده می‌گیرد مگر `validate=True`. برای کار جدی `validate=True` بگذارید.
-- `b64decode` Padding ناقص را در بسیاری نسخه‌ها می‌پذیرد؛ به این رفتار عادت نکنید.
-
-```python
-base64.b64decode("TWFu", validate=True)
-```
-
-## ۴. PowerShell و .NET
-
-روی Windows این مسیر پایدار است:
+`urlsafe_b64encode` روی همین سه بایت هنوز `TWFu` است، چون نه `+` دارد و نه `/`. تفاوت وقتی دیده می‌شود که بایتی مثل ۲۵۱ در علامت باشد؛ استاندارد `+` می‌سازد و گونهٔ URL-safe (امن برای نشانی) به‌جایش `-` می‌گذارد. Padding در این API سر جایش می‌ماند تا کسی عمداً `=` را بچیند. چیدن مساوی پروفایل دیگری است، نه الگوریتم دیگر. PowerShell روی Windows مسیر پایدار جداگانه‌ای است. `UTF8.GetBytes` بایت می‌سازد و `Convert.ToBase64String` همان `TWFu` را می‌نویسد.
 
 ```powershell
-$text = "Man"
-$bytes = [Text.Encoding]::UTF8.GetBytes($text)
+$bytes = [byte[]](77, 97, 110)
 $b64 = [Convert]::ToBase64String($bytes)
-$b64
+$back = [Convert]::FromBase64String($b64)
 ```
 
-برگشت:
+`FromBase64String` معمولاً Padding را لازم دارد و رشتهٔ دارای `-` و `_` را نمی‌پذیرد تا آن نویسه‌ها به `+` و `/` برگردند. این سخت‌گیری برای فیلد سفارش مفید است، چون شکل حمل باید با کاغذ یکی باشد. در PowerShell ۷ گاهی فرمان `base64` از PATH پیدا می‌شود و با ابزار لینوکس قاطی می‌گردد. `Get-Command base64` نشان می‌دهد کدام برنامه واقعاً اجرا خواهد شد. بدنهٔ نهایی همان شیء فصل قبل است و فقط ابزار عوض شده است. سوکت هنوز باز نشده و انبار فقط وقتی علامت را می‌پذیرد که بایت برگشتی با مرکب یکی باشد.
 
-```powershell
-$bytes2 = [Convert]::FromBase64String($b64)
-[Text.Encoding]::UTF8.GetString($bytes2)
-```
-
-`FromBase64String` نسبتاً سخت‌گیر است: whitespace محدود، Padding معمولاً لازم. رشتهٔ url-safe با `-` و `_` را نمی‌پذیرد مگر خودتان جایگزین کنید:
-
-```powershell
-$std = $urlSafe.Replace("-", "+").Replace("_", "/")
-switch ($std.Length % 4) {
-  2 { $std += "==" }
-  3 { $std += "=" }
+```json
+{
+  "customerId": 42,
+  "item": "tea",
+  "note": "چای",
+  "signature": "TWFu"
 }
-[Convert]::FromBase64String($std)
 ```
 
-PowerShell 7+ گاهی `base64` را از PATH لینوکس/Git Bash می‌بیند؛ فرمان را با `Get-Command base64` شناسایی کنید تا GNU و cmdlet قاطی نشوند.
+## ۳. GNU، OpenSSL و سرآیندی که فیلد را خراب می‌کند
 
-## ۵. فرمان `base64` در GNU و BSD
+فرمان GNU `base64` به‌طور پیش‌فرض هر ۷۶ نویسه خط را می‌شکند. برای `TWFu` این شکست دیده نمی‌شود، چون رشته کوتاه‌تر از حد است. اگر مهر طولانی‌تری از سفارش در همان فیلد برود، خط جدید وسط مقدار JSON می‌افتد و تجزیه‌گر بدنه را خراب می‌بیند. سوییچ `-w 0` خروجی را یک‌خطی نگه می‌دارد و `-d` کدگشایی می‌کند. روی BSD و macOS کدگشایی معمولاً `-D` است و عرض خط با `-b` تنظیم می‌شود، نه `-w`. اسکریپتی که باید روی Linux و macOS یکی بماند بهتر است Python یا OpenSSL را صدا بزند.
 
-### GNU (Linux، Git Bash تازه، WSL)
+`openssl base64` هم به‌طور پیش‌فرض خط‌های ۷۶ نویسه‌ای می‌سازد. در نسخه‌های جدیدتر `-A` می‌تواند همه را روی یک خط بگذارد، اما رفتار دقیق را باید روی همان نسخه‌ای سنجید که فروشگاه با آن سفارش را می‌سازد. `certutil -encode` در Windows دور خروجی سرآیند شبه‌PEM (قالب پاکت متنی) می‌گذارد، حتی وقتی ورودی سه بایت علامت است و گواهی نیست. آن سطرهای `BEGIN` و `END` بخشی از الفبا نیستند و اگر داخل `signature` کپی شوند، انبار رشته را رد می‌کند. برای فیلد تمیز، Python یا PowerShell مناسب‌ترند. `certutil` وقتی به‌کار می‌آید که داده از قبل روی فایل نشسته باشد و فصل بعد همان مرز فایل را باز می‌کند.
 
 ```bash
-printf 'Man' | base64
-printf 'TWFu' | base64 -d
 printf 'Man' | base64 -w 0
-```
-
-- `-d` یا `--decode`
-- `-w 0` شکست خط را خاموش می‌کند (پیش‌فرض GNU معمولاً ۷۶ نویسه است)
-- `echo -n` در بعضی Shellها قابل اعتماد نیست؛ `printf` بهتر است
-
-### BSD / macOS
-
-```bash
-printf 'Man' | base64
-printf 'TWFu' | base64 -D
-```
-
-روی macOS Decode معمولاً `-D` است؛ `-d` ممکن است گزینهٔ دیگری باشد. `man base64` همان ماشین را بخوانید.
-
-شکست خط در BSD با `-b` کنترل می‌شود، نه `-w`.
-
-### قانون قابل حمل
-
-اگر اسکریپت باید روی Linux و macOS یکی باشد، `openssl base64` یا Python را ترجیح دهید.
-
-## ۶. OpenSSL
-
-```bash
-printf 'Man' | openssl base64
-printf 'TWFu\n' | openssl base64 -d
-```
-
-`openssl enc -base64` معادل قدیمی‌تر است. OpenSSL به‌طور پیش‌فرض خطوط ۷۶ نویسه‌ای می‌سازد.
-
-Decode فایل:
-
-```bash
-openssl base64 -d -in encoded.txt -out decoded.bin
-```
-
-Encode بدون wrap در نسخه‌های جدیدتر با `-A` (یک خط):
-
-```bash
+printf 'TWFu' | base64 -d
 printf 'Man' | openssl base64 -A
 ```
 
-رفتار `-A` را روی نسخهٔ خودتان آزمایش کنید؛ مستند OpenSSL بین شاخه‌ها فرق جزئی دارد.
+| ابزار | شکست خط | کدگشایی روی همین `TWFu` |
+|---|---|---|
+| GNU `base64` | اغلب هر ۷۶ نویسه؛ `-w 0` خاموش می‌کند | `-d` |
+| macOS `base64` | با `-b` | معمولاً `-D` |
+| OpenSSL | اغلب ۷۶؛ `-A` یک خط، اگر نسخه بپذیرد | `-d` |
+| `certutil` | سرآیند `BEGIN` و `END` | `-decode` پس از برداشتن سرآیند |
 
-## ۷. certutil در Windows
+سه سطر اول جدول همان الفبای کاغذ را می‌سازند، اگر ورودی واقعاً سه بایت باشد. سطر آخر یک قالب فایل می‌سازد و مقدار JSON را آلوده می‌کند. انتخاب ابزار یعنی انتخاب همین قراردادها، نه انتخاب یک رمز. وقتی خروجی یک خط `TWFu` شد، می‌توان آن را در بدنه گذاشت.
 
-```bat
-certutil -encode input.bin encoded.txt
-certutil -decode encoded.txt output.bin
-```
+## ۴. مرورگر و Node، وقتی یادداشت چای وارد بافر می‌شود
 
-`certutil -encode` دور خروجی Header شبیه PEM می‌گذارد:
+در مرورگر، `btoa("Man")` همان `TWFu` را می‌دهد، چون هر نویسهٔ این کلمه کد کمتر از ۲۵۶ دارد و مثل یک بایت رفتار می‌کند. `btoa("چای")` خطای `InvalidCharacterError` می‌دهد. رشتهٔ JavaScript در UTF-16 است و این حروف در محدودهٔ Binary String (رشتهٔ دودویی تک‌بایتی) نیستند. یادداشت سفارش باید از `TextEncoder` بگذرد که همیشه UTF-8 می‌سازد، و بعد هر بایت با `String.fromCharCode` به ورودی `btoa` تبدیل شود. خود علامت از قبل عدد است و این مسیر فارسی را لازم ندارد. `atob("TWFu")` سه نویسه با کد ۷۷ و ۹۷ و ۱۱۰ برمی‌گرداند.
 
-```text
------BEGIN CERTIFICATE-----
-...
------END CERTIFICATE-----
-```
-
-حتی اگر ورودی گواهی نباشد. برای Encode تمیز آموزشی، PowerShell یا Python مناسب‌ترند. `certutil` وقتی مفید است که روی ماشین فقط ابزارهای توکار Windows باشد.
-
-## ۸. JavaScript در مرورگر و Node
-
-### مرورگر: `btoa` و `atob`
-
-این دو روی **Binary String** کار می‌کنند: هر «نویسه» یک بایت ۰–۲۵۵. ورودی UTF-16 واقعی فارسی را نمی‌پذیرند.
+در Node، `Buffer.from` با نام `utf8` و سپس `toString("base64")` با Python یکی می‌شود. گونهٔ `base64url` در نسخه‌های تازه هست و روی همین سه بایت هنوز `TWFu` است، چون نویسه‌ای برای جابه‌جایی وجود ندارد. انبار رشته را با سیاست همان پروفایل Decode می‌کند و بایت را با ۷۷ و ۹۷ و ۱۱۰ می‌سنجد. برابری یعنی حمل درست بوده و فنجان چای مشتری ۴۲ با همان مرکب تطبیق می‌خورد. کلیدی در میان نبوده است. هرکس بدنه را بخواند می‌تواند علامت را برگرداند، پس محرمانگی باید پیش از این املا و با لایه‌ای جدا ساخته شده باشد.
 
 ```javascript
-btoa("Man");          // TWFu
-atob("TWFu");         // Man
+btoa("Man");
+const noteBytes = new TextEncoder().encode("چای");
+let bin = "";
+for (const b of noteBytes) bin += String.fromCharCode(b);
+btoa(bin);
 ```
 
-```javascript
-btoa("سلام");         // خطا: InvalidCharacterError
-```
-
-الگوی درست در مرورگر مدرن:
-
-```javascript
-function utf8ToB64(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-
-function b64ToUtf8(b64) {
-  const bin = atob(b64);
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
-```
-
-`TextEncoder` همیشه UTF-8 است.
-
-### Node.js
-
-```javascript
-Buffer.from("Man", "utf8").toString("base64");
-Buffer.from("TWFu", "base64").toString("utf8");
-Buffer.from("Man", "utf8").toString("base64url"); // Node جدید
-```
-
-`base64url` در Buffer نسخه‌های اخیر Node هست؛ در نسخهٔ قدیمی باید `-`/`_` و حذف Padding را دستی انجام دهید.
-
-## ۹. مقایسهٔ رفتارها
-
-| ابزار | Unicode | Wrap پیش‌فرض | url-safe | Padding ناقص |
-|---|---|---|---|---|
-| Python `b64encode` | با `.encode` صریح | خیر | `urlsafe_*` | Decode اغلب نرم |
-| .NET `Convert` | با `Encoding` صریح | خیر | خیر | معمولاً سخت |
-| GNU `base64` | بایت فایل | اغلب ۷۶ | خیر | متفاوت |
-| macOS `base64` | بایت فایل | متفاوت | خیر | متفاوت |
-| `btoa` | فقط Latin-1 | خیر | خیر | سخت |
-| Node `Buffer` | Encoding ورودی | خیر | `base64url` | نسبتاً نرم |
-
-«نرم» یعنی ورودی بد ممکن است بدون خطا Decode شود. برای تبادل بین سیستم‌ها Encode سخت‌گیر و Decode با سیاست مشخص بهتر است.
-
-## ۱۰. مثال‌های عملی
-
-سنجش با Test Vector:
-
-```python
-import base64
-assert base64.b64encode(b"foobar") == b"Zm9vYmFy"
-```
-
-دیدن newline مخفی `echo`:
-
-```bash
-echo 'foo' | od -An -tx1
-printf 'foo' | od -An -tx1
-```
-
-در PowerShell معادل:
-
-```powershell
-[BitConverter]::ToString([Text.Encoding]::UTF8.GetBytes("foo`n"))
-[BitConverter]::ToString([Text.Encoding]::UTF8.GetBytes("foo"))
-```
-
-Encode یک فایل کوچک در Python:
-
-```python
-import base64, pathlib
-data = pathlib.Path("sample.bin").read_bytes()
-pathlib.Path("sample.b64").write_text(
-    base64.b64encode(data).decode("ascii"), encoding="ascii"
-)
-```
-
-فایل کامل و Stream موضوع [فصل ۶](06-files-streams-and-binary-safety.md) است.
-
-## ۱۱. خطاهای رایج
-
-- **`echo Man | base64` و انتظار `TWFu`:** newline انتهایی ورودی را عوض می‌کند.
-- **Decode کردن خروجی GNU با فرض تک‌خط:** newlineهای wrap باید توسط Decoder همان خانواده نادیده گرفته شوند یا با `-w 0` تولید شوند.
-- **`atob` روی JWT:** JWT معمولاً url-safe و بدون Padding است.
-- **`b64decode` بدون `validate=True`:** نویسه‌های اضافه ممکن است خاموش حذف شوند.
-- **کپی از صفحه با فاصلهٔ نامرئی:** Decode خطا می‌دهد یا بدتر، نرم می‌پذیرد.
-
-## ۱۲. تمرین
-
-1. روی سیستم خود `Man` را Encode کنید تا دقیقاً `TWFu` شود. اگر نشد، newline را پیدا کنید.
-2. همان کار را با Python و PowerShell (یا GNU) تکرار و مقایسه کنید.
-3. `btoa("سلام")` را در کنسول مرورگر بزنید؛ خطا را با `TextEncoder` رفع کنید.
-4. یک رشته با بایت `0xFB` بسازید (مثلاً `bytes([0xFB])`) و standard و url-safe را کنار هم ببینید: `+` در برابر `-`.
-5. خروجی GNU با wrap را با `b64decode` پایتون Decode کنید؛ سپس همان را با سیاست `validate` سخت‌گیرتر آزمایش کنید.
-
-## ۱۳. جمع‌بندی
-
-ابزارها الگوریتم را عوض نمی‌کنند؛ قرارداد ورودی، Charset، wrap و سخت‌گیری Decode را عوض می‌کنند. Python برای یادگیری شفاف است، PowerShell روی Windows در دسترس است، `printf` از `echo` امن‌تر است، و `btoa` تا UTF-8 دستی نشود برای فارسی کافی نیست. از این فصل به بعد هر مثال باید نام ابزار و فرض‌هایش را داشته باشد.
+ابزارها نسبت چهار نویسه به سه بایت را عوض نمی‌کنند. آنچه عوض می‌شود قرارداد ورودی، Charset، شکست خط و سخت‌گیری Decode است. `printf` از `echo` برای این سه بایت امن‌تر است و `btoa` تا UTF-8 جدا نشود یادداشت فارسی را نمی‌پذیرد. فایل کامل و خواندن جریانی همین بایت‌ها موضوع [فصل ۶](06-files-streams-and-binary-safety.md) است. تا اینجا معیار موفقیت همان برابری با `TWFu` روی یک خط است.
 
 **قبلی:** [Encode دستی](04-hand-encoding-and-decoding.md) | **بعدی:** [فایل و Stream](06-files-streams-and-binary-safety.md)

@@ -1,117 +1,85 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Log، Inspect و عیب‌یابی سیستماتیک
+# ۱۳. لاگ، inspect و پیدا کردن مرحلهٔ شکست
 
-**پیش‌نیاز:** فصل‌های [۵](05-first-container-and-daily-cli.md) تا [۱۲](12-resource-limits-restart-and-lifecycle.md)
+**هدف یادگیری:** وقتی کانتینر سفارش بالا نمی‌آید یا مشتری ۴۲ از `POST /orders` جواب نمی‌گیرد، بگویید شکست در کشیدن تصویر بوده، در ساخت کانتینر، در مرگ فرایند، یا در نرسیدن درخواست.
 
-**خروجی:** RCA (تحلیل علت ریشه‌ای) برای خطاهای Build/Run/Network.
+**پیش‌نیاز:** [فصل ۱۲ — محدودیت منبع و چرخهٔ حیات](12-resource-limits-restart-and-lifecycle.md)
+
+**خروجی پایان فصل:** برای یک شکست واقعی اول logs و کد خروج را می‌خوانید، بعد با inspect شبکه و وضعیت را جدا می‌کنید، و فقط اگر فرایند زنده باشد با exec از داخل همان مرز نگاه می‌کنید.
 
 ---
 
-**قبلی:** [محدودیت منابع](12-resource-limits-restart-and-lifecycle.md) | **بعدی:** [امنیت](14-security-hardening-and-supply-chain.md)
+## سفارش ثبت نمی‌شود؛ اول مرحله را نام ببرید
 
-## ۱. درخت تصمیم سریع
+مسیر را از بیرون به داخل بخوانید، نه از روی حدس دربارهٔ کد چای. مشتری ۴۲ درخواست `POST /orders` را می‌زند. اگر این درخواست اصلاً به فرایند نرسد، مشکل نگاشت درگاه یا شبکه است و بازنویسی منطق سفارش وقت را تلف می‌کند. اگر فرایند قبل از گوش دادن خارج شده باشد، لاگ و کد خروج همان لحظهٔ مرگ را نگه داشته‌اند. اگر ساخت تصویر شکست خورده باشد، هنوز کانتینری برای اجرا وجود ندارد و باید همان لایهٔ Dockerfile را ببینید.
 
-```text
-Container start نمی‌شود؟
-  ├─ Image pull fail → auth، نام، شبکه
-  ├─ Create fail → port، volume، name conflict
-  └─ فوراً exit → logs، exit code، CMD
+شکست کشیدن تصویر یعنی بایت‌های تصویر به میزبان نرسیده‌اند. نام برچسب غلط است، رجیستری احراز هویت را رد کرده، یا شبکهٔ خود دیمون قطع است. شکست ساخت کانتینر یعنی دیمون نتوانسته شیء را بسازد: درگاه روی میزبان اشغال است، نام کانتینر تکراری است، یا مسیری که برای volume خواسته‌اید روی میزبان نیست. خروج فوری بعد از شروع یعنی فرایند ساخته شده و مرده است. فرمان شروع غلط است، راز غایب است، یا پایگاه هنوز آماده نیست. کانتینر در حال اجرا که سفارش را جواب نمی‌دهد یعنی فرایند زنده است و یا به آدرس درست گوش نمی‌دهد یا خطای برنامه را برمی‌گرداند.
 
-Container running اما کار نمی‌کند؟
-  ├─ Port → docker port، curl، bind address
-  ├─ Network → DNS، network inspect
-  └─ App error → logs، exec
+این چهار مرحله را قاطی نکنید. هر کدام ابزار خودش را دارد و پریدن به exec وقتی اصلاً کانتینری ساخته نشده، هیچ شواهدی نمی‌دهد. تحلیل علت ریشه‌ای (root cause analysis) همین نام‌گذاری مرحله است، نه فهرست بلند از فرمان‌های تصادفی.
 
-Build fail؟
-  ├─ Dockerfile syntax
-  ├─ RUN command fail
-  └─ context / .dockerignore
-```
+## لاگ، حرف فرایند قبل از سکوت است
 
-## ۲. Log
+`docker logs` خروجی استاندارد و خطای استاندارد همان کانتینر را نشان می‌دهد. اگر درایور پیش‌فرض `json-file` باشد، این متن روی دیسک میزبان می‌ماند تا شما بخوانیدش. دنبال کردن زنده با `-f` و بریدن تاریخ با `--since` و `--tail` برای وقتی است که سرویس سفارش همین حالا درخواست ۴۲ را رد می‌کند و تاریخچهٔ دیروز فقط نویز است. `docker compose logs` همین کار را برای برنامه و پایگاه کنار هم می‌کند تا ببینید اول کدام‌یک قطع شده است.
+
+درایور لاگ (log driver) تصمیم می‌گیرد این متن کجا برود. پیش‌فرض برای یک میزبان کافی است، ولی بدون سقف اندازه یک حلقهٔ خطا دیسک را پر می‌کند و خود سفارش را هم زمین می‌زند. گزینه‌های `max-size` و `max-file` در پیکربندی دیمون همین سیل را می‌برند. در تولید، فرستادن به syslog یا fluentd یا یک سرویس لاگ ابری متن را از عمر کانتینر جدا می‌کند. اگر کانتینر را پاک کنید و درایور فقط محلی باشد، آخرین حرف فرایند با خودش می‌رود. راز و دادهٔ کارت نباید داخل این متن باشد. لاگ مسیر اجراست، نه انبار دادهٔ مشتری.
+
+کد خروج را کنار همان لاگ بخوانید. ۱۳۷ معمولاً یعنی سیگنال قتل: یا سقف حافظهٔ فصل قبل پر شده یا کسی فرایند را کشته است. ۱ یعنی خود برنامه خطا داده و استک باید در لاگ باشد. رد اتصال (connection refused) یعنی هیچ‌چیز روی آن درگاه گوش نمی‌دهد. نگاشت درگاه نیست، برنامه به نشانی حلقهٔ داخلی کانتینر چسبیده، یا هنوز بالا نیامده است. خطای مجوز روی volume یعنی شناسهٔ کاربر فرایند با مالک فایل میزبان یکی نیست. شکست نام میزبان یعنی کانتینر در شبکه‌ای است که نام سرویس همسایه را نمی‌شناسد.
+
+نوع درایور را با inspect می‌توان دید، ولی خود متن را logs می‌دهد. این دو را عوض نکنید. inspect پیکربندی را می‌گوید و logs اثر اجرای برنامه را.
 
 ```bash
-docker logs CONTAINER
-docker logs -f --since 10m --tail 100 CONTAINER
+docker logs -f --since 10m --tail 100 orders
 docker compose logs -f web db
+docker inspect --format='{{.HostConfig.LogConfig.Type}}' orders
 ```
 
-### Log Driver
+## inspect وضعیت را می‌گوید و exec داخل همان مرز می‌رود
+
+`docker inspect` سند ساخت و وضعیت فعلی است. آیا در حال اجراست، کد خروج چیست، کدام شبکه و کدام نشانی، کدام درگاه منتشر شده. یک قالب کوچک روی `.State` یا نشانی شبکه جلوی غرق شدن در کل سند را می‌گیرد. این فرمان هنوز سفارش را اجرا نمی‌کند. توضیح می‌دهد درخواست ۴۲ چرا به فرایند نرسیده است. اگر وضعیت می‌گوید exited، exec بی‌فایده است و باید به لاگ و کد خروج برگردید.
+
+`docker exec` یک فرایند تازه داخل فضای نام همان کانتینر باز می‌کند. اگر تصویر پوسته داشته باشد می‌توانید ببینید برنامه کدام فایل را می‌خواند و به کدام درگاه گوش می‌دهد. تصویرهای خیلی کوچک پوسته ندارند. آن وقت یک کانتینر اشکال‌زدایی را با شبکهٔ مشترک به همان پشته وصل می‌کنید تا از دید سرویس سفارش درخواست را بزنید، نه از دید لپ‌تاپ خودتان. این برای فهم مسیر است. باز گذاشتن پوسته روی تولید بدون دلیل، سطح دسترسی را زیاد می‌کند و فصل امنیت به آن برمی‌گردد.
 
 ```bash
-docker inspect --format='{{.HostConfig.LogConfig.Type}}' CONTAINER
+docker inspect --format='{{json .State}}' orders
+docker exec -it orders sh
+docker run --rm -it --network container:orders nicolaka/netshoot
 ```
 
-پیش‌فرض `json-file`. Production: `syslog`, `fluentd`, `awslogs`, …
+## ساخت تصویر و فشار میزبان
 
-```json
-{
-  "log-driver": "json-file",
-  "log-opts": {
-    "max-size": "10m",
-    "max-file": "3"
-  }
-}
-```
+اگر `docker build` می‌شکند، هنوز سفارشی در کار نیست. خروجی سادهٔ پیشرفت، همان دستور `RUN` را نشان می‌دهد که لایه را قرمز کرده است. ساخت بدون کش وقتی مفید است که حدس می‌زنید لایهٔ قدیمی دروغ می‌گوید و فایل جدید را ندیده. زمینهٔ ساخت و `.dockerignore` را هم ببینید. فایلی که کپی نشده، بعداً در فرمان شروع پیدا نمی‌شود و کانتینر با خروج ۱ می‌میرد. این مرگ شبیه باگ برنامه است و در واقع مرحله‌اش ساخت تصویر بوده است.
 
-در `/etc/docker/daemon.json`.
+`docker stats` مصرف لحظه‌ای حافظه و پردازنده را نشان می‌دهد و به سقف فصل قبل وصل است. `docker system events` جریان کار دیمون است: کی کانتینر ساخته شد و کی مرد. اگر مصرف حافظه به سقف نزدیک شود و بعد کد ۱۳۷ بیاید، علت ریشه همان سقف است نه یک خط تصادفی در لاگ. اگر رویدادها می‌گویند کانتینر هر چند ثانیه از نو ساخته می‌شود، سیاست راه‌اندازی مجدد دارد یک پیکربندی غلط را تکرار می‌کند.
 
-## ۳. Inspect
-
-```bash
-docker inspect CONTAINER
-docker inspect --format='{{json .State}}' CONTAINER | jq
-docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' CONTAINER
-```
-
-## ۴. Exec و Debug Container
-
-```bash
-docker exec -it CONTAINER sh
-docker run --rm -it --network container:TARGET nicolaka/netshoot
-```
-
-`netshoot` برای tcpdump، dig، curl در همان Network Namespace.
-
-## ۵. Build Debug
-
-```bash
-docker build --progress=plain --no-cache -t debug .
-```
-
-BuildKit:
-
-```bash
-docker buildx build --progress=plain .
-```
-
-## ۶. مشکلات رایج
-
-| نشانه | بررسی |
-|-------|--------|
-| Exit 137 | OOM یا SIGKILL |
-| Exit 1 | خطای اپ — logs |
-| Connection refused | Port، bind 0.0.0.0 |
-| Name resolution | Custom network، hostname |
-| Permission denied volume | UID/GID |
-
-## ۷. Performance
-
-```bash
-docker stats
-docker system events
-```
-
-## ۸. جمع‌بندی
-
-همیشه: `logs` + `inspect` + `exec`. فصل ۱۴ امنیت Image و Runtime.
+مسیر را این‌طور ببندید. اول بگویید شکست در کشیدن تصویر است یا ساخت کانتینر یا مرگ فرایند یا نرسیدن درخواست. بعد لاگ و کد خروج. بعد inspect برای شبکه و وضعیت. اجرای تعاملی فقط وقتی فرایند زنده است و باید از داخل همان مرز ببینید. فصل بعد فرض می‌کند این مسیر را بلدید و می‌پرسد خود کانتینر چقدر به میزبان اعتماد دارد.
 
 ---
 
-**قبلی:** [محدودیت منابع](12-resource-limits-restart-and-lifecycle.md) | **بعدی:** [امنیت](14-security-hardening-and-supply-chain.md)
+**قبلی:** [محدودیت منبع و چرخهٔ حیات](12-resource-limits-restart-and-lifecycle.md) | **بعدی:** [سخت‌سازی و زنجیرهٔ تأمین](14-security-hardening-and-supply-chain.md)

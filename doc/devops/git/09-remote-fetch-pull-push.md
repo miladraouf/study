@@ -26,182 +26,66 @@
  }
 </style>
 
-# ۹. Remote، `fetch`، `pull` و `push`
+# ۹. مخزن دور، fetch، pull و push
 
-Remote (راه دور) یک نام برای نشانی Repository دیگر است (معمولاً روی سرور). رایج‌ترین نام `origin` است — Remote پیش‌فرض بعد از `clone`. این فصل مدیریت Remote، به‌روزرسانی بدون ادغام، Pull، Push و تفاوت Force خطرناک با Force-with-lease را پوشش می‌دهد.
+**هدف یادگیری:** بگویید وقتی همکارتان قیمت چای را روی سرور جلو برده، `fetch` چه چیزی را روی ماشین شما تازه می‌کند، `pull` کجا آن را با شاخهٔ محلی قاطی می‌کند، و `push --force` کدام تاریخچهٔ مشترک را عوض می‌کند.
 
-**پیش‌نیاز:** [فصل ۸ — Merge و Conflict](08-merge-conflicts-and-strategies.md)
+**پیش‌نیاز:** [فصل ۸ — ادغام، تعارض و استراتژی](08-merge-conflicts-and-strategies.md)
 
-**خروجی پایان فصل:** Remote را مدیریت کنید، `fetch` را از `pull` جدا بفهمید، با `-u` Upstream بگذارید، و بدانید `--force` چه چیزی را روی سرور بازنویسی می‌کند.
+**خروجی پایان فصل:** برای شاخهٔ سرویس سفارش، عکس سرور را با fetch می‌گیرید، فقط اگر fast-forward ممکن باشد جلو می‌روید، و روی شاخهٔ مشترک به‌جای force از تاریخچهٔ افزایشی استفاده می‌کنید.
 
 ---
 
-**قبلی:** [۰۸ — Merge](08-merge-conflicts-and-strategies.md) | **بعدی:** [۱۰ — Rebase](10-rebase-interactive-and-vs-merge.md)
+## origin یک نام است، نه خود سرور
 
-## ۱. مفهوم Remote و `origin`
+Remote نام محلی یک نشانی دیگر است. بعد از clone، این نام معمولاً `origin` است و به همان مخزنی اشاره می‌کند که سرویس سفارش را از آن گرفته‌اید. `upstream` وقتی معنا دارد که مخزن شما انشعاب است و مخزن والد جای دیگری است. `git remote -v` نشانی گرفتن و نشانی فرستادن را نشان می‌دهد. عوض کردن نشانی با `set-url` فقط تنظیم ماشین شماست. حذف نام با `remote remove` تاریخچهٔ محلی را پاک نمی‌کند و سرور را هم حذف نمی‌کند. سرور تا وقتی مخزنش آن‌جا باشد، مستقل از این نام زنده است.
+
+شاخهٔ ردگیری مثل `origin/main` عکس آخرین وضعیتی است که شما از سرور می‌دانید. این عکس با ویرایش فایل قیمت چای عوض نمی‌شود. با fetch عوض می‌شود. تا وقتی fetch نزده‌اید، ممکن است همکار شاخه را جلو برده باشد و ماشین شما هنوز نوک قدیمی را «آخر سرور» بداند. مشتری ۴۲ این عکس را نمی‌بیند. اثری که می‌بیند مال نسخه‌ای است که از روی کامیتِ واقعاً مستقرشده ساخته شده، نه از روی حدس محلی شما دربارهٔ origin.
 
 ```bash
-git remote
 git remote -v
+git remote set-url origin git@example.com:team/orders.git
 ```
 
-| نام رایج | نقش |
-|----------|-----|
-| `origin` | Remote اصلی Clone |
-| `upstream` | (اختیاری) Repo والد در Fork |
+نگاشت refspec در پیکربندی می‌گوید کدام ref سرور به کدام ref محلیِ ردگیری کپی شود. شکل رایج، همهٔ شاخه‌های سرور را زیر `refs/remotes/origin/` می‌آورد. علامت `+` اجازه می‌دهد همان عکس ردگیری حتی اگر fast-forward نباشد به‌روز شود. این اجازه مال شاخهٔ کاری شما نیست. شاخهٔ `main` محلی‌تان تا وقتی خودتان merge یا rebase یا reset کنید سر جایش می‌ماند.
 
-Remote-tracking Branchها مثل `origin/main` عکس آخرین وضعیت دانسته‌شدهٔ سرور هستند؛ با `fetch` به‌روز می‌شوند، نه با ویرایش محلی مستقیم.
+## fetch شاخهٔ شما را تکان نمی‌دهد
 
-## ۲. `git remote` — مدیریت
+`git fetch` شیءهای تازه و refهای ردگیری را می‌آورد. درخت کاری و شاخهٔ جاری همان‌جا می‌مانند که بودند. برای همین بعد از fetch هنوز می‌توانید اختلاف را ببینید، بدون اینکه تعارض ناگهانی داخل فایل قیمت باز شود. `fetch --prune` عکس شاخه‌هایی را که روی سرور پاک شده‌اند از ماشین شما هم برمی‌دارد تا فهرست، شاخهٔ مرده نشان ندهد. `fetch --all` همین کار را برای هر نام remote تکرار می‌کند. هیچ‌کدام به‌تنهایی کامیت محلی شما را روی کار همکار سوار نمی‌کنند.
 
-```bash
-git remote add origin https://example.com/team/app.git
-git remote rename origin github
-git remote remove old-server
-git remote set-url origin git@example.com:team/app.git
-git remote -v
-```
-
-| زیرفرمان / Option | معنی |
-|-------------------|------|
-| `add <name> <url>` | افزودن Remote |
-| `rename <old> <new>` | تغییر نام |
-| `remove` / `rm <name>` | حذف تنظیم Remote (تاریخچهٔ محلی پاک نمی‌شود) |
-| `set-url <name> <url>` | عوض کردن URL |
-| `-v` / `--verbose` | نمایش Fetch/Push URL |
-
-## ۳. `git fetch` — گرفتن بدون ادغام
-
-```bash
-git fetch
-git fetch origin
-git fetch --all
-git fetch --prune
-git fetch origin main
-```
-
-| Option | معنی |
-|--------|------|
-| (پیش‌فرض) | از Remote پیش‌فرض/Upstream مربوطه |
-| `--all` | همهٔ Remoteها |
-| `--prune` / `-p` | حذف Remote-trackingهایی که روی سرور پاک شده‌اند |
-| `<remote> <ref>` | محدود به یک Ref |
-
-Fetch فقط `refs/remotes/...` و Objectها را به‌روز می‌کند؛ Working Tree و Branch محلی شما جابه‌جا نمی‌شوند مگر خودتان Merge/Rebase/Reset کنید.
-
-### Refspec به‌صورت کوتاه
-
-Refspec می‌گوید کدام Ref راه دور به کدام Ref محلی نگاشت شود، مثلاً در `.git/config`:
-
-```text
-fetch = +refs/heads/*:refs/remotes/origin/*
-```
-
-علامت `+` اجازهٔ به‌روزرسانی غیر Fast-forward برای آن Tracking Ref را می‌دهد (روی Remote-tracking محلی، نه لزوماً Branch کاری شما). برای کار روزمره معمولاً نیازی به دستکاری دستی نیست.
-
-## ۴. `git pull` = Fetch + ادغام
-
-```bash
-git pull
-git pull --ff-only
-git pull --rebase
-git pull origin main
-```
-
-| شکل | رفتار تقریبی |
-|-----|----------------|
-| `pull` | `fetch` + `merge` (یا طبق `pull.rebase`) |
-| `pull --rebase` | `fetch` + `rebase` روی Upstream |
-| `pull --ff-only` | فقط اگر Fast-forward ممکن باشد |
-
-| Option | معنی | ایمنی |
-|--------|------|--------|
-| `--ff-only` | رد کردن اگر نیاز به Merge Commit / واگرایی باشد | برای `main` محلی توصیه‌شده |
-| `--rebase` | به‌جای Merge، Replay Commitهای محلی | Conflict روی Rebase؛ تاریخچهٔ محلی را جابه‌جا می‌کند |
-| `--no-rebase` | اجبار به Merge بعد از Fetch | |
-
-پیشنهاد آموزشی: اغلب `git fetch` سپس بررسی با `log`/`status`، بعد `merge --ff-only` یا `rebase` آگاهانه — شفاف‌تر از `pull` کور.
-
-## ۵. `git push` — ارسال به Remote
-
-```bash
-git push
-git push -u origin feature/api
-git push --set-upstream origin feature/api
-git push --tags
-git push origin --delete feature/old
-```
-
-| Option | معنی | بازنویسی روی سرور؟ |
-|--------|------|---------------------|
-| `-u` / `--set-upstream` | Push و تنظیم Tracking | خیر (معمولاً FF) |
-| `--tags` | ارسال Tagها | خیر مگر Tag جابه‌جا شود |
-| `--delete` / `:branch` | حذف Branch روی Remote | Ref سرور حذف می‌شود |
-| `--force` / `-f` | اجبار به‌روزرسانی غیر FF | **بله — تاریخچهٔ Remote بازنویسی می‌شود** |
-| `--force-with-lease` | Force فقط اگر Remote همان باشد که شما آخر دیده‌اید | **بازنویسی کنترل‌شده‌تر؛ اگر کسی Push کرده باشد رد می‌شود** |
-
-```bash
-# خطرناک — فقط با توافق تیم روی Branch شخصی
-git push --force-with-lease origin feature/api
-
-# خطرناک‌تر — ممکن است کار دیگران را روی Remote پاک کند
-git push --force origin feature/api
-```
-
-هرگز روی `main`/`master` مشترک بدون سیاست تیمی `--force` نزنید.
-
-## ۶. Tracking Branch و `@{u}`
-
-بعد از `-u`، Branch محلی Upstream دارد:
-
-```bash
-git status
-# Your branch is ahead of 'origin/main' by 2 commits.
-git rev-parse --abbrev-ref @{u}
-git log @{u}..HEAD
-git log HEAD..@{u}
-```
-
-| عبارت | معنی |
-|-------|------|
-| `@{u}` / `@{upstream}` | Commitی که Upstream به آن اشاره دارد |
-| `HEAD..@{u}` | Commitهایی روی Remote که شما ندارید |
-| `@{u}..HEAD` | Commitهای محلی که هنوز Push نشده‌اند |
-
-```bash
-git branch -vv
-```
-
-برای دیدن `[origin/feature: ahead 1, behind 2]`.
-
-## ۷. جریان ایمن پیشنهادی
+`git pull` این مرز را برمی‌دارد: اول fetch، بعد ادغام یا rebase، طبق پیکربندی `pull.rebase`. اگر هر روز pull بزنید و ندانید کدام‌یک است، یا تاریخچه پر از کامیت ادغام می‌شود یا کامیت‌های محلی‌تان بی‌خبر جابه‌جا می‌شوند. مسیر شفاف‌تر این است که fetch کنید، `status` و گراف کوتاه را بخوانید، بعد آگاهانه `merge --ff-only` یا rebase. `--ff-only` یعنی فقط اگر شاخهٔ شما عقب است و کامیت اختصاصی ندارد جلو برو. اگر هر دو طرف کامیت دارند، فرمان می‌ایستد و شما بین ادغام صریح و rebase انتخاب می‌کنید، نه اینکه یک pull مبهم انتخاب را پنهان کند.
 
 ```bash
 git fetch --prune
 git status
 git log --oneline --graph --decorate --all -n 20
-git merge --ff-only @{u}     # یا: git rebase @{u}
-git push
+git merge --ff-only @{u}
 ```
 
-اگر `--ff-only` شکست خورد، واگرایی دارید: Merge صریح، Rebase، یا هماهنگی با تیم — نه Force عجولانه.
+`@{u}` همان نوک upstream شاخهٔ جاری است، یعنی معمولاً `origin/main` بعد از اینکه با `-u` ردگیری گذاشته باشید. `@{u}..HEAD` کامیت‌هایی است که محلی دارید و هنوز نفرستاده‌اید. `HEAD..@{u}` کامیت‌هایی است که سرور دارد و شما هنوز در شاخهٔ کاری ندارید. `git branch -vv` هر دو فاصله را یک‌جا نشان می‌دهد: ahead و behind. اگر `-u` را در اولین push شاخهٔ ویژگی فراموش کنید، push بعدی نمی‌داند با کدام شاخهٔ سرور حرف بزند و همین فاصله مبهم می‌ماند.
 
-## ۸. اشتباهات رایج
+## push تاریخچه را می‌فرستد و force آن را عوض می‌کند
 
-1. **`pull` روزانه بدون فهم Merge/Rebase** — تاریخچهٔ شلوغ یا Rebase ناخواسته.
-2. **`--force` به‌جای `--force-with-lease`** — کار همکار روی همان Branch پاک می‌شود.
-3. **فرض اینکه `fetch` Branch محلی را جلو می‌برد** — فقط Remote-tracking به‌روز می‌شود.
-4. **فراموش `-u` در Push اول Feature** — Push/`pull` بعدی مبهم می‌شود.
-5. **حذف Remote با `remote remove` به‌معنی حذف سرور** — فقط تنظیم محلی پاک می‌شود.
+`git push` وقتی راحت است که سرور بتواند شاخه را fast-forward کند: نوک سرور جد کامیت شماست. `-u` همان لحظه ردگیری را هم تنظیم می‌کند تا دفعهٔ بعد نام شاخه را تکرار نکنید. `--tags` برچسب‌ها را می‌فرستد. حذف شاخه روی سرور ref را آن‌جا برمی‌دارد و این با پاک کردن فقط نام remote روی لپ‌تاپ فرق دارد. تا اینجا تاریخچهٔ قبلی سرور هنوز از نوک جدید قابل‌رسیدن است.
 
-## ۹. چک‌لیست پایان فصل
+`--force` این قرار را می‌شکند. ref سرور را حتی اگر کامیت‌های دیگران از نوک جدید قابل‌رسیدن نباشند جابه‌جا می‌کند. اثرش این است که کار همکار روی همان شاخه از شاخهٔ مشترک ناپدید می‌شود، هرچند تا مدتی شاید در reflog سرور باشد. `--force-with-lease` کمی محافظه‌کارتر است: فقط اگر نوک سرور همان باشد که شما آخرین بار fetch کرده‌اید، بازنویسی را می‌پذیرد. اگر کسی در این فاصله push کرده باشد، فرمان رد می‌شود و شما مجبورید اول عکس تازه را ببینید. این هنوز بازنویسی تاریخچه است، نه یک push معمولی. روی `main` مشترک فروشگاه از هر دو پرهیز کنید. اصلاح کامیتِ منتشرشده در فصل برگرداندن، با revert انجام می‌شود تا شناسه‌های قبلی سر جایشان بمانند.
 
-- [ ] `remote -v` را می‌خوانم و URL را در صورت نیاز `set-url` می‌کنم.
-- [ ] تفاوت `fetch` و `pull` را توضیح می‌دهم.
-- [ ] با `-u` Tracking می‌گذارم و `@{u}` را بلدم.
-- [ ] `--force-with-lease` را بر `--force` ترجیح می‌دهم و روی Branch مشترک Force نمی‌زنم.
-- [ ] قبل از ادغام، بعد از `fetch` گراف را می‌بینم.
+```bash
+git push -u origin feature/tea-price
+git push --force-with-lease origin feature/tea-price
+```
+
+جریان امن روزمره همان ترتیب است. fetch و prune، دیدن وضعیت، جلو رفتن فقط با fast-forward، بعد push معمولی. اگر `--ff-only` شکست، واگرایی دارید. ادغام یا rebase را عمداً انتخاب کنید. force عجولانه روی شاخهٔ مشترک، قیمت چای همکار را از تاریخچه‌ای که خط لوله می‌سازد حذف می‌کند و مشتری ۴۲ ممکن است نسخهٔ بدون آن قیمت را بگیرد، فقط چون ref سرور عقب کشیده شده است.
+
+| فرمان | شاخهٔ کاری شما | عکس سرور روی ماشین | تاریخچهٔ سرور |
+|---|---|---|---|
+| `fetch` | ثابت | تازه می‌شود | دست نمی‌خورد |
+| `pull` | fetch به‌علاوهٔ merge یا rebase | تازه می‌شود | دست نمی‌خورد |
+| `push` معمولی | ثابت، اگر سرور قبول کند | بعداً با fetch یکی می‌شود | فقط fast-forward |
+| `push --force` | ثابت | ممکن است از سرور جلوتر دروغ بگوید تا fetch بعدی | ref بازنویسی می‌شود |
+
+فصل بعد rebase را باز می‌کند: همان کامیت‌های محلی را روی `origin/main` تازه بازپخش می‌کنید و شناسه‌ها عوض می‌شوند. تا وقتی آن شناسه‌ها را نفرستاده‌اید، این بازنویسی مال ماشین شماست. بعد از push، همان قانون force این فصل برمی‌گردد.
 
 ---
 
-**قبلی:** [۰۸ — Merge](08-merge-conflicts-and-strategies.md) | **بعدی:** [۱۰ — Rebase](10-rebase-interactive-and-vs-merge.md)
+**قبلی:** [ادغام و تعارض](08-merge-conflicts-and-strategies.md) | **بعدی:** [بازنویسی با rebase](10-rebase-interactive-and-vs-merge.md)

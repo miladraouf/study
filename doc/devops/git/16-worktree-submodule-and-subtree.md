@@ -26,273 +26,53 @@
  }
 </style>
 
-# ۱۶. Worktree، Submodule و Subtree
+# ۱۶. چند درخت کاری، زیرمخزن، و ادغام زیرپوشه
 
-**هدف یادگیری:** بتوانید چند Branch را هم‌زمان در پوشه‌های جدا کار کنید، Repository تو در تو را با Submodule مدیریت کنید، جایگزین Subtree را بشناسید، و بدانید کدام ابزار برای کدام سناریو مناسب است.
+**هدف یادگیری:** بگویید چه وقت برای اصلاح فوریِ `POST /orders` یک پوشهٔ دوم از همان مخزن می‌خواهید، و چه وقت کتابخانهٔ جدا باید یا یک هش ثبت‌شده در والد باشد یا محتوایش داخل خود والد بیاید.
 
-**پیش‌نیاز:** [فصل ۱۵ — cherry-pick، bisect و reflog](15-cherry-pick-bisect-and-reflog.md)؛ آشنایی با Branch، Remote، Clone و Push.
+**پیش‌نیاز:** [فصل ۱۵ — یک وصله، کامیت خراب، و حافظهٔ محلی](15-cherry-pick-bisect-and-reflog.md)
 
-**خروجی پایان فصل:** یک Worktree اضافه و حذف می‌کنید؛ Submodule را init/update می‌کنید؛ دام‌های Detached HEAD و Push فراموش‌شده را می‌شناسید؛ بین Worktree / Submodule / Subtree انتخاب آگاهانه دارید.
-
-**قبلی:** [۱۵ — cherry-pick، bisect و reflog](15-cherry-pick-bisect-and-reflog.md) · **بعدی:** [۱۷ — Hook، CI و اتوماسیون](17-hooks-ci-and-automation.md)
+**خروجی پایان فصل:** worktree را برای دو شاخهٔ هم‌زمان باز و می‌بندید، و submodule را از subtree با اثرش روی clone همکار جدا می‌کنید.
 
 ---
 
-## ۱۶.۱ چرا به Repoهای چندلایه یا چندپوشه‌ای نیاز داریم؟
+## یک مخزن، دو پوشه، دو شاخه
 
-| نیاز | ابزار معمول |
-|------|-------------|
-| هم‌زمان روی دو Branch بدون Stash مداوم | Worktree |
-| وابستگی به Repo جدا با تاریخچهٔ مستقل | Submodule |
-| ادغام تاریخچهٔ Repo دیگر داخل Repo خودتان | Subtree |
-| فقط یک پوشهٔ مشترک ساده | Submodule یا Monorepo داخلی |
+پیش‌فرض گیت یک درخت کاری است. اگر وسط شاخهٔ قیمت چای باشید و بخواهید اصلاح نسخهٔ پایدار را همین حالا انجام دهید، stash فصل ۱۲ درخت را خالی می‌کند و بعد باید همان کار را برگردانید. worktree مسیر دیگری می‌سازد که همان پایگاه شیء را شریک است و شاخهٔ دیگری را checkout می‌کند. clone تازه نیست. تاریخچه دوبار دانلود نمی‌شود. پوشهٔ اصلی روی ویژگی می‌ماند و پوشهٔ کناری روی `stable` یا روی برچسب `v1.4.2` است. کامیت و push همان‌جا انجام می‌شود و مشتری ۴۲ از تصویری که از آن شاخه ساخته شده جواب می‌گیرد، بدون اینکه ویرایش ناتمام قیمت قاطی شود.
 
----
-
-## ۱۶.۲ `git worktree` — Branchهای موازی در پوشه‌های جدا
-
-به‌صورت پیش‌فرض یک Working Tree دارید. Worktree اجازه می‌دهد **همان Repository** را در مسیر دیگری با Branch دیگری Checkout کنید — بدون Clone دوباره و با اشتراک Object Database.
-
-### افزودن Worktree
+یک شاخه هم‌زمان در دو worktree نیست. گیت نمی‌گذارد `main` را در هر دو پوشه checkout کنید، چون هر دو می‌خواهند یک ref را جلو ببرند. نوک detached برای نگاه به یک برچسب مجاز است. همهٔ این پوشه‌ها یک `.git` مشترک دارند. پوشهٔ فرعی فقط یک فایل کوچک است که به gitdir اصلی اشاره می‌کند. قلاب و پیکربندی سطح مخزن هم‌مشترک است. فقط درخت فایل جداست. `worktree list` مسیرها را نشان می‌دهد. `remove` پوشه را می‌بندد، به شرطی که تغییر کامیت‌نشده را قبلاً ذخیره کرده باشید. `--force` درخت کثیف را نادیده می‌گیرد و کار ذخیره‌نشده را می‌برد. اگر پوشه را با حذف عادی پاک کنید و `remove` نزنید، رکورد یتیم می‌ماند تا `prune` آن را از فهرست بردارد.
 
 ```bash
-git worktree add ../myapp-hotfix hotfix/1.4.3
-git worktree add -b feature/parallel ../myapp-feature main
-git worktree add --detach ../myapp-tag v1.4.2
-```
-
-| Option | معنی |
-|--------|------|
-| `add <path> [<branch>]` | پوشهٔ جدید + Checkout Branch |
-| `-b <new-branch>` | Branch جدید از Commit پایه بساز |
-| `-B <branch>` | Branch را بساز یا Reset کن |
-| `--detach` | Checkout روی Commit بدون Branch |
-| `--lock` | قفل برای جلوگیری از حذف تصادفی |
-| `-f` / `--force` | در صورت نیاز، Override |
-
-### فهرست و نگهداری
-
-```bash
+git worktree add ../orders-stable stable
 git worktree list
-git worktree list --porcelain
-git worktree prune
-git worktree prune -v
+git worktree remove ../orders-stable
 ```
 
-`prune` ورودی‌های Worktree را که پوشهٔ فیزیکی‌شان حذف شده پاک می‌کند.
+worktree مسئلهٔ «دو شاخهٔ همین مخزن» را حل می‌کند. مسئلهٔ «مخزن دیگر را داخل این یکی سنجاق کنم» را حل نمی‌کند.
 
-### حذف
+## والد فقط یک هش از مخزن دیگر را نگه می‌دارد
 
-```bash
-git worktree remove ../myapp-hotfix
-git worktree remove --force ../myapp-hotfix
-```
+submodule یعنی در مسیر فرعی، یک کامیت مشخص از مخزن دیگر checkout شود. والد تاریخچهٔ آن کتابخانه را در خود ندارد. یک gitlink نگه می‌دارد: حالت، مسیر، و هش. `.gitmodules` نشانی و مسیر را ثبت می‌کند و باید همراه همان لینک کامیت شود. clone معمولی فقط این اشاره را می‌آورد و پوشه را خالی می‌گذارد، مگر `--recurse-submodules` یا بعداً `submodule update --init`. خط یکپارچه‌سازی که این را فراموش کند، ساخت سرویس سفارش را بدون کتابخانهٔ قیمت می‌بیند و شکست را به شکل فایل گم‌شده گزارش می‌کند، نه به شکل «زیرمخزن را نیاوردی».
 
-قبل از حذف، تغییرات Commit نشده را ذخیره یا Stash کنید. `--force` در شرایط خاص Working Tree کثیف را نادیده می‌گیرد.
+`submodule update` همان هشی را checkout می‌کند که والد ثبت کرده، و داخل زیرمخزن معمولاً HEAD جدا می‌افتد نه روی نوک شاخه. برای توسعه باید آن‌جا شاخه را خودتان switch کنید، کامیت بزنید، و اول آن کامیت را به مخزن کتابخانه push کنید. اگر والد را به هشی اشاره دهید که هنوز روی سرور کتابخانه نیست، clone همکار و خط لوله می‌شکند. `push --recurse-submodules=check` همین را قبل از فرستادن والد بررسی می‌کند. `update --remote` نوک شاخهٔ پیکربندی‌شده را می‌گیرد و باز هم تا والد آن هش تازه را کامیت نکند، بقیه روی نسخهٔ قبلی می‌مانند. دو نفر که زیرمخزن را به دو هش مختلف می‌برند، تعارضشان روی یک خط هش است نه روی متن فایل.
 
-### محدودیت‌های مهم
+حذف ناقص بدتر از نیاوردن است. `deinit`، حذف مسیر از شاخص، و پاک کردن `.git/modules/...` باید با هم اتفاق بیفتد و بعد کامیت شود. پاک کردن فقط پوشه، دفعهٔ بعد update را گیج می‌کند.
 
-- **یک Branch فقط در یک Worktree** — نمی‌توانید `main` را هم‌زمان در دو پوشه Checkout کنید.
-- همهٔ Worktreeها یک `.git` مشترک دارند (معمولاً در Repo اصلی؛ Worktreeهای فرعی فایل `.git` کوچک با اشاره به `gitdir` دارند).
-- Hookها و Config سطح Repo مشترک است؛ فقط Working Tree جدا است.
+## محتوا داخل والد، یا اصلاً گیت نه
 
-### سناریوی عملی
+subtree محتوای مخزن دیگر را زیر یک پیشوند داخل همین درخت می‌آورد. cloneکننده یک مخزن می‌بیند و `.gitmodules` اجباری نیست. `--squash` به‌جای کشیدن تمام تاریخچهٔ بالادست، یک کامیت فشرده می‌سازد. مخزن والد بزرگ‌تر می‌شود و جدا بودن تاریخچه ضعیف‌تر است، ولی خط لوله همان یک clone را دارد. `subtree pull` با همان پیشوند بالادست را جلو می‌آورد. برگرداندن تغییر از والد به مخزن اصلی با `subtree push` شکننده‌تر است و اغلب به شکافتن تاریخچه نیاز دارد. اگر انتظار دارید تاریخ کامل کتابخانه داخل والد بماند، squash را انتخاب نکنید.
 
-```bash
-# Repo اصلی روی feature
-cd ~/projects/myapp
+اگر کتابخانه چرخهٔ انتشار و تیم جدا دارد و باید هر کامیت سرویس سفارش دقیقاً بگوید کدام هش کتابخانه بوده، submodule همان قرارداد است. اگر اصطکاک clone مهم‌تر از جدا بودن تاریخ است، subtree یا حتی یک monorepo داخلی ساده‌تر است. اگر فقط یک کتابخانهٔ نسخه‌دار از رجیستری بسته می‌خواهید، مدیر بسته جای هر دو را می‌گیرد و گیت را وارد وابستگی اجرایی نکنید. worktree هیچ‌کدام از این‌ها نیست. کار موازی روی همین سرویس است.
 
-# Hotfix فوری روی نسخهٔ stable
-git worktree add ../myapp-stable stable
-cd ../myapp-stable
-# Fix → commit → push
-git push origin stable
+| نیاز | انتخاب |
+|---|---|
+| اصلاح پایدار هم‌زمان با کار روی ویژگی | worktree |
+| هش دقیق یک مخزن جدا در هر کامیت والد | submodule |
+| یک clone و محتوای فروشنده داخل درخت | subtree |
+| کتابخانه با نسخهٔ منتشرشده | مدیر بسته، نه الزاماً گیت |
 
-cd ~/projects/myapp
-git worktree remove ../myapp-stable
-```
+فصل بعد نقطه‌ای را می‌گذارد که قبل از ثبت همان کامیت والد اجرا می‌شود: قلاب محلی، و چرا سیاست واقعی تیم روی سرور و خط لوله است نه روی اسکریپتی که هر کس می‌تواند ردش کند.
 
 ---
 
-## ۱۶.۳ Submodule — Repo داخل Repo
-
-Submodule یک **Commit مشخص** از Repository دیگر را در مسیر فرعی نگه می‌دارد. Parent فقط آن Commit را Record می‌کند؛ تاریخچهٔ کامل Submodule جدا است.
-
-### افزودن Submodule
-
-```bash
-git submodule add https://github.com/org/lib.git vendor/lib
-git submodule add -b main https://github.com/org/lib.git vendor/lib
-```
-
-فایل `.gitmodules` ساخته/به‌روز می‌شود:
-
-```ini
-[submodule "vendor/lib"]
-    path = vendor/lib
-    url = https://github.com/org/lib.git
-    branch = main
-```
-
-سپس Commit کنید:
-
-```bash
-git add .gitmodules vendor/lib
-git commit -m "Add lib as submodule at vendor/lib"
-```
-
-| Option | معنی |
-|--------|------|
-| `-b <branch>` | Branch پیش‌فرض برای `--remote` |
-| `-f` / `--force` | اجبار در شرایط خاص |
-| `--name <name>` | نام Submodule در `.gitmodules` |
-
-### Clone و Init
-
-```bash
-git clone --recurse-submodules https://github.com/org/parent.git
-# معادل:
-git clone https://github.com/org/parent.git
-cd parent
-git submodule init
-git submodule update
-```
-
-| Option | معنی |
-|--------|------|
-| `--recurse-submodules` | Clone + init + update Submoduleها |
-| `--depth 1` | Shallow Clone (با Submodule ممکن است نیاز به `--shallow-submodules` باشد) |
-
-### به‌روزرسانی Submodule
-
-```bash
-cd vendor/lib
-git fetch
-git switch main
-git pull
-cd ../..
-git add vendor/lib
-git commit -m "Bump lib submodule to latest main"
-```
-
-یا از ریشه:
-
-```bash
-git submodule update --remote vendor/lib
-git add vendor/lib
-git commit -m "Bump lib via submodule update --remote"
-```
-
-| فرمان | معنی |
-|-------|------|
-| `git submodule init` | ثبت URL از `.gitmodules` |
-| `git submodule update` | Checkout Commit ثبت‌شده در Parent |
-| `git submodule update --init --recursive` | ترکیب رایج |
-| `git submodule update --remote` | دنبال کردن Branch Remote (طبق Config) |
-| `git submodule foreach 'git pull origin main'` | فرمان روی همه |
-| `git submodule status` | Commit فعلی vs ثبت‌شده در Parent |
-
-### Push و Pull با Submodule
-
-```bash
-git pull --recurse-submodules
-git push --recurse-submodules=check
-```
-
-`--recurse-submodules=check` قبل از Push بررسی می‌کند Submoduleهای Commitنشده Push نشده نمانده باشند.
-
-### دام‌های رایج Submodule
-
-1. **Detached HEAD داخل Submodule** — بعد از `submodule update` روی Commit ثابت هستید نه Branch. برای توسعه: `git switch main` داخل Submodule.
-2. **Commit در Parent بدون Commit/Push در Submodule** — Parent به Commitی اشاره می‌کند که روی Remote Submodule نیست؛ Clone دیگران شکست می‌خورد.
-3. **فراموش کردن `--recurse-submodules` در Clone/CI** — پوشهٔ Submodule خالی می‌ماند.
-4. **دو نفر Submodule را به Commitهای مختلف Bump می‌کنند** — Conflict در فایل Gitlink (فقط Hash).
-5. **حذف Submodule ناقص** — باید از `.gitmodules`، Index و `.git/modules` پاک شود؛ ابزار `git submodule deinit` کمک می‌کند.
-
-```bash
-git submodule deinit -f vendor/lib
-git rm -f vendor/lib
-rm -rf .git/modules/vendor/lib
-git commit -m "Remove lib submodule"
-```
-
----
-
-## ۱۶.۴ Subtree — جایگزین با تاریخچهٔ ادغام‌شده
-
-`git subtree` (یا `subtree merge`) محتوای Repo دیگر را **داخل** درخت Parent می‌آورد؛ Clone کننده فقط یک Repo می‌بیند — بدون `.gitmodules` اجباری.
-
-### افزودن Remote و Subtree
-
-```bash
-git remote add lib-upstream https://github.com/org/lib.git
-git fetch lib-upstream
-git subtree add --prefix=vendor/lib lib-upstream main --squash
-```
-
-| Option | معنی |
-|--------|------|
-| `--prefix=<path>` | مسیر داخل Repo |
-| `--squash` | یک Commit ادغام به‌جای کل تاریخچه |
-| بدون `--squash` | تاریخچهٔ کامل Repo فرعی داخل Parent |
-
-### همگام‌سازی بعدی
-
-```bash
-git subtree pull --prefix=vendor/lib lib-upstream main --squash
-git subtree push --prefix=vendor/lib lib-upstream feature-from-parent
-```
-
-`subtree push` پیچیده است و گاهی نیاز به Split/Rebase دارد؛ برای Push به Upstream معمولاً مستندات دقیق Git را ببینید.
-
-### مقایسهٔ Submodule و Subtree
-
-| معیار | Submodule | Subtree |
-|-------|-----------|---------|
-| Clone ساده | نیاز به `--recurse-submodules` | یک Clone کافی است |
-| اندازهٔ Repo Parent | کوچک (فقط Hash) | بزرگ‌تر (محتوا داخل) |
-| به‌روزرسانی Upstream | صریح در Submodule | `subtree pull` |
-| جداسازی تاریخچه | عالی | ضعیف‌تر (ادغام‌شده) |
-| ابزار CI | باید Submodule را Init کند | ساده‌تر |
-| مناسب برای | کتابخانهٔ مشترک با چرخهٔ Release جدا | Vendor کردن با کمترین اصطکاک Clone |
-
----
-
-## ۱۶.۵ کدام را انتخاب کنیم؟
-
-| سناریو | پیشنهاد |
-|--------|---------|
-| Hotfix روی `stable` درحالی‌که روی `feature` کار می‌کنید | Worktree |
-| دو Feature طولانی هم‌زمان بدون Stash | Worktree |
-| وابستگی به Lib با تیم/Release جدا | Submodule |
-| CI ساده و یک Clone برای همه | Subtree یا Monorepo |
-| فقط چند فایل از پروژهٔ دیگر | Submodule/Subtree یا Package Manager (npm، Cargo) — نه لزوماً Git |
-| کنترل دقیق نسخهٔ Lib در هر Commit Parent | Submodule |
-
-Worktree **جایگزین** Submodule نیست؛ مسئلهٔ متفاوت (چند Branch vs Repo تو در تو) حل می‌کند.
-
----
-
-## ۱۶.۶ اشتباهات رایج
-
-1. **Checkout همان Branch در دو Worktree** — Git اجازه نمی‌دهد.
-2. **کار روی Submodule در Detached HEAD و فراموش Push** — Parent به Commit محلی اشاره می‌کند.
-3. **فقط `git submodule update` بدون فهم Commit ثبت‌شده** — تغییرات محلی Submodule از بین می‌رود.
-4. **Subtree با `--squash` و انتظار تاریخچهٔ کامل Upstream** — Squash تاریخ را فشرده می‌کند.
-5. **Submodule برای چیزی که Package Registry بهتر است** — پیچیدگی Git بدون ارزش.
-6. **حذف پوشهٔ Worktree با `rm -rf` بدون `worktree remove`** — نیاز به `prune`.
-
----
-
-## ۱۶.۷ چک‌لیست پایان فصل
-
-- [ ] با `git worktree add/list/remove/prune` یک Branch موازی باز و می‌بندم.
-- [ ] می‌دانم چرا یک Branch نمی‌تواند در دو Worktree باشد.
-- [ ] Submodule را با `add`، `init`، `update` و `--recurse-submodules` راه می‌اندازم.
-- [ ] Detached HEAD و Push فراموش‌شده در Submodule را توضیح می‌دهم.
-- [ ] تفاوت Submodule و Subtree را در Clone و اندازهٔ Repo بیان می‌کنم.
-- [ ] برای یک سناریوی واقعی (Hotfix + Lib مشترک) ابزار مناسب را انتخاب می‌کنم.
-
----
-
-**قبلی:** [۱۵ — cherry-pick، bisect و reflog](15-cherry-pick-bisect-and-reflog.md) · **بعدی:** [۱۷ — Hook، CI و اتوماسیون](17-hooks-ci-and-automation.md)
+**قبلی:** [وصله، دونیم‌سازی و reflog](15-cherry-pick-bisect-and-reflog.md) | **بعدی:** [قلاب، قبل و بعد از کامیت](17-hooks-ci-and-automation.md)

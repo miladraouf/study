@@ -26,154 +26,32 @@
  }
 </style>
 
-# ۰۴. Dockerfile و لایه‌های Image
+# ۴. Dockerfile، لایه، و تمام شدن تصویر
 
-**هدف یادگیری:** ببینید دستورات Dockerfile چطور پروژه/JAR را به Image لایه‌لایه تبدیل می‌کنند؛ مخصوص Spring Boot.
+**هدف یادگیری:** از JAR سرویس سفارش به تصویری برسید که لایهٔ فقط‌خواندنی است، و پیکربندی محیط را داخل همان لایه‌ها نپزید.
 
-**پیش‌نیاز:** [فصل ۰۳](03-from-source-to-jar.md)؛ برای عمق عمومی Docker: [فصل Dockerfile](../docker/06-dockerfile-building-images.md).
+**پیش‌نیاز:** [فصل ۳ — از سورس تا JAR](03-from-source-to-jar.md)
 
-**خروجی پایان فصل:** یک Dockerfile Multi-stage برای Spring Boot می‌نویسید و نقش هر لایه را توضیح می‌دهید.
-
-**قبلی:** [از سورس تا JAR](03-from-source-to-jar.md) | **بعدی:** [Build، Tag، Push](05-build-tag-push-registry.md)
+**خروجی پایان فصل:** یک Dockerfile برای JAR ازپیش‌ساخته می‌نویسید، می‌گویید هر دستور کدام لایه را می‌سازد، و فرق ENV پخته با متغیر پاد را روی مشتری ۴۲ نشان می‌دهید.
 
 ---
 
-## ۱. Image از نظر فیزیکی چیست؟
+## تصویر هنوز فرایند سفارش نیست
 
-Image مجموعه‌ای از **Layer**های فقط‌خواندنی است. هر دستور معنادار Dockerfile (مثل `RUN`، `COPY`) معمولاً یک لایه می‌سازد. در اجرا، یک Writable Layer روی آن‌ها می‌نشیند → Container.
+JAR فصل قبل روی دیسک ساخت است. Image (تصویر) از روی آن، مجموعه‌ای از Layer (لایه)های فقط‌خواندنی است. هر `RUN` یا `COPY` که فایل‌سیستم را عوض کند معمولاً یک لایهٔ تازه می‌سازد. تا کسی کانتینر را از این تصویر شروع نکند، هیچ JVMای به `POST /orders` گوش نمی‌دهد. در اجرا یک لایهٔ نوشتنی نازک روی همان لایه‌ها می‌نشیند و تغییر داخل کانتینر فقط آنجا ذخیره می‌شود. پاک کردن کانتینر آن لایهٔ نوشتنی را می‌برد و تصویر زیرین برای مشتری بعدی همان قالب تمیز را دارد.
 
-```text
-Layer: base OS/JRE
-Layer: کپی JAR
-Layer: (اختیاری) تنظیمات کاربر غیر root
-Metadata: ENTRYPOINT / CMD / ENV / EXPOSE
-```
+ساده‌ترین مسیر این است که JAR را بیرون از Docker ساخته باشید و Dockerfile فقط آن را سوار کند. `FROM` یک JRE کوچک می‌آورد. `WORKDIR` مسیر را ثابت می‌کند. `COPY` همان `order-service.jar` را داخل تصویر می‌گذارد و این کپی یک لایه است. `EXPOSE` پورت را مستند می‌کند و روی میزبان بازش نمی‌کند. `ENTRYPOINT` به شکل Exec، یعنی آرایهٔ `java` و `-jar`، فرایند را مستقیم PID 1 می‌کند تا SIGTERM هنگام خاموش شدن پاد به خود جاوا برسد. اگر فرمان را به شکل شل بنویسید، شل سیگنال را قورت می‌دهد و پاد تا مهلت کشتن صبر می‌کند، وسط درخواست مشتری ۴۲.
 
-`docker history IMAGE` لایه‌ها را نشان می‌دهد.
+`.dockerignore` زمینهٔ build را کوچک می‌کند تا `.git` و `target` اضافی و فایل راز وارد دیمون نشوند. فایلی که وارد زمینه شد ممکن است در یک لایه بماند حتی اگر دستور بعدی آن را پاک کند، چون لایهٔ قبلی هنوز آن را دارد. راز و `.env` محلی را به زمینه نفرستید.
 
-## ۲. ساده‌ترین Dockerfile (JAR از قبل ساخته‌شده)
+## ساخت داخل تصویر، و محیطی که نباید پخته شود
 
-فرض: CI قبلاً `mvn package` زده و `target/app.jar` آماده است.
+Multi-stage (چندمرحله‌ای) وقتی است که خود تصویر اول Maven را دارد و `RUN mvn package` را اجرا می‌کند، و تصویر دوم فقط JRE و JAR نهایی را برمی‌دارد. تصویر منتشرشده دیگر کامپایلر و کش Maven را با خود حمل نمی‌کند. لایهٔ ساخت دور ریخته می‌شود، مگر اینکه عمداً همان مرحله را به عنوان تصویر نهایی برچسب بزنید. ترتیب هنوز مهم است. اگر اول کل سورس را کپی کنید و بعد وابستگی را نصب کنید، هر تغییر یک خط جاوا نصب را باطل می‌کند. کپی فایل وابستگی و نصب، قبل از کپی سورس، کش را برای کد روزانه نگه می‌دارد.
 
-```dockerfile
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
-COPY target/app.jar /app/app.jar
-USER nobody
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
+`ENV` داخل Dockerfile در تصویر ثبت می‌شود و هر کانتینر بعدی آن را به ارث می‌برد. برای حالت پیش‌فرض بی‌خطر مناسب است. برای نشانی پایگاه تولید مناسب نیست، چون با چرخش رمز باید تصویر را از نو بسازید و مقدار قدیمی در لایه می‌ماند. متغیر پاد و ConfigMap در لحظهٔ اجرا به فرایند می‌رسند و همان تصویر را در دو محیط زنده می‌کنند. اگر هر دو را بگذارید، مقدار زمان اجرا معمولاً مقدار پخته را برای همان کلید می‌پوشاند. اثر قابل‌مشاهده برای مشتری ۴۲ این است که کدام مقدار را فرایند واقعاً خوانده، نه کدام خط در Dockerfile قشنگ‌تر است.
 
-چه اتفاقی افتاد؟
+تصویر وقتی تمام شده که build بدون خطا تمام شود، برچسب به همان لایه‌ها بچسبد، و `run` یا پاد بتواند از آن قالب فرایند بسازد. تا push نکنید این اثر فقط روی دیمون سازنده است. JAR نو روی لپ‌تاپ، پاد را عوض نمی‌کند تا تصویر تازه ساخته و کشیده شود. فصل بعد همان برچسب را به رجیستری می‌برد تا خوشه چیزی غیر از دیسک لپ‌تاپ شما برای اجرا داشته باشد.
 
-1. Base Image یک JRE دارد؛
-2. JAR شما یک لایهٔ جدید شد؛
-3. هنگام `docker run` / Start در K8s، فرمان `java -jar` اجرا می‌شود؛
-4. هیچ Secretی Bake نشده؛ Config از Env می‌آید.
+---
 
-## ۳. Multi-stage: Build داخل Docker
-
-وقتی نمی‌خواهید JDK روی ماشین Developer اجباری باشد، یا CI تمیزتر می‌خواهید:
-
-```dockerfile
-# ----- stage: build -----
-FROM eclipse-temurin:21-jdk-alpine AS build
-WORKDIR /workspace
-COPY mvnw pom.xml ./
-COPY .mvn .mvn
-COPY src src
-RUN ./mvnw -q -DskipTests package
-
-# ----- stage: run -----
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
-COPY --from=build /workspace/target/*.jar /app/app.jar
-USER nobody
-EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
-
-نکات:
-
-- مرحلهٔ `build` در Image نهایی **نمی‌ماند** (فقط خروجی `COPY --from` منتقل می‌شود)؛
-- Image نهایی فقط JRE + JAR است → کوچک‌تر و سطح حمله کمتر؛
-- Cache بهتر می‌شود اگر اول `pom.xml` را کپی کنید و وابستگی‌ها را جدا Resolve کنید (بهینه‌سازی بعدی).
-
-## ۴. `.dockerignore` را فراموش نکنید
-
-بدون آن، `COPY . .` ممکن است `target/`، `.git/` و فایل‌های محلی را بفرستد داخل Context:
-
-```text
-.git
-.idea
-target
-*.md
-.env
-```
-
-کوچک‌تر بودن Context = Build سریع‌تر و امن‌تر.
-
-## ۵. ENV در Dockerfile در برابر Env کوبرنتیز
-
-```dockerfile
-ENV SERVER_PORT=8080
-ENV JAVA_OPTS=""
-```
-
-- این‌ها **پیش‌فرض** داخل Image هستند؛
-- Kubernetes با `env:` در Pod Spec آن‌ها را Override می‌کند؛
-- برای Secret از `ENV` در Dockerfile استفاده نکنید — در History Image می‌مانند.
-
-ترتیب ذهنی Override:
-
-```text
-پیش‌فرض Dockerfile ENV
-  ← env در docker run / Compose
-  ← env در Kubernetes Pod
-  ← (و در Spring) سیستم Property / CLI args با اولویت بالاتر — فصل ۰۶
-```
-
-## ۶. ENTRYPOINT و سیگنال‌ها
-
-فرم exec توصیه می‌شود:
-
-```dockerfile
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
-```
-
-نه:
-
-```dockerfile
-ENTRYPOINT java -jar /app/app.jar
-```
-
-فرم shell مانع دریافت درست SIGTERM می‌شود و Shutdown در کوبرنتیز بد می‌شود.
-
-برای JVM Options رایج:
-
-```dockerfile
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
-```
-
-یا بهتر: استفاده از `JAVA_TOOL_OPTIONS` که JVM خودش می‌خواند — بدون shell wrapper پیچیده.
-
-## ۷. چه چیزی «Image شدن» را تمام می‌کند؟
-
-```bash
-docker build -t my-app:1.0.0 .
-```
-
-بعد از موفقیت:
-
-- یک Image محلی با Tag `my-app:1.0.0` دارید؛
-- لایه‌ها در Storage داکر ذخیره شده‌اند؛
-- هنوز روی کوبرنتیز چیزی اجرا نشده تا Push و Deploy کنید — [فصل ۰۵](05-build-tag-push-registry.md).
-
-## ۸. جمع‌بندی
-
-- Dockerfile دستور پخت لایه‌هاست؛ خروجی Image فقط‌خواندنی است.
-- برای Spring: JRE + Fat JAR + `java -jar` الگوی پایه است.
-- Multi-stage JDK را از Runtime جدا می‌کند.
-- Config حساس را در لایه Bake نکنید.
-
-**چک خروج:** Dockerfile Multi-stage بنویسید، `docker build` بزنید، با `docker history` لایه‌ها را ببینید.
+**قبلی:** [از سورس تا JAR](03-from-source-to-jar.md) | **بعدی:** [ساخت، برچسب و رجیستری](05-build-tag-push-registry.md)

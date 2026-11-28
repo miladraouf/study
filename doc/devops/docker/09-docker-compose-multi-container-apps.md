@@ -1,143 +1,57 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Docker Compose و برنامه‌های چندکانتینری
+# ۹. Compose و چند کانتینر برای یک سفارش
 
-**Docker Compose** چند سرویس را با یک فایل YAML (یا `compose.yaml`) تعریف و اجرا می‌کند.
+**هدف یادگیری:** فایل Compose را به‌عنوان نیتِ چند فرایند بخوانید و بدانید `up` چه وقت واقعاً سفارش و پایگاه را با هم بالا آورده است.
 
-**پیش‌نیاز:** فصل‌های [۵](05-first-container-and-daily-cli.md)، [۷](07-volumes-bind-mounts-and-persistence.md)، [۸](08-networking-port-mapping-and-dns.md)
+**پیش‌نیاز:** [فصل ۸ — شبکه](08-networking-port-mapping-and-dns.md)
 
-**خروجی پایان فصل:** stack وب + DB + Cache با Compose.
-
----
-
-**قبلی:** [Networking](08-networking-port-mapping-and-dns.md) | **بعدی:** [مدیریت Image](10-image-management-registries-and-tags.md)
-
-## ۱. فایل compose.yaml
-
-```yaml
-services:
-  web:
-    build: .
-    ports:
-      - "3000:3000"
-    environment:
-      DATABASE_URL: postgres://app:secret@db:5432/appdb
-    depends_on:
-      db:
-        condition: service_healthy
-    networks:
-      - backend
-
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: secret
-      POSTGRES_DB: appdb
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    networks:
-      - backend
-
-  redis:
-    image: redis:7-alpine
-    networks:
-      - backend
-
-volumes:
-  pgdata:
-
-networks:
-  backend:
-```
-
-## ۲. فرمان‌های Compose
-
-```bash
-docker compose up -d
-docker compose ps
-docker compose logs -f web
-docker compose exec web sh
-docker compose down
-docker compose down -v    # حذف Volume — خطرناک در Production
-docker compose build --no-cache
-docker compose up -d --scale web=3   # Swarm mode محدود
-```
-
-## ۳. build vs image
-
-```yaml
-services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        VERSION: "1.0"
-    image: myorg/api:1.0
-```
-
-## ۴. env_file و .env
-
-```yaml
-services:
-  web:
-    env_file:
-      - .env
-```
-
-فایل `.env` کنار compose برای متغیرها؛ **Secret واقعی را commit نکنید.**
-
-## ۵. depends_on و Health
-
-`depends_on` فقط ترتیب Start را تضمین نمی‌کند — با `condition: service_healthy` بهتر است.
-
-## ۶. Profiles (پروفایل)
-
-```yaml
-services:
-  debug:
-    profiles: ["debug"]
-    image: nicolaka/netshoot
-```
-
-```bash
-docker compose --profile debug up -d
-```
-
-## ۷. Override برای Dev
-
-`compose.yaml` + `compose.override.yaml` (خودکار merge) یا:
-
-```bash
-docker compose -f compose.yaml -f compose.prod.yaml up -d
-```
-
-## ۸. Compose در CI
-
-```bash
-docker compose -f compose.yaml -f compose.ci.yaml run --rm test
-```
-
-## ۹. محدودیت‌ها
-
-- Compose V2 موتور Swarm قدیمی را جایگزین نکرد؛ Orchestration Cluster = Swarm/K8s.
-- Secret management سازمانی محدود (Docker Secret در Swarm).
-
-## ۱۰. جمع‌بندی
-
-Compose استاندارد Dev و استقرار کوچک است. فصل ۱۰ Registry و Tag را formal می‌کند.
+**خروجی پایان فصل:** یک فایل کوتاه برای سرویس سفارش و پایگاه می‌نویسید، فرق `depends_on` با سلامت واقعی را می‌گویید، و رمز را داخل فایل متعهدشده جا نمی‌دهید.
 
 ---
 
-**قبلی:** [Networking](08-networking-port-mapping-and-dns.md) | **بعدی:** [مدیریت Image](10-image-management-registries-and-tags.md)
+## فایل هنوز هیچ فرایندی را شروع نکرده است
+
+تا این‌جا دو `docker run` جدا داشتید: یکی برای پایگاه با حجم نام‌دار، یکی برای سفارش با نگاشت پورت و شبکه. Compose همان قصد را در یک فایل می‌نویسد. تا وقتی `docker compose up` را نزده‌اید، این فایل فقط متن است. هیچ سوکتی گوش نمی‌دهد و مشتری ۴۲ هنوز به جایی نمی‌رسد. با `up`، موتور پروژه را می‌خواند، شبکهٔ پیش‌فرض همان پروژه را می‌سازد، حجم‌ها را اگر نباشند می‌سازد، و برای هر سرویس کانتینر را طبق تصویر یا build بالا می‌آورد. نام سرویس، نام DNS داخل همان شبکه است. سفارش به میزبان `db` وصل می‌شود چون سرویس را `db` نامیده‌اید، نه چون پورت را روی لپ‌تاپ باز کرده‌اید.
+
+اگر سرویس `build` داشته باشد، `up` قبل از اجرا تصویر را از Dockerfile می‌سازد. اگر فقط `image` داشته باشد، تصویر باید از قبل محلی یا قابل کشیدن از رجیستری باشد. قاطی کردن این دو یعنی یا ساخت بی‌دلیل طولانی، یا اجرای تصویری که کد امروز را ندارد. برای توسعه، often کد را با bind mount سوار می‌کنید تا هر ذخیره بدون ساخت کامل تصویر دیده شود. برای اجرایی که باید قابل تکرار باشد، تصویر ساخته‌شده منبع حقیقت است و mount کد تولید را دور می‌زند.
+
+متغیرها از محیط پوسته، از فایل `.env` کنار پروژه، یا از `env_file` داخل سرویس می‌آیند. Compose خودش `.env` را برای جانشانی داخل فایل می‌خواند. رمز پایگاه اگر در فایل Compose متعهد شود، در تاریخچهٔ گیت می‌ماند حتی بعد از پاک کردن خط. مقدار واقعی باید از محیط یا فایل نادیده‌گرفته‌شده بیاید و داخل مخزن فقط نام متغیر بماند.
+
+## ترتیب بالا آمدن با آماده بودن یکی نیست
+
+`depends_on` می‌گوید کانتینر پایگاه را قبل از کانتینر سفارش بساز. این یعنی فرایند پایگاه شروع شده، نه این‌که PostgreSQL هنوز آمادهٔ پذیرش اتصال است. سفارش اگر همان ثانیه وصل شود، اتصال رد می‌شود و اگر برنامه دوباره تلاش نکند، کانتینر سفارش می‌میرد در حالی که پایگاه چند ثانیه بعد سالم است. شرط سلامت یعنی یک بررسی داخل کانتینر پایگاه، مثلاً آمادگی سوکت، و سفارش فقط بعد از آن بررسی بالا بیاید یا خودش تلاش مجدد داشته باشد. بدون این فاصله، شکست را به‌اشتباه به رمز یا به نام میزبان نسبت می‌دهید.
+
+پروفایل‌ها سرویس‌های اختیاری را از `up` معمولی کنار می‌گذارند. ابزار مدیریت پایگاه یا یک تولیدکنندهٔ بار نباید با هر بالا آوردن فروشگاه روشن شود. فایل override توسعه پورت‌های اشکال‌زدایی و mount کد را اضافه می‌کند و فایل اصلی را برای مسیری که به تولید نزدیک‌تر است تمیز نگه می‌دارد.
+
+در CI، `up` همان پروژه را در محیط تمیز اجرا می‌کند، آزمون را می‌زند، و `down -v` شبکه و حجم آزمایش را برمی‌دارد تا سفارش ساختگی مشتری ۴۲ در حجم بعدی نماند. Compose روی یک ماشین هماهنگ‌کننده است، نه زمان‌بند چند میزبان. اگر فردا دو سرور بخواهید، این فایل نیت سرویس‌ها را نگه می‌دارد ولی جای Kubernetes را پر نمی‌کند. اثر پایدار `up` کانتینرهای در حال اجرا و حجم‌های نام‌دار است. `down` بدون `-v` کانتینر را می‌برد و دادهٔ حجم را می‌گذارد. `down -v` دادهٔ آزمایش را هم پاک می‌کند. فصل بعد تصویر ساخته‌شده را با برچسب و رجیستری از این لپ‌تاپ بیرون می‌برد تا ماشین دیگر همان قالب را اجرا کند، نه یک کپی مبهم از پوشه.
+
+---
+
+**قبلی:** [شبکه و Port](08-networking-port-mapping-and-dns.md) | **بعدی:** [Image، Tag و Registry](10-image-management-registries-and-tags.md)

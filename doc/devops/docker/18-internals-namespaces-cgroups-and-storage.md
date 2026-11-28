@@ -1,101 +1,75 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# جزئیات داخلی: Namespace، Cgroup، OverlayFS و runc
+# ۱۸. فضای نام، cgroup، OverlayFS و runc
 
-**پیش‌نیاز:** [فصل ۱](01-prerequisites-linux-and-container-foundations.md)، [فصل ۲](02-what-is-docker-history-and-landscape.md)
+**هدف یادگیری:** از فرمان `docker run` تا پردازهٔ جاوا که به `POST /orders` گوش می‌دهد، بگویید کدام بخش کار، محدودیت دید است و کدام بخش واقعاً یک ماشین جداست.
 
-**خروجی:** درک لایه Kernel تا Docker CLI.
+**پیش‌نیاز:** [فصل ۱۷ — الگوی تولید، پشتیبان و بازگشت](17-production-patterns-and-operations.md)
 
----
-
-**قبلی:** [Production](17-production-patterns-and-operations.md) | **بعدی:** [Swarm و K8s](19-swarm-orchestration-and-kubernetes-bridge.md)
-
-## ۱. Namespaceهای Linux
-
-| Namespace | جداسازی |
-|-----------|---------|
-| PID | درخت Process |
-| NET | Interface، Route، iptables |
-| MNT | Mount point |
-| UTS | hostname |
-| IPC | shared memory |
-| USER | UID/GID mapping |
-| cgroup | (cgroup v2 namespace) |
-
-```bash
-ls -la /proc/SELF/ns/
-```
-
-## ۲. Cgroup v2
-
-محدودیت Memory، CPU، pids:
-
-```bash
-docker run --memory=100m alpine sleep 3600
-# /sys/fs/cgroup/... docker slice
-```
-
-OOM، throttling CPU از Kernel enforce می‌شود.
-
-## ۳. OverlayFS
-
-Storage driver پیش‌فرض **overlay2**:
-
-- Lower layers: Image (read-only)
-- Upper: Writable layer Container
-- Merged: view واحد
-
-Copy-on-Write هنگام modify فایل lower.
-
-```bash
-docker info | grep Storage
-```
-
-## ۴. runc و OCI bundle
-
-```bash
-# مفهومی — runc مستقیم
-runc run mycontainer
-```
-
-Bundle شامل `config.json` (OCI spec) و `rootfs`.
-
-## ۵. containerd
-
-- Pull/Push Image
-- Snapshotter (overlayfs)
-- اجرای runc
-
-```bash
-ctr -n moby containers list   # نیاز root — فقط آموزشی
-```
-
-## ۶. Docker Daemon
-
-API HTTP روی `/var/run/docker.sock` — Build، Network، Volume plugin.
-
-## ۷. مقایسه با VM
-
-Container Process معمولی Host با محدودیت View — Hypervisor و Guest Kernel ندارد.
-
-## ۸. ابزار مطالعه
-
-```bash
-docker run --rm -it alpine
-# در Host دیگر terminal:
-ps aux | grep sleep
-ls -la /proc/PID/root
-```
-
-## ۹. جمع‌بندی
-
-Docker = UX روی Namespace + Cgroup + OverlayFS + runc. فصل ۱۹ Orchestration.
+**خروجی پایان فصل:** فضای نام، cgroup، لایهٔ نوشتنی، و زنجیرهٔ دیمون تا runc را در مسیر بالا آمدن سرویس سفارش از هم جدا می‌کنید و می‌دانید چرا این پردازه در فهرست پردازه‌های میزبان دیده می‌شود.
 
 ---
 
-**قبلی:** [Production](17-production-patterns-and-operations.md) | **بعدی:** [Swarm و K8s](19-swarm-orchestration-and-kubernetes-bridge.md)
+## کانتینر یک هستهٔ مهمان ندارد
+
+ماشین مجازی هستهٔ خودش را دارد و هایپروایزر سخت‌افزار را تقسیم می‌کند. کانتینر این کار را نمی‌کند. پردازهٔ سرویس سفارش یک پردازهٔ معمولی میزبان است که دیدش به درخت پردازه، شبکه، نقطهٔ سوار، و نام میزبان محدود شده است. مشتری ۴۲ این تفاوت را در پاسخ HTTP نمی‌بیند. شما وقتی می‌بینید که روی میزبان `ps` بزنید و جاوا را کنار بقیهٔ پردازه‌ها ببینید، یا وقتی یک نشت حافظه بدون سقف، میزبان را تحت فشار بگذارد. جداسازی، فیلتر دید و سقف مصرف است، نه دیوار یک کامپیوتر دوم.
+
+فضای نام (namespace) همان فیلتر دید است. فضای PID درخت پردازه را جدا می‌کند تا برنامه داخل کانتینر خودش را پردازهٔ ۱ ببیند، در حالی که میزبان شمارهٔ دیگری می‌بیند. فضای شبکه رابط، مسیر، و قواعد را جدا می‌کند تا درگاه ۸۰۸۰ داخل کانتینر با درگاه میزبان یکی نباشد مگر اینکه صریح منتشرش کنید. فضای سوار، نقطهٔ اتصال فایل را جدا می‌کند. UTS نام میزبان را جدا می‌کند. IPC حافظهٔ مشترک بین پردازه‌هایی را جدا می‌کند که نباید هم را ببینند. فضای کاربر، شناسهٔ کاربر داخل کانتینر را به شناسه‌ای روی میزبان نگاشت می‌کند. ریشهٔ داخل کانتینر الزاماً ریشهٔ میزبان نیست، اگر این نگاشت روشن باشد.
+
+```bash
+ls -la /proc/self/ns/
+```
+
+این فهرست، نوع فضای نام پردازهٔ جاری را نشان می‌دهد. اگر دو پردازه به یک inode فضای نام اشاره کنند، همان دید را دارند. `docker exec` برای همین داخل دید کانتینر می‌رود: پردازهٔ تازه به فضای نام موجود می‌پیوندد، نه اینکه ماشین تازه‌ای بسازد.
+
+## سقف را هسته اعمال می‌کند، نه شعار دستور
+
+cgroup نسخهٔ ۲ گروه‌بندی پردازه‌ها برای حساب و سقف است. `--memory` و `--cpus` در نهایت به گرهٔ cgroup همان کانتینر نوشته می‌شوند و هسته اجرا را مجبور می‌کند. اگر سرویس سفارش از سقف حافظه بگذرد، کشندهٔ حافظه همان گروه را هدف می‌گیرد و کد خروجی شبیه ۱۳۷ می‌شود. اگر پردازنده را زیاد بخواهد، زمانش فشرده می‌شود و درخواست ۴۲ کند می‌شود، نه اینکه هستهٔ مهمان جداگانه‌ای زمان بخرد. مسیر زیر `/sys/fs/cgroup` نمای همین گروه‌هاست. داکر این فایل‌ها را از روی پرچم‌های شما می‌سازد.
+
+لایهٔ ذخیره‌سازی چیز دیگری است. درایور پیش‌فرض overlay2 لایهٔ تصویر را فقط‌خواندنی زیر کار می‌گذارد و یک لایهٔ بالایی نوشتنی برای همان کانتینر می‌سازد. نمای ادغام‌شده چیزی است که پردازه به‌صورت یک درخت فایل می‌بیند. نوشتن روی فایلی که در لایهٔ پایین است، کپی هنگام نوشتن (copy-on-write) را راه می‌اندازد: نسخهٔ قابل‌نوشتن فقط برای آن کانتینر در لایهٔ بالا می‌آید و تصویر اصلی عوض نمی‌شود. حذف کانتینر لایهٔ بالا را دور می‌ریزد. volume چون سوار جداگانه‌ای است در این لایه نیست و برای همین پایگاه فروشگاه باید آن‌جا باشد، نه در فایل‌سیستم ریشهٔ کانتینر.
+
+```bash
+docker info | grep -i storage
+```
+
+اگر این خط overlay2 نباشد، رفتار کش و کپی ممکن است فرق کند، ولی مدل ذهنی پایینِ فقط‌خواندنی و بالای نوشتنی همان است. `docker history` که در ساخت چندمرحله‌ای دیدید، لایه‌های پایین را نشان می‌دهد. لایهٔ بالا در تاریخچهٔ تصویر نیست، چون مال یک اجراست نه مال برچسب.
+
+## از سوکت دیمون تا runc
+
+فرمان شما با دیمون حرف می‌زند. API روی سوکت `/var/run/docker.sock` ساخت تصویر، شبکه، و افزونهٔ volume را انجام می‌دهد. دیمون خودش هر پردازه را با قلاب‌های هسته راه نمی‌اندازد. containerd کشیدن تصویر و نمای لحظه‌ای فایل را مدیریت می‌کند و اجرای کانتینر را به runc می‌سپارد. runc مشخصات OCI را می‌خواند: یک `config.json` به‌علاوهٔ ریشهٔ فایل. آن مشخصات می‌گوید کدام فضای نام، کدام سقف، و کدام فرمان. بعد runc پردازه را شروع می‌کند و کنار می‌رود. پردازهٔ جاوا فرزند میزبان است، نه فرزند دائمی runc.
+
+این زنجیره را برای اشکال‌زدایی به یاد داشته باشید، نه برای دور زدن ابزار. اگر `docker run` خطا بدهد، ممکن است دیمون نرسیده باشد به runc. اگر پردازه فوراً بمیرد، runc کارش را کرده و مشکل در فرمان یا فایل داخل ریشه است. دیدن پردازه روی میزبان و نگاه کردن به `/proc/PID/root` همان درخت فایل ادغام‌شده را از بیرون نشان می‌دهد. این دیدِ میزبان است. داخل کانتینر، فضای نام سوار همان درخت را به‌صورت ریشهٔ خودش نشان می‌دهد.
+
+ابزار سطح پایین مثل `ctr` یا `runc` مستقیم، همان مراحل را بدون UX داکر نشان می‌دهند و به دسترسی مدیر نیاز دارند. برای فهم مسیر کافی است بدانید وجود دارند. سرویس سفارش را با آن‌ها در تولید راه نیندازید. برچسب، سلامت، و لاگ را خط لوله و دیمون باید یک‌دست نگه دارند. اگر گاهی از کنار داکر پردازه بسازید، سقف و جمع‌آوری لاگ از همان مسیر خارج می‌شوند و حادثهٔ فصل قبل نیمی از شواهد را گم می‌کند.
+
+پس داکر یک تجربهٔ دستوری است روی چهار سازوکار: فضای نام برای دید، cgroup برای سقف، OverlayFS برای فایل، و runc برای شروع پردازه طبق مشخصات OCI. هیچ‌کدام هستهٔ دوم نمی‌سازند. فصل بعد وقتی یک میزبان کم است، همین تصویر OCI را روی چند میزبان تکرار می‌کند. ارکستراسیون، پردازه را جادویی نمی‌کند. تصمیم می‌گیرد چند رونوشت از همین زنجیره، روی کدام میزبان، بالا باشد.
+
+---
+
+**قبلی:** [الگوی تولید و عملیات](17-production-patterns-and-operations.md) | **بعدی:** [از یک میزبان به خوشه](19-swarm-orchestration-and-kubernetes-bridge.md)

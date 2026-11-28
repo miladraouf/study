@@ -26,222 +26,34 @@
  }
 </style>
 
-# ۱۳. GitLab CI، Jenkins و مقایسهٔ Platformها
+# ۱۳. مدل خط لوله یکی است؛ نحو سکوی سازمان عوض می‌شود
 
-مفاهیم فصل‌های قبل Platform-agnostic بودند. این فصل ترجمهٔ همان مفاهیم به GitLab CI و Jenkins است و جدول انتخاب می‌دهد تا ابزار را با مد عوض نکنید.
+**هدف یادگیری:** بگویید رویداد، job، مصنوع، و دروازه روی گیت‌لب و جنکینز چه نامی دارند، و چرا دو خط لولهٔ موازی بدون تاریخ پایان فقط هزینه است.
 
-**هدف یادگیری:** `.gitlab-ci.yml` و Jenkinsfile را در حد خواندن و نوشتن اسکلت بشناسید؛ تفاوت Runner/Agent، Include و Plugin را بگویید؛ برای یک تیم فرضی Platform مناسب پیشنهاد دهید.
+**پیش‌نیاز:** [فصل ۱۲ — تحویل و استقرار](12-continuous-delivery-vs-deployment.md)
 
-**پیش‌نیاز:** [فصل ۵](05-yaml-and-first-github-actions-pipeline.md) و [فصل ۱۲](12-continuous-delivery-vs-deployment.md)
-
-**خروجی پایان فصل:** یک Pipeline سه‌Jobی را در ذهن به Actions، GitLab و Jenkins ترجمه می‌کنید و Trade-off هر کدام را لیست می‌کنید.
-
-**قبلی:** [فصل ۱۲ — Delivery در برابر Deployment](12-continuous-delivery-vs-deployment.md) | **بعدی:** [فصل ۱۴ — Versioning و Changelog](14-versioning-semver-and-changelog.md)
+**خروجی پایان فصل:** مغز را در فرمان‌های مخزن نگه می‌دارید و پوستهٔ سکو را طوری انتخاب می‌کنید که مخزن و هویت سازمان همان‌جا باشد.
 
 ---
 
-## ۱۳.۱ چرا مقایسه لازم است؟
+## اگر فرمان‌ها در مخزن باشند، تعویض سکو پوسته است
 
-تیم‌ها اغلب دو بار CI می‌نویسند: یک‌بار «هرچه GitHub Actions در آموزش بود»، یک‌بار وقتی سازمان GitLab یا Jenkins دارد. مدل ذهنی (رویداد، Job، Artifact، Gate) ثابت است؛ نحو و اکوسیستم فرق می‌کند.
+تیم‌ها اغلب دو بار خط لوله می‌نویسند. یک‌بار هرچه آموزش میزبان گفته و یک‌بار وقتی سازمان گیت‌لب یا جنکینز دارد. مدل ذهنی ثابت است. رویداد بیدار می‌کند، job جدا اجرا می‌شود، مصنوع عبور می‌کند، دروازه استقرار را نگه می‌دارد. نحو و اینکه چه کسی runner را وصله می‌کند فرق می‌کند. معیار انتخاب این است که مخزن کجاست، شبکه عمومی است یا داخل سازمان، داده باید کجا بماند، چه کسی افزونه را وصله می‌کند، و آیا بازار اقدام آماده دارید یا تصویر و اسکریپت خالص می‌خواهید.
 
-معیار مقایسهٔ مفید:
+روی گیت‌لب فایل ریشه همان قرارداد است. مرحلهٔ آزمون موازی است و ساخت بعد از آن. مصنوع مسیر و عمر دارد. محیط تمرین نام و نشانی دارد. قانون می‌گوید فقط شاخهٔ اصلی مستقر شود. job دستی روی تولید معادل تأیید تحویل است. متغیر محافظت‌شده فقط روی شاخهٔ محافظت‌شده تزریق می‌شود، شبیه راز محیط. قوت این سکو این است که خط لوله، رجیستری، محیط، و درخواست ادغام در یک محصول‌اند. خط لولهٔ فرزند برای مخزن بزرگ به درد می‌خورد. اگر از قبل گیت‌لب خودمیزبان دارید، خط لولهٔ دوم روی میزبان دیگر فقط پل مهاجرت است.
 
-| معیار | سؤال |
-|--------|------|
-| Repo کجاست | GitHub / GitLab / Bitbucket / Git داخلی |
-| شبکه | SaaS عمومی یا On-prem اجباری |
-| Compliance | Audit، نگهداری داده در کشور |
-| هزینهٔ نگهداری | چه کسی Plugin و Runner را Patch می‌کند |
-| اکوسیستم | Marketplace Action در برابر Image Docker خالص |
+جنکینز روی ماشین یا خوشهٔ خودتان است و قراردادش فایل داخل مخزن است. عامل با برچسب همان runner است. آزمون‌ها موازی می‌شوند و استقرار وقتی شاخه اصلی است. قوتش این است که پشت دیوار شبکه می‌ماند و به خدمت ابری گیت وابسته نیست. هزینه‌اش این است که شما صاحب سکو هستید. پشتیبان خانهٔ کنترلر، سنجاق افزونه، و امنیت خود کنترلر کار روزانه‌اند. کنترلر نباید job نامطمئن را روی خودش اجرا کند. عامل جدا است. کتابخانهٔ مشترک اگر بی‌نسخه باشد یک تغییر صد خط لوله را می‌شکند. تعریف کلیکی قدیمی را به فایل مخزن بیاورید. نمای آبی فقط رابط است.
 
----
+## قالب مرکزی بدون نسخه، صد مخزن را با هم قرمز می‌کند
 
-## ۱۳.۲ GitLab CI — همان Pipeline نزدیک Merge Request
+سکوهای دیگر را با همان سؤال کوتاه کنید. اگر هویت و مخزن روی اکوسیستم مایکروسافت است، خط لولهٔ همان‌جا در فهرست کوتاه است. اگر ارکستر ابری و عامل روی شبکهٔ خودتان لازم است، الگوی ترکیبی در فهرست است. تاریخچهٔ دات‌نت در سازمان گاهی ابزار همان فروشنده را طبیعی می‌کند. کد روی میزبان دیگر یعنی خط لولهٔ همان میزبان، نه اینکه اول بروید جای دیگر. معیار محبوبیت شبکهٔ اجتماعی نیست.
 
-فایل ریشه: `.gitlab-ci.yml`.
+ترجمهٔ یک خط لولهٔ سه‌jobی این است. lint و آزمون موازی، بعد ساخت. روی اکشن‌ها وابستگی با `needs` است. روی گیت‌لب مرحله آزمون موازی است و ساخت مرحلهٔ بعد. روی جنکینز موازی داخل همان مرحله است. تصویر زبان یا ابزار نصب است یا تصویر job. مصنوع بارگذاری یا بایگانی است. بررسی درخواست ادغام همان دروازه است با نام محصول. اگر `npm run` و اسکریپت استقرار در مخزن بمانند، تعویض سکو عمدتاً پوسته است. این همان دلیلی است که فصل کیفیت فرمان‌ها را منبع حقیقت گذاشت.
 
-```yaml
-stages:
-  - test
-  - build
-  - deploy
+قالب مشترک همهٔ سکوها خطر واحد دارد. گردش‌کار قابل‌فراخوانی، شامل کردن پروژهٔ دیگر، یا کتابخانهٔ مشترک اگر نسخه و یادداشت تغییر نداشته باشند، یک اصلاح مرکزی همه را قرمز می‌کند. نسخهٔ معنایی برای قالب اجباری است نه تزئین.
 
-variables:
-  NODE_VERSION: "20"
-
-lint:
-  stage: test
-  image: node:20
-  script:
-    - npm ci
-    - npm run lint
-
-unit:
-  stage: test
-  image: node:20
-  script:
-    - npm ci
-    - npm test
-
-build:
-  stage: build
-  image: node:20
-  script:
-    - npm ci
-    - npm run build
-  artifacts:
-    paths:
-      - dist/
-    expire_in: 7 days
-
-deploy-staging:
-  stage: deploy
-  script:
-    - ./scripts/deploy.sh staging
-  environment:
-    name: staging
-    url: https://staging.example.com
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  when: on_success
-```
-
-تطبیق واژگان:
-
-| GitHub Actions | GitLab CI |
-|----------------|-----------|
-| Workflow file | `.gitlab-ci.yml` + `include` |
-| Job `runs-on` | Runner Tag + `image` |
-| `needs` | `needs` / Stage |
-| `environment` + reviewers | `environment` + Protected + Manual |
-| `secrets` | CI/CD Variables (Masked, Protected) |
-| `workflow_dispatch` | `when: manual` / Run pipeline |
-| Marketplace Actions | اغلب `image` + `script` یا Component |
-
-نقاط قوت GitLab: Pipeline، Registry، Environment، Merge Request در یک محصول؛ `rules` قدرتمند؛ Child Pipeline برای Monorepo.
-
-`when: manual` روی Job Prod معادل Approval Delivery است.
-
-Protected Variable فقط روی Protected Branch تزریق می‌شود — مشابه Environment Secret.
+تیم کوچک با مخزن روی گیت‌هاب از همان اکشن‌ها شروع می‌کند. سازمان با گیت‌لب از قبل، خط لولهٔ گیت‌لب را ادامه می‌دهد نه اکشن موازی. جایی که خدمت ابری مجاز نیست، جنکینز یا runner داخلی یا عامل ترکیبی است. چندصد مخزن با سیاست واحد مال فصل معماری سکو است و قالب نسخه‌دار می‌خواهد. دو خط لولهٔ هم‌زمان فقط تا تاریخ مهاجرت قابل دفاع است. آن تاریخ را بنویسید. فصل بعد می‌گوید شمارهٔ نسخه روی همین مصنوع چه قراردادی با انسان و رجیستری دارد، مستقل از اینکه فایل گردش‌کار مال کدام سکوست.
 
 ---
 
-## ۱۳.۳ Jenkins — انعطاف و هزینهٔ مالکیت
-
-Jenkins روی سرور خودتان (یا Kubernetes) اجرا می‌شود. Pipeline as Code با `Jenkinsfile`.
-
-Declarative نمونه:
-
-```groovy
-pipeline {
-  agent any
-  options {
-    timestamps()
-  }
-  stages {
-    stage('Test') {
-      parallel {
-        stage('Lint') {
-          steps { sh 'npm ci && npm run lint' }
-        }
-        stage('Unit') {
-          steps { sh 'npm ci && npm test' }
-        }
-      }
-    }
-    stage('Build') {
-      steps { sh 'npm ci && npm run build' }
-    }
-    stage('Deploy staging') {
-      when { branch 'main' }
-      steps { sh './scripts/deploy.sh staging' }
-    }
-  }
-}
-```
-
-ویژگی‌ها:
-
-- Agent (برچسب ماشین‌ها) معادل Runner؛
-- Plugin برای همه‌چیز — و منبع اصلی درد Patch و CVE؛
-- Shared Library برای منطق مشترک (قدرتمند و اگر بی‌نسخه باشد شکننده)؛
-- UI تاریخی Job کلیکی هنوز در سازمان‌ها هست؛ از آن به Jenkinsfile مهاجرت کنید.
-
-نقاط قوت: پشت فایروال، هر ابزاری، بدون وابستگی به SaaS Git.
-
-نقاط ضعف: شما Platform Engineer هستید؛ Backup Jenkins Home، Plugin pin، امنیت Controller حیاتی است. Controller نباید Jobهای غیرقابل‌اعتماد را روی خودش اجرا کند (Agent جدا).
-
-Blue Ocean و Pipeline view فقط UIاند.
-
----
-
-## ۱۳.۴ Azure DevOps، CircleCI، Buildkite، TeamCity
-
-اشارهٔ کوتاه برای انتخاب، نه آموزش کامل:
-
-| Platform | چه زمانی وارد کوتاه‌لیست شود |
-|----------|-------------------------------|
-| Azure Pipelines | سازمان روی Azure DevOps / Microsoft ecosystem |
-| CircleCI | SaaS سریع، Orb، Docker محور |
-| Buildkite | Hybrid: Orchestrator ابری، Agent روی ماشین شما (شبکهٔ سخت) |
-| TeamCity | تاریخچهٔ .NET/JetBrains در سازمان |
-| Bitbucket Pipelines | کد روی Bitbucket Cloud |
-| Gitea/Gogs Actions یا Woodpecker | Self-host سبک |
-
-معیار نه «کدام در توییتر محبوب است» بلکه کجا Repo و Identity (SSO) شماست.
-
----
-
-## ۱۳.۵ جدول ترجمهٔ یک Pipeline سه Jobی
-
-هدف: lint ∥ test → build
-
-| | Actions | GitLab | Jenkins |
-|--|---------|--------|---------|
-| تعریف | دو Job + `needs` روی build | `stage: test` موازی، بعد `build` | `parallel` داخل `stage('Test')` |
-| تصویر Node | `setup-node` یا `container` | `image: node:20` | Agent Docker یا ابزار روی Node |
-| Artifact | `upload-artifact` | `artifacts: paths` | `archiveArtifacts` |
-| PR Check | GitHub Checks | Merge request pipeline | Branch source plugin / Multibranch |
-
-اگر اسکریپت‌های `npm run *` و `scripts/deploy.sh` را در Repo نگه دارید، تعویض Platform عمدتاً **پوسته** است نه مغز. این یکی از دلایل Makefile/`package.json` به‌عنوان منبع حقیقت در فصل ۶ بود.
-
----
-
-## ۱۳.۶ Include، Template و انفجار پیچیدگی
-
-همهٔ Platformها Template دارند:
-
-- GitHub: reusable workflow / composite؛
-- GitLab: `include: project:` / CI Catalog؛
-- Jenkins: Shared Libraries.
-
-خطر یکسان: Template مرکزی بدون نسخه، یک تغییر، صد Pipeline قرمز. SemVer و Changelog برای Template اجباری است.
-
----
-
-## ۱۳.۷ انتخاب برای تیم‌های مختلف
-
-| موقعیت | پیشنهاد شروع |
-|---------|----------------|
-| Repo روی GitHub، تیم کوچک | GitHub Actions |
-| GitLab Self-managed از قبل | GitLab CI نه Actions موازی |
-| هواگپ / رگولاتوری بدون SaaS | Jenkins یا GitLab+Runner داخلی یا Buildkite Agent |
-| چندصد Repo و سیاست واحد | Template مرکزی + Platform تیم (فصل ۲۱) |
-
-دو CI موازی (Jenkins و Actions) فقط به‌عنوان پل مهاجرت قابل دفاع است؛ مقصد را تاریخ بزنید.
-
----
-
-## ۱۳.۸ آنچه عمداً عمیق نشد
-
-- تمام کلیدواژه‌های GitLab `rules`؛
-- Scripted Pipeline کامل Groovy؛
-- قیمت دقیق دقیقهٔ SaaS (مدام عوض می‌شود).
-
-مستند Vendor را برای Syntax نهایی بخوانید؛ مدل ذهنی را از این مجموعه.
-
----
-
-**جمع‌بندی:** Actions، GitLab CI و Jenkins هر سه رویداد → Job → Artifact → Environment را پیاده می‌کنند. انتخاب با محل کد، شبکه و توان نگهداری است. مغز Pipeline را در اسکریپت Repo بگذارید تا پوسته قابل تعویض بماند.
-
-**قبلی:** [فصل ۱۲ — Delivery در برابر Deployment](12-continuous-delivery-vs-deployment.md) | **بعدی:** [فصل ۱۴ — Versioning و Changelog](14-versioning-semver-and-changelog.md)
+**قبلی:** [تحویل و استقرار](12-continuous-delivery-vs-deployment.md) | **بعدی:** [نسخه و یادداشت تغییر](14-versioning-semver-and-changelog.md)

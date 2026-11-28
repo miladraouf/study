@@ -1,109 +1,57 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Volume، Bind Mount و Persistence (ماندگاری داده)
+# ۷. Volume، Bind Mount و ماندگاری داده
 
-**Volume** و **Bind Mount** دو راه اتصال Storage (ذخیره‌سازی) به Container هستند.
+**هدف یادگیری:** بدانید نوشتن داخل کانتینر با مرگ فرایند از بین می‌رود و دادهٔ سفارش را کجا بگذارید که `rm` پاکش نکند.
 
-**پیش‌نیاز:** [فصل ۶](06-dockerfile-building-images.md)
+**پیش‌نیاز:** [فصل ۶ — Dockerfile](06-dockerfile-building-images.md)
 
-**خروجی پایان فصل:** انتخاب درست Volume/Bind Mount برای Dev و Production.
-
----
-
-**قبلی:** [Dockerfile](06-dockerfile-building-images.md) | **بعدی:** [Networking](08-networking-port-mapping-and-dns.md)
-
-## ۱. چرا Persistence؟
-
-Writable Layer Container با `docker rm` از بین می‌رود. دیتابیس، Upload و Config باید بیرون Container نگه داشته شوند.
-
-## ۲. انواع Mount
-
-| نوع | مدیریت | کاربرد |
-|-----|--------|--------|
-| **Volume** | Docker | Production، دادهٔ سرویس |
-| **Bind Mount** | User مسیر Host | Dev، Config |
-| **tmpfs** | RAM | Secret موقت، Cache |
-
-## ۳. Volume
-
-```bash
-docker volume create pgdata
-docker run -d --name db \
-  -e POSTGRES_PASSWORD=secret \
-  -v pgdata:/var/lib/postgresql/data \
-  postgres:16-alpine
-```
-
-```bash
-docker volume ls
-docker volume inspect pgdata
-```
-
-## ۴. Bind Mount
-
-```bash
-docker run -d --name web \
-  -v /home/user/project:/app \
-  -p 3000:3000 \
-  myapp:dev
-```
-
-Windows/WSL: مسیر WSL را ترجیح دهید.
-
-## ۵. Named Volume در برابر Anonymous
-
-- **Named:** `pgdata:/path` — قابل Backup و Share.
-- **Anonymous:** Hash تصادفی — با `--rm` ممکن است orphan شود.
-
-## ۶. Backup ساده Volume
-
-```bash
-docker run --rm \
-  -v pgdata:/data \
-  -v $(pwd):/backup \
-  alpine tar czf /backup/pgdata-backup.tar.gz -C /data .
-```
-
-## ۷. Permission و UID
-
-PostgreSQL و بسیاری سرویس‌ها UID خاص می‌خواهند. Bind Mount با Owner ناسازگار → Permission denied.
-
-راه‌حل‌ها:
-
-- Volume به‌جای Bind در Production؛
-- `chown` در Entrypoint (با احتیاط)؛
-- `--user` هماهنگ با Host.
-
-## ۸. Compose (پیش‌نمای)
-
-```yaml
-services:
-  db:
-    image: postgres:16-alpine
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-volumes:
-  pgdata:
-```
-
-جزئیات در فصل ۹.
-
-## ۹. خطاهای رایج
-
-- داده در Writable Layer فرض شده؛
-- Bind Mount کل پروژه روی `/app` در Production؛
-- Backup تست‌نشده؛
-- Volume orphan پس از `docker compose down` بدون `-v`.
-
-## ۱۰. جمع‌بندی
-
-Volume برای دادهٔ ماندگار؛ Bind Mount برای Dev. فصل ۸ Networking سرویس‌ها را به هم وصل می‌کند.
+**خروجی پایان فصل:** برای پایگاه یا فایل فاکتور، Volume نام‌دار را از Bind Mount توسعه جدا می‌کنید و می‌گویید UID چرا فایل را غیرقابل‌نوشتن می‌کند.
 
 ---
 
-**قبلی:** [Dockerfile](06-dockerfile-building-images.md) | **بعدی:** [Networking](08-networking-port-mapping-and-dns.md)
+## لایهٔ نوشتنی سفارش را نگه نمی‌دارد
+
+کانتینر پایگاه را با تصویر رسمی بالا می‌آورید و مشتری ۴۲ یک سفارش ثبت می‌کند. ردیف روی دیسکِ همان کانتینر، در لایهٔ Copy-on-Write نوشته می‌شود. `docker stop` حافظه را خالی می‌کند ولی فایل‌ها هنوز هستند و `start` همان داده‌ها را می‌بیند. `docker rm` لایهٔ نوشتنی را با خود کانتینر دور می‌ریزد. تصویر پایه دست‌نخورده می‌ماند و ردیف سفارش دیگر وجود ندارد. این رفتار درستِ قالب است و برای دادهٔ فروشگاه فاجعه است. Persistence (ماندگاری) یعنی مسیر نوشتن را به جایی وصل کنید که چرخهٔ حیاتش به کانتینر گره نخورده باشد.
+
+Volume (حجم) را خود Docker روی دیسک میزبان مدیریت می‌کند، معمولاً زیر دادهٔ دیمون، و شما با نام صدا می‌زنید: `docker volume create shop-pg` و سپس `-v shop-pg:/var/lib/postgresql/data`. کانتینر که پاک شود حجم می‌ماند. کانتینر تازهٔ همان تصویر اگر همان نام حجم را سوار کند، دادهٔ قبلی را می‌بیند. حجمِ بی‌نام با یک run ساخته می‌شود و پیدا کردنش سخت است؛ برای دادهٔ سفارش نام‌دار بنویسید. Backup یعنی محتوا را از کانتینری که حجم را سوار کرده بیرون ببرید، یا ابزار خود پایگاه را اجرا کنید، نه اینکه پوشهٔ تصویر را کپی کنید.
+
+Bind Mount مسیر دقیق میزبان را به مسیر داخل کانتینر وصل می‌کند، مثلاً کد منبع روی لپ‌تاپ به `/app`. هر ذخیره در ویرایشگر همان فایل داخل کانتینر است. برای توسعهٔ سرویس سفارش سریع است. برای دادهٔ تولید خطرناک است، چون مسیر میزبان به ماشین و چیدمان دیسک وابسته است و پاک کردن پوشهٔ پروژه داده را هم می‌برد. حجم نام‌دار این وابستگی را پشت نام پنهان می‌کند.
+
+## مالک فایل و مرز پشتیبان
+
+فرایند داخل کانتینر یک UID عددی دارد. اگر تصویر با کاربر غیرریشه اجرا شود و حجم را اولین بار ریشه ساخته باشد، برنامهٔ سفارش حق نوشتن فاکتور را ندارد و درخواست ۴۲ با خطای دیسک می‌میرد در حالی که پورت باز است. درمان این است که مالک مسیر با همان UID فرایند یکی باشد، نه اینکه برای راحتی کل کانتینر را به ریشه برگردانید. این خطا شبیه باگ SQL نیست؛ مرز فایل‌سیستم است.
+
+حجم، جایگزین پشتیبان بیرون از همان ماشین نیست. اگر دیسک میزبان بمیرد، حجم نام‌دار هم با آن می‌رود. ماندگاری در برابر `rm` غیر از ماندگاری در برابر از دست رفتن میزبان است. برای فروشگاه، نسخهٔ دوم باید جای دیگری باشد. تا آن نسخه را نگیرید، فقط چرخهٔ کانتینر را حل کرده‌اید.
+
+در Compose بعدی همین نام حجم بین سرویس‌ها تکرار می‌شود تا پایگاه و یک کار نگهداری به یک داده برسند. تا آن فصل، همین `run` با `-v` کافی است که ببینید بعد از rm و run تازه، سفارش ۴۲ هنوز هست یا فقط در لایهٔ مرده بوده است. اگر هنوز هست، مسیر را درست وصل کرده‌اید. فصل بعد کاری می‌کند که سرویس سفارش از میزبان و از کانتینر همسایه با نام پیدا شود، نه فقط با پورت تصادفی.
+
+---
+
+**قبلی:** [Dockerfile](06-dockerfile-building-images.md) | **بعدی:** [شبکه و Port](08-networking-port-mapping-and-dns.md)

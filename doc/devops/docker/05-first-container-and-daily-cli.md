@@ -1,123 +1,59 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# اولین Container و Workflow روزانهٔ CLI
+# ۵. اولین کانتینر و فرمان‌های روزانه
 
-این فصل فرمان‌های پرکاربرد **Docker CLI** را با مثال عملی آموزش می‌دهد.
+**هدف یادگیری:** یک فرایند را واقعاً بالا بیاورید، از بیرون به پورت سرویس برسید، لاگ را ببینید، و بین توقف فرایند و پاک شدن کانتینر فرق بگذارید.
 
-**پیش‌نیاز:** [فصل ۴](04-core-concepts-images-containers-layers.md)
+**پیش‌نیاز:** [فصل ۴ — Image و Container](04-core-concepts-images-containers-layers.md)
 
-**خروجی پایان فصل:** اجرا، توقف، Log، Exec و پاک‌سازی Container.
-
----
-
-**قبلی:** [مفاهیم هسته](04-core-concepts-images-containers-layers.md) | **بعدی:** [Dockerfile](06-dockerfile-building-images.md)
-
-## ۱. اجرای اولین Container
-
-```bash
-docker run hello-world
-```
-
-```bash
-# nginx در پس‌زمینه با Port Mapping
-docker run -d --name my-nginx -p 8080:80 nginx:1.25-alpine
-curl http://localhost:8080
-```
-
-| Flag | معنی |
-|------|------|
-| `-d` | Detached (پس‌زمینه) |
-| `--name` | نام Container |
-| `-p HOST:CONTAINER` | Port Mapping |
-
-## ۲. مشاهده و نظارت
-
-```bash
-docker ps              # در حال اجرا
-docker ps -a           # همه
-docker logs my-nginx
-docker logs -f --tail 50 my-nginx   # follow
-docker stats my-nginx
-```
-
-## ۳. تعامل با Container
-
-```bash
-# Shell تعاملی
-docker exec -it my-nginx sh
-
-# فرمان یک‌بار
-docker exec my-nginx nginx -t
-```
-
-`-it` = Interactive + TTY.
-
-## ۴. توقف و حذف
-
-```bash
-docker stop my-nginx      # SIGTERM سپس SIGKILL
-docker start my-nginx
-docker restart my-nginx
-docker rm my-nginx
-docker rm -f my-nginx     # force اگر running
-```
-
-## ۵. Pull و Run
-
-```bash
-docker pull redis:7-alpine
-docker run -d --name cache redis:7-alpine
-docker exec cache redis-cli ping
-```
-
-## ۶. Workflow روزانهٔ Developer
-
-```text
-1. pull/build Image
-2. run با Port و Env مناسب
-3. logs / exec برای debug
-4. stop + rm (یا Compose down)
-5. prune دوره‌ای
-```
-
-```bash
-docker system df
-docker container prune
-docker image prune
-```
-
-## ۷. Run موقت (--rm)
-
-```bash
-docker run --rm -it alpine sh
-```
-
-Container با خروج Shell حذف می‌شود — برای آزمایش سریع.
-
-## ۸. خطاهای رایج
-
-| خطا | اقدام |
-|-----|-------|
-| port is already allocated | Port دیگر یا Container قبلی |
-| name already in use | `--name` دیگر یا `docker rm` |
-| pull access denied | Login یا نام Image |
-| container exits (0/non-0) | `docker logs` |
-
-## ۹. تمرین
-
-1. nginx روی Port 9090 اجرا کنید.
-2. با `exec` فایل `/etc/nginx/nginx.conf` را ببینید.
-3. Container را stop، start و سپس rm کنید.
-
-## ۱۰. جمع‌بندی
-
-`run`, `ps`, `logs`, `exec`, `stop/rm` هستهٔ روزمره است. فصل ۶ ساخت Image اختصاصی با Dockerfile را پوشش می‌دهد.
+**خروجی پایان فصل:** برای سرویس سفارش می‌گویید `run` چه ساخته، `ps` چه را نشان نمی‌دهد، و `stop` با `rm` چه فرقی دارد.
 
 ---
 
-**قبلی:** [مفاهیم هسته](04-core-concepts-images-containers-layers.md) | **بعدی:** [Dockerfile](06-dockerfile-building-images.md)
+## از تصویر تا فرایندی که به درخواست گوش می‌دهد
+
+تصویر nginx روی دیسک هنوز هیچ درخواستی را جواب نمی‌دهد. `docker run` تصویر را اگر محلی نباشد می‌کشد، لایهٔ نوشتنی می‌سازد، و فرایند اصلی را شروع می‌کند. `hello-world` عمداً زود تمام می‌شود تا فقط مسیر pull و start را ثابت کند. برای چیزی شبیه ویترین فروشگاه، کانتینر باید زنده بماند: `docker run -d --name shop-web -p 8080:80 nginx:1.25-alpine`. پرچم `-d` یعنی Detached (جدا از ترمینال): کلاینت برمی‌گردد و فرایند در دیمون می‌ماند. `--name` اسم انسانی است. `-p 8080:80` یعنی پورت ۸۰ داخل کانتینر روی پورت ۸۰۸۰ میزبان منتشر شود. تا این نگاشت نباشد، curl روی localhost میزبان به فرایندی که فقط داخل namespace شبکه گوش می‌دهد نمی‌رسد.
+
+اگر پورت میزبان گرفته باشد، run همان اول می‌میرد و هیچ سفارشی سرو نمی‌شود. اگر اسم تکراری باشد، موتور کانتینر قبلی را با کانتینر جدید عوض نمی‌کند؛ باید اسم دیگر بدهید یا قبلی را پاک کنید. این‌ها هنوز شکست اجرا هستند، نه شکست برنامه.
+
+## دیدن، وارد شدن، متوقف کردن
+
+`docker ps` فقط کانتینرهای در حال اجرا را نشان می‌دهد. کانتینری که بلافاصله خارج شده در این فهرست نیست و آدم فکر می‌کند run هیچ کاری نکرده است. `docker ps -a` خارج‌شده‌ها را هم می‌آورد. `docker logs shop-web` خروجی استاندارد همان فرایند است؛ `-f` دنبال کردن زنده است. اگر مشتری ۴۲ به ویترین رسیده و صفحه خالی است، اول logs می‌گوید فرایند بالا آمده یا همان ثانیه مرده، بعد `curl` روی پورت میزبان.
+
+`docker exec -it shop-web sh` یک فرایند دوم داخل همان کانتینر است، نه جایگزین فرایند اصلی. برای تست پیکربندی خوب است. اگر شل را ببندید، nginx نباید بمیرد. `stop` به فرایند اصلی SIGTERM می‌فرستد و اگر نرود SIGKILL. کانتینر می‌ماند و `start` همان لایهٔ نوشتنی را دوباره با فرایند تازه بالا می‌آورد. `rm` وقتی کانتینر ایستاده باشد شیء را پاک می‌کند. `rm -f` حتی در حال اجرا پاک می‌کند. حافظهٔ فرایند در هر stop از بین می‌رود؛ فایل‌های لایهٔ نوشتنی تا rm می‌مانند.
+
+`docker run --rm` با خروج فرایند، کانتینر را هم پاک می‌کند. برای آزمایش پوستهٔ alpine مناسب است. برای سرویس سفارش مناسب نیست، چون با اولین crash اثر دیسکِ همان کانتینر هم می‌رود و logs بعد از rm در دسترس نیست مگر جای دیگری ریخته باشید.
+
+گردش روز این است: تصویر را بکشید یا بسازید، با پورت و نام اجرا کنید، با logs و exec ببینید چرا درخواست ۴۲ جواب نگرفته، بعد stop و در صورت نیاز rm. `docker system df` نشان می‌دهد تصویر و کانتینر مرده چقدر دیسک گرفته‌اند. prune دوره‌ای زباله را می‌برد؛ اگر عجله کنید کانتینر متوقفی را که هنوز لاگ یا فایل موقت لازم داشتید هم می‌برد.
+
+وقتی این چرخه روان شد، هنوز سرویس خودتان تصویر رسمی nginx است. فصل بعد Dockerfile را می‌نویسد تا تصویر، واقعاً برنامهٔ سفارش باشد نه یک ویترین قرضی.
+
+---
+
+**قبلی:** [مفاهیم هسته](04-core-concepts-images-containers-layers.md) | **بعدی:** [Dockerfile و ساخت Image](06-dockerfile-building-images.md)

@@ -26,254 +26,32 @@
  }
 </style>
 
-# ۶. Build، Test، Lint و Quality Gate
+# ۶. سبز بودن باید جلوی ادغام را بگیرد
 
-Pipeline سبز بدون معنای کیفیت، فقط لامپ تزئینی است. این فصل Jobهای کیفیت را لایه‌بندی می‌کند و Quality Gate (دروازهٔ کیفیت) را به Merge وصل می‌کند.
+**هدف یادگیری:** بگویید برای کامیت سرویس سفارش کدام لایهٔ کیفیت باید ادغام را متوقف کند، چرا درصد پوشش به‌تنهایی درستی قیمت را ثابت نمی‌کند، و چرا job سبز بدون حفاظت شاخه تزئین است.
 
-**هدف یادگیری:** Lint، Unit Test، Coverage و Build را در Workflow بچینید؛ بدانید کدام شکست باید Merge را Block کند؛ و گزارش Test را طوری نگه دارید که در UI خوانده شود.
+**پیش‌نیاز:** [فصل ۵ — اولین گردش‌کار](05-yaml-and-first-github-actions-pipeline.md)
 
-**پیش‌نیاز:** [فصل ۵ — اولین Pipeline](05-yaml-and-first-github-actions-pipeline.md)
-
-**خروجی پایان فصل:** یک Workflow چندشغله دارید که Lint و Test اجباری‌اند، Build بعد از آن‌هاست، و شکست Coverage آستانه را قرمز می‌کند.
-
-**قبلی:** [فصل ۵ — YAML و اولین Pipeline](05-yaml-and-first-github-actions-pipeline.md) | **بعدی:** [فصل ۷ — Secret، Variable و Environment](07-secrets-variables-and-protected-environments.md)
+**خروجی پایان فصل:** lint و آزمون را موازی می‌گذارید، ساخت را به موفقیت آن‌ها گره می‌زنید، پایگاه تست را از پایگاه تولید جدا می‌کنید، و همان نام job را روی `main` اجباری می‌کنید.
 
 ---
 
-## ۶.۱ هرم کیفیت داخل CI
+## همان فرمانی که محلی می‌زنید، اینجا هم باید بمیرد یا بگذرد
 
-هر لایه را با هزینه و سیگنال بسنجید:
+اگر CI اسکریپتی جز فرمان Makefile یا `package.json` بزند، دو منبع حقیقت دارید. لپ‌تاپ سبز است و runner قرمز، یا برعکس، و کسی نمی‌داند کدام رفتار سفارش واقعی است. قالب و lint اگر تیم قبولشان کرده باید سریع جلوی اختلاف سلیقه را بگیرند، قبل از اینکه بازبینی انسانی دربارهٔ فاصله بحث کند. آزمون واحد هسته است. ساخت جداست تا «آزمون پاس شد ولی بسته ساخته نمی‌شود» به تولید نرسد. آزمون انتها‌به‌انتها روی هر درخواست ادغام، اگر شکننده باشد، اعتماد به کل چراغ را می‌کشد. دود کوتاه روی درخواست، و سناریوی سنگین روی زمان‌بندی یا بعد از ادغام، این هزینه را جدا می‌کند.
 
-| لایه | باید Block کند؟ | نکته |
-|------|-----------------|------|
-| Format (`prettier`, `gofmt`) | بله، اگر تیم توافق کرده | سریع؛ اختلاف سلیقه را از Review خارج می‌کند |
-| Lint / Typecheck | بله | باگ‌های احمقانه را قبل از Test می‌گیرد |
-| Unit Test | بله | هستهٔ CI |
-| Coverage آستانه | معمولاً بله، با عدد واقع‌بینانه | عدد را بت نکنید؛ مسیرهای حیاتی را بپوشانید |
-| Integration Test | بله برای سرویس‌های وابسته | نیاز به Service Container یا Mock |
-| E2E | روی `main` یا nightly؛ روی هر PR فقط دود | Flaky را قرنطینه کنید |
-| Security Scan | هشدار روی PR، Gate سخت روی `main` | [فصل ۱۷](17-security-supply-chain-oidc-and-secrets.md) |
-| Build | بله | «تست سبز ولی بسته‌بندی می‌شکند» ممنوع |
+پوشش می‌گوید کدام خط اجرا شده، نه اینکه قیمت چای درست است. آستانهٔ واقع‌بینانه روی کد محصول بهتر از عدد نمایشی روی فایل تولیدشده است. بالا بردن درصد با آزمونی که همیشه راست است دروازه را مسخره می‌کند. رها کردن مسیر پرداخت چون سخت است، همان جایی را بی‌حفاظ می‌گذارد که مشتری ۴۲ پول می‌دهد. افت یک درصد روی فایل داستانی نباید درخواست را قرمز کند. مسیر حیاتی را اجباری کنید و گزارش کلی را اطلاع بدانید.
 
-قانون عملی: چیزی که Developer نمی‌تواند محلی در کمتر از یک فرمان اجرا کند، در CI هم پایدار نمی‌ماند. اسکریپت‌های `package.json` / Makefile را منبع حقیقت کنید:
+آزمون یکپارچه اگر به پایگاه نیاز دارد، سرویس جانبی روی همان job بالا می‌آید و سلامت را قبل از آزمون صبر می‌کند. رمز آن پایگاه رمز تست است. نشانی تولید را به job آزمون ندهید. اگر محلی Compose دارید و runner داکر دارد، همان ترکیب را بیاورید تا رفتار دو جا از هم جدا نشود. گزارش آزمون را حتی وقتی خروج غیرصفر است ذخیره کنید. وگرنه درست وقتی شکست را می‌خواهید، فایل گزارش همراه اجرای قرمز نیست.
 
-```json
-{
-  "scripts": {
-    "lint": "eslint .",
-    "test": "node --test",
-    "build": "echo build-ok"
-  }
-}
-```
+## دروازه سیاست ادغام است نه فقط چراغ
 
-CI فقط همان‌ها را صدا می‌زند. دو منبع حقیقت (`npm test` محلی فرق با CI) یعنی Drift.
+lint و آزمون واحد را به هم وابسته نکنید تا موازی بمانند و در رابط معلوم باشد کدام مرده. ساخت را با `needs` به هر دو ببندید تا از کامیت قرمز مصنوع ساخته نشود و بعداً همان مصنوع، نه یک ساخت دوبارهٔ شانسی، به استقرار برود. نام بررسی معمولاً نام job است. حفاظت شاخه باید همان نام‌ها را اجباری کند. اگر بررسی هست و اجباری نیست، عجله ادغام می‌کند. اگر فقط lint اجباری است، آزمون شکسته وارد `main` می‌شود. اگر بررسی اجباری گاهی اصلاً ساخته نشود، ادغام تا ابد قفل می‌ماند. شروع معقول این است که lint و آزمون واحد اجباری باشند و آزمون سنگین زمان‌بندی‌شده بماند.
+
+آزمون شکننده بدون تغییر کد گاهی سبز و گاهی قرمز است. خواب ثابت، ترتیب، ساعت، و دادهٔ مشترک این کار را می‌کنند. فرآیند رسمی «دوباره اجرا کن تا سبز شود» یعنی تیم چراغ را باور نمی‌کند و دروازه مرده است. تکرار محدود فقط برای لایهٔ شبکه‌ای که می‌شناسید قابل بحث است. قرنطینه با مسئلهٔ ثبت‌شده بهتر از قرمز تصادفی روی `main` است. نرخ شکنندگی را بشمارید. اگر همه عادت کنند بررسی را نادیده بگیرند، هیچ آستانه‌ای سفارش را نگه نمی‌دارد.
+
+پس کیفیت در خط لوله یعنی فرمان محلی، لایهٔ هزینه، و سیاست ادغام. لامپ سبز تزئین است تا وقتی بدون آن نتوان به شاخهٔ محافظت‌شده چیزی اضافه کرد. فصل بعد مقدارهایی را جدا می‌کند که این job حق دیدن آن‌ها را دارد و آن‌هایی را که فقط استقرار تولید باید ببیند.
 
 ---
 
-## ۶.۲ الگوی Jobها
-
-```yaml
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-
-  unit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
-  build:
-    needs: [lint, unit]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist-${{ github.sha }}
-          path: dist/
-```
-
-`build` را به `needs` ببندید تا Artifact از کد قرمز ساخته نشود. اگر Lint جدا از Test بشکند، موازی بودن زمان را ذخیره می‌کند و مقصر در UI جدا دیده می‌شود.
-
----
-
-## ۶.۳ گزارش Test (JUnit و UI)
-
-خیلی از Runnerها خروجی متنی کافی است. برای PRهای بزرگ، گزارش XML به GitHub/GitLab کمک می‌کند شکست را فایل/خط نشان دهد.
-
-نمونهٔ ایده (بسته به فریم‌ورک فرق می‌کند):
-
-```yaml
-- name: Test with JUnit reporter
-  run: npm test -- --reporter junit --reporter-options output=junit.xml
-
-- name: Publish test report
-  if: always()
-  uses: actions/upload-artifact@v4
-  with:
-    name: junit
-    path: junit.xml
-```
-
-`if: always()` یعنی حتی اگر تست قرمز شد، گزارش آپلود شود — وگرنه دقیقاً وقتی به فایل نیاز دارید، نیست.
-
-GitHub Check Annotation از بعضی Actionهای گزارش می‌آید؛ الزامی نیست برای شروع.
-
----
-
-## ۶.۴ Coverage به‌عنوان Gate نه به‌عنوان بت
-
-Coverage درصد خطوط اجرا شده است، نه درصد درستی محصول. آستانهٔ معقول برای شروع اغلب پایین‌تر از تبلیغات است (مثلاً ۵۰–۷۰٪ روی پوشهٔ `src` به‌جای ۹۹٪ روی همه چیز از جمله generated code).
-
-الگوی Gate:
-
-```yaml
-- name: Coverage threshold
-  run: npm test -- --coverage --coverageThreshold='{"global":{"lines":60}}'
-```
-
-اگر فریم‌ورک آستانه ندارد، Step جدا با ابزار Coverage همان کار را می‌کند و Exit Code غیرصفر می‌دهد.
-
-دام‌ها:
-
-- بالا بردن درصد با تست بی‌معنی (`expect(true).toBe(true)`)؛
-- نادیده گرفتن فایل‌های حیاتی پرداخت/احراز هویت چون «سخت است»؛
-- قرمز کردن PR به‌خاطر ۱٪ افت روی فایل Storybook.
-
-بهتر: Coverage روی مسیرهای Critical اجباری؛ گزارش کلی اطلاع‌رسانی.
-
----
-
-## ۶.۵ Integration Test و Service Container
-
-اگر تست به Postgres نیاز دارد، GitHub Actions سرویس جانبی می‌دهد:
-
-```yaml
-unit:
-  runs-on: ubuntu-latest
-  services:
-    postgres:
-      image: postgres:16
-      env:
-        POSTGRES_PASSWORD: postgres
-        POSTGRES_DB: app_test
-      ports:
-        - 5432:5432
-      options: >-
-        --health-cmd pg_isready
-        --health-interval 10s
-        --health-timeout 5s
-        --health-retries 5
-  env:
-    DATABASE_URL: postgres://postgres:postgres@localhost:5432/app_test
-  steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: "20"
-        cache: npm
-    - run: npm ci
-    - run: npm test
-```
-
-رمز این Postgres **تست** است نه Production. هرگز Secret واقعی دیتابیس Prod را به Job تست ندهید.
-
-اگر سرویس در Docker Compose محلی شماست، همان Compose را در CI با `docker compose up -d` هم می‌توان آورد — وقتی Docker روی Runner در دسترس است.
-
----
-
-## ۶.۶ Quality Gate یعنی سیاست Merge
-
-Job سبز در Actions کافی نیست مگر GitHub بداند Merge بدون آن ممنوع است.
-
-مسیر (GitHub):
-
-1. Settings → Branches → Branch protection / Ruleset روی `main`؛
-2. Require a pull request before merging؛
-3. Require status checks to pass: نام Jobها مثل `lint`، `unit`، `build`.
-
-نام Check معمولاً **نام Job** است (و اگر Matrix باشد ترکیبی). بعد از اولین اجرای موفق، لیست Checkها در UI پر می‌شود.
-
-تفاوت‌ها:
-
-| حالت | نتیجه |
-|------|--------|
-| Check هست ولی Required نیست | افراد عجله‌ای Merge می‌کنند |
-| Required روی Jobی که `if: false` می‌شود | Merge تا ابد قفل |
-| Required فقط `lint` | تست شکسته Merge می‌شود |
-
-سیاست پیشنهادی شروع: `lint` + `unit` Required؛ `e2e` روی `main` بعد از Merge یا nightly.
-
-جزئیات Trigger و قوانین Branch در [فصل ۸](08-triggers-branching-and-pull-request-checks.md).
-
----
-
-## ۶.۷ Fail-fast در برابر دیدن همهٔ شکست‌ها
-
-به‌صورت پیش‌فرض اگر در Matrix یک سلول بشکند ممکن است بقیه Cancel شوند. برای Debug اول، دیدن **همه** سلول‌های قرمز مفید است:
-
-در سطح Jobهای جدا، یک Lint قرمز مانع اجرای Test موازی نمی‌شود مگر `needs` داشته باشند. `build` را وابسته کنید؛ `lint` و `unit` را نه به هم.
-
-گاهی می‌خواهید با اولین شکست کل Workflow را Cancel کنید تا دقیقهٔ Runner نسوزد — برای Matrix بزرگ منطقی است.
-
----
-
-## ۶.۸ Flaky Test؛ دشمن اعتماد
-
-آزمون شکننده گاهی سبز گاهی قرمز است بدون تغییر کد. علت‌ها: زمان (`sleep`)، ترتیب، شبکه، دادهٔ مشترک، وابستگی به ساعت سیستم.
-
-رفتار غلط: «دوباره Run کن تا سبز شود» به‌عنوان فرآیند رسمی.
-
-رفتار درست:
-
-1. Retry محدود فقط برای لایهٔ شناخته‌شدهٔ شبکه (با احتیاط)؛
-2. قرنطینه (`skip` با Issue) بهتر از قرمز تصادفی روی `main`؛
-3. ثبت flake rate — [فصل ۱۵](15-debugging-failures-and-common-mistakes.md) و ۲۰.
-
-اگر تیم عادت کند Check را Ignore کند، Quality Gate مرده است.
-
----
-
-## ۶.۹ Build بعد از Test
-
-حتی اگر Test به Artifact نیاز ندارد، یک `npm run build` / `mvn package` جدا جلوی «روی لپ‌تاپ TypeScript پاس است، در CI `tsc` می‌شکند» را می‌گیرد. خروجی را Upload کنید تا CD همان را Deploy کند — [فصل ۹](09-artifacts-releases-and-status-badges.md).
-
-برای کتابخانه‌ها، `pack` / Publish خشک (`npm pack`) هم یک Gate است: آیا بسته اصلاً ساخته می‌شود؟
-
----
-
-## ۶.۱۰ چک‌لیست پایان فصل
-
-- [ ] `lint` و `test` اسکریپت محلی دارند و CI همان را صدا می‌زند؛
-- [ ] Jobها موازی‌اند مگر وابستگی واقعی باشد؛
-- [ ] Build به موفقیت کیفیت `needs` دارد؛
-- [ ] Branch protection حداقل یک Check اجباری دارد؛
-- [ ] Integration با DB تستی است نه Prod؛
-- [ ] Coverage آستانهٔ مستند دارد نه عدد تصادفی ۹۹.
-
----
-
-**جمع‌بندی:** کیفیت در CI یعنی همان فرمان‌های محلی با Exit Code، لایه‌بندی هزینه، و Gate روی Branch. لامپ سبز باید به سیاست Merge وصل باشد وگرنه تزئینی است.
-
-**قبلی:** [فصل ۵ — YAML و اولین Pipeline](05-yaml-and-first-github-actions-pipeline.md) | **بعدی:** [فصل ۷ — Secret، Variable و Environment](07-secrets-variables-and-protected-environments.md)
+**قبلی:** [اولین گردش‌کار](05-yaml-and-first-github-actions-pipeline.md) | **بعدی:** [راز، متغیر، و محیط محافظت‌شده](07-secrets-variables-and-protected-environments.md)

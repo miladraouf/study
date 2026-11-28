@@ -2,23 +2,17 @@
  * {
  direction: rtl;
  text-align: right;
- }
-
- h1, h2, h3, h4, h5, h6,
+ } h1, h2, h3, h4, h5, h6,
  p, li, ul, ol, blockquote,
  table, thead, tbody, tr, th, td,
  hr, strong, em, a, span, div {
  direction: rtl;
  text-align: right;
- }
-
- code, pre, kbd, samp {
+ } code, pre, kbd, samp {
  direction: ltr;
  text-align: left;
  unicode-bidi: isolate;
- }
-
- blockquote {
+ } blockquote {
  border-right: 4px solid #ccc;
  border-left: none;
  padding-right: 1em;
@@ -28,455 +22,112 @@
 
 # چه زمانی Microservices؛ Trade-off و سازمان
 
-Microservices راه‌حل همه‌جا نیست. این فصل معیار تصمیم، **Conway's Law (قانون کانوی)**، **Team Topologies (توپولوژی تیم)**، **Cognitive Load (بار شناختی)**، آمادگی Platform و **هزینه** را بررسی می‌کند. خروجی: چک‌لیست بگویید «الان Monolith/Modular کافی است» یا «Microservices توجیه دارد».
+**هدف یادگیری:** شرط‌هایی را بشناسید که شکستن `POST /orders` را توجیه یا رد می‌کنند، و سازمان تیم را قبل از مرز فنی بچینید.
 
-## فهرست مطالب
+**پیش‌نیاز:** [فصل ۱](01-prerequisites-and-distributed-foundations.md) و [فصل ۲](02-monolith-soa-and-microservices-landscape.md).
 
-1. [اهداف یادگیری](#۱-اهداف-یادگیری)
-2. [Microservices کجا کمک می‌کند](#۲-microservices-کجا-کمک-میکند)
-3. [Microservices کجا آسیب می‌زند](#۳-microservices-کجا-آسیب-میزند)
-4. [Conway's Law و Inverse Conway Maneuver](#۴-conways-law-و-inverse-conway-maneuver)
-5. [Team Topologies](#۵-team-topologies)
-6. [Cognitive Load و اندازه تیم](#۶-cognitive-load-و-اندازه-تیم)
-7. [آمادگی Platform و DevOps](#۷-آمادگی-platform-و-devops)
-8. [هزینهٔ مالی و عملیاتی](#۸-هزینهٔ-مالی-و-عملیاتی)
-9. [چک‌لیست تصمیم](#۹-چک‌لیست-تصمیم)
-10. [Strangler Fig به‌عنوان گزینه](#۱۰-strangler-fig-بهعنوان-گزینه)
-11. [سناریوهای تصمیم‌گیری](#۱۱-سناریوهای-تصمیمگیری)
-12. [خطاهای رایج](#۱۲-خطاهای-رایج)
-13. [تمرین‌ها](#۱۳-تمرینها)
-14. [جمع‌بندی](#۱۴-جمعبندی)
-15. [خروجی پایان فصل](#۱۵-خروجی-پایان-فصل)
+**خروجی پایان فصل:** برای چای‌فروشی یک حکم Go یا No-Go می‌دهید، هزینهٔ پنهان را در معامله می‌گذارید، و استخراج را با Strangler Fig (انجیر خفه‌کننده) شروع می‌کنید نه با بازنویسی یک‌باره.
 
-## ۱. اهداف یادگیری
-
-پس از پایان این فصل می‌توانید:
-
-- حداقل پنج شرطی که Microservices را **توجیه** می‌کند و پنج شرطی که **رد** می‌کند فهرست کنید؛
-- **Conway's Law** را توضیح دهید و **Inverse Conway Maneuver** را در سازمان خود به کار ببرید؛
-- نقش **Stream-aligned**، **Platform**، **Enabling** و **Complicated-subsystem** در Team Topologies را تشخیص دهید؛
-- **Cognitive Load** را در اندازه سرویس و تیم لحاظ کنید؛
-- چک‌لیست آمادگی Platform (CI/CD، Observability، Identity) را ارزیابی کنید؛
-- هزینهٔ Hidden (Incident، On-call، Training) را در Trade-off وارد کنید؛
-- **Strangler Fig Pattern** را به‌عنوان مسیر گذار بدون Big Bang توضیح دهید.
-
-## پیش‌نیاز
-
-- [فصل ۱: مبانی توزیع‌شده](01-prerequisites-and-distributed-foundations.md)
-- [فصل ۲: Monolith، SOA و Microservices](02-monolith-soa-and-microservices-landscape.md)
-
-## ۲. Microservices کجا کمک می‌کند
-
-### ۲.۱ Scale مستقل
-
-وقتی یک بخش **Traffic (ترافیک)** یا **Compute** vastly بیشتر از بقیه است:
-
-- `recommendation-service` نیاز GPU/Scale بالا؛
-- `billing-service` ترافیک کم ولی Compliance سخت؛
-- Monolith مجبور است همه را Scale کند → هزینه.
-
-Microservices: Scale فقط سرویس گلوگاه.
-
-### ۲.۲ Velocity تیم مستقل
-
-وقتی **چند تیم** (مثلاً ۴+ تیم Backend) روی یک Codebase:
-
-- Merge Conflict و Release Train؛
-- Fear of Change؛
-- Regression در Module غیرمرتبط.
-
-Deploy مستقل → Cycle Time کوتاه‌تر (با Platform درست).
-
-### ۲.۳ Diversity فناوری (محدود)
-
-وقتی یک Capability واقعاً به Stack خاص نیاز دارد:
-
-- Graph DB برای Social Graph؛
-- Rust برای Latency-critical Path؛
-- Python برای ML Inference.
-
-Polyglot هدفمند؛ نه «هر تیم یک زبان برای Fun».
-
-### ۲.۴ Fault Isolation
-
-خرابی Payment نباید Catalog را down کند (با Circuit Breaker و Degrade Graceful). در Monolith یک Exception unhandled همه را می‌برد (مگر Module isolation قوی).
-
-### ۲.۵ Compliance و Boundary امنیتی
-
-دادهٔ PCI (پرداخت) در Perimeter جدا؛ Audit Scope کوچک‌تر.
-
-### ۲.۶ جدول «سیگنال مثبت»
-
-| سیگنال | شدت |
-|--------|-----|
-| ۳+ تیم مستقل روی یک Monolith | قوی |
-| نیاز Scale 10x روی یک Capability | قوی |
-| Release هفتگی غیرممکن به‌خاطر Coupling | متوسط–قوی |
-| Acquisition/integration با سیستم Legacy | متوسط |
-| Regulatory Boundary | متوسط |
-| «فقط مدیر خواست» | ضعیف/منفی |
-
-## ۳. Microservices کجا آسیب می‌زند
-
-### ۳.۱ تیم کوچک
-
-Rule of thumb: کمتر از **۸–۱۰ Developer** Backend → Monolith/Modular Monolith. Operational Overhead Microservices برای هر سرویس:
-
-- Repo، Pipeline، Monitoring، On-call Rotation، Runbook.
-
-۵ نفر × ۱۰ سرویس = هر نفر ۲ سرویس On-call بدون Platform قوی = Burnout.
-
-### ۳.۲ Domain نامشخص
-
-اگر نمی‌دانید مرز Business کجاست، Microservices مرز اشتباه ** cement** می‌کند. Refactor در Monolith ارزان‌تر است.
-
-### ۳.۳ بدون Platform
-
-بدون:
-
-- CI/CD خودکار؛
-- Central Log/Metric/Trace؛
-- Secret Management؛
-- Service Discovery یا Convention ثابت؛
-
-Microservices = Debug در تاریکی.
-
-### ۳.۴ Strong Consistency everywhere
-
-اگر Product «همه‌چیز باید ACID سراسری باشد» demand می‌کند، Distributed TX سنگین یا تجربهٔ بد. شاید Monolith یا Modular بهتر باشد تا Saga mature شود.
-
-### ۳.۵ Latency حساس End-to-End
-
-Chain Sync ۱۰ سرویس برای یک صفحه — بدون BFF/Caching — UX شکسته.
-
-### ۳.۶ هزینهٔ Opportunity
-
-۱۸ ماه Rewrite به‌جای Feature = از دست دادن Market.
-
-## ۴. Conway's Law و Inverse Conway Maneuver
-
-### ۴.۱ Conway's Law
-
-> «سازمان‌ها سیستم‌هایی می‌سازند که ساختار ارتباطی سازمان را منعکس می‌کنند.»
-
-(Melvin Conway، ۱۹۶۸)
-
-تیم‌های جدا → Module/Services جدا (یا Coupling عجیب اگر معماری خلاف سازمان باشد).
-
-```mermaid
-graph TB
- subgraph Org[Organization]
- T1[Team Orders]
- T2[Team Catalog]
- end
- subgraph Sys[System]
- S1[Order Service]
- S2[Catalog Service]
- end
- T1 -.->|mirrors| S1
- T2 -.->|mirrors| S2
-```
-
-### ۴.۲ Inverse Conway Maneuver
-
-**قبل** از Split فنی، ساختار تیم را طوری تغییر دهید که به معماری مطلوب برسید:
-
-- Stream-aligned Team per Business Stream؛
-- Platform Team برای Self-service Infrastructure؛
-- Communication Pattern بین تیم‌ها → API Contract.
-
-اگر تیم‌ها هنوز Silo عمودی (Frontend/Backend/DBA) هستند، Microservices افقی شکست می‌خورد.
-
-### ۴.۳ مثال بد
-
-سه تیم: «API Team»، «Business Team»، «DB Team» → Layer Microservices.
-
-### ۴.۴ مثال بهتر
-
-تیم «Checkout» مالک Order + Payment Integration؛ تیم «Catalog» مالک Product + Search.
-
-## ۵. Team Topologies
-
-Matthew Skelton و Manuel Pais، **Team Topologies** چهار نوع تیم:
-
-### ۵.۱ Stream-aligned Team
-
-جریان ارزش End-to-End (Feature → Production). مالک یک یا چند Microservice در آن Stream. **قلب Delivery**.
-
-### ۵.۲ Platform Team
-
-**Internal Platform (سکوی داخلی)**: CI، K8s abstraction، Observability stack، Golden Path templates. هدف: Stream Teams خودخدمت شوند (**Thinnest Viable Platform**).
-
-### ۵.۳ Enabling Team
-
-کمک موقت برای Upskill (مثلاً آموزش Testing، DDD workshop). نه مالک دائم Feature.
-
-### ۵.۴ Complicated-subsystem Team
-
-برای Domain بسیار تخصصی (مثلاً Pricing Engine، Fraud ML). Stream Teams از API آن استفاده می‌کنند.
-
-```mermaid
-graph TB
- ST1[Stream Team Checkout]
- ST2[Stream Team Catalog]
- PT[Platform Team]
- ET[Enabling Team]
- CS[Fraud Subsystem Team]
- PT --> ST1
- PT --> ST2
- ET -.->|coaching| ST1
- CS --> ST1
- CS --> ST2
-```
-
-### ۵.۵ Interaction Modes
-
-- **Collaboration**: کشف مرز جدید (کوتاه‌مدت)
-- **X-as-a-Service**: API پایدار Platform/Subsystem
-- **Facilitating**: Enabling
-
-Microservices پایدار نیازمند X-as-a-Service بین Stream و Platform است.
-
-## ۶. Cognitive Load و اندازه تیم
-
-### ۶.۱ Cognitive Load Types (Sweller)
-
-| نوع | در Microservices |
-|-----|------------------|
-| Intrinsic | پیچیدگی Domain (Payment، Tax) |
-| Extraneous | Tooling بد، Doc پراکنده |
-| Germane | یادگیری الگوهای Saga، Event |
-
-هدف Platform: Extraneous را کم کند تا Intrinsic جا باز کند.
-
-### ۶.۲ Two-pizza Team
-
-Amazon: تیمی که با دو پیتزا سیر شود (~۵–۹ نفر). یک سرویس (یا Cluster کوچک مرتبط) per Stream Team.
-
-### ۶.۳ چند سرویس per Team؟
-
-معمولاً ۱–۳ سرویس فعال per Team. بیشتر → Context Switch و On-call سنگین.
-
-### ۶.۴ اندازه سرویس
-
-سرویس باید در **Working Memory** تیم بگنجد:
-
-- Domain Rules؛
-- API Surface؛
-- Failure Modes؛
-- Dependencies.
-
-God Service = Cognitive Overload.
-
-## ۷. آمادگی Platform و DevOps
-
-### ۷.۱ چک‌لیست Platform Minimum
-
-| قابلیت | چرا لازم |
-|--------|----------|
-| CI/CD per service | Deploy مستقل واقعی |
-| Container + Orchestration | Repeatable Env |
-| Central Logging | Debug توزیع‌شده |
-| Metrics + Alerting | SLO |
-| Distributed Tracing | Latency Debug |
-| Secret Management | امنیت |
-| Service Discovery / DNS | Dynamic Endpoint |
-| API Gateway / Ingress | Client Entry |
-| IaC | Reproducible Infra |
-| Policy: Timeout/Retry standard | Consistency |
-
-### ۷.۲ Maturity Model (ساده)
-
-| سطح | توصیف |
-|-----|--------|
-| 0 | Deploy دستی، Log SSH |
-| 1 | CI، Staging، Script Deploy |
-| 2 | CD، Metric، Runbook |
-| 3 | Trace، Feature Flag، Auto Rollback |
-| 4 | Chaos Engineering، SLO Error Budget |
-
-Microservices با Level 0–1 = Pain. هدف حداقل Level 2 قبل از استخراج سرویس دوم.
-
-### ۷.۳ Platform as Product
-
-Platform Team باید **Internal Customers** (Developer) را بشنود؛ Backlog Platform ≠ Afterthought.
-
-## ۸. هزینهٔ مالی و عملیاتی
-
-### ۸.۱ هزینه‌های مستقیم
-
-- بیشتر Instance/Cluster؛
-- Message Broker، APM، Log Storage؛
-- Network Egress؛
-- License ابزار Enterprise.
-
-### ۸.۲ هزینه‌های پنهان
-
-| هزینه | توضیح |
-|-------|--------|
-| Incident | Cross-team Debug 3AM |
-| Meeting | Sync Contract بین تیم‌ها |
-| Duplication | کد مشابه در سرویس‌ها |
-| Training | DDD، K8s، Kafka برای همه |
-| Data Reconciliation | Eventual Consistency Bug |
-| Slower Feature اولیه | Scaffold هر سرویس |
-
-### ۸.۳ ROI (بازگشت سرمایه)
-
-Microservices ROI وقتی Positive می‌شود که:
-
-- Velocity تیم × N > Overhead Platform؛
-- Scale Cost Saving > Infra اضافه؛
-- Incident Frequency کاهش یابد (Fault Isolation واقعی).
-
-در Startup، ROI اغلب Negative تا سال دوم.
-
-### ۸.۴ Total Cost of Ownership (TCO)
-
-```
-TCO = Infra + People(Dev + Platform + SRE) + Incident + Opportunity Cost
-```
-
-## ۹. چک‌لیست تصمیم
-
-### ۹.۱ استفاده کنید اگر (بیشتر «بله»)
-
-- [ ] ۳+ Stream Teams مستقل
-- [ ] مرز Domain (حداقل Draft) دارید — فصل ۴
-- [ ] Platform Level ≥ 2
-- [ ] نیاز Scale/Release مستقل اندازه‌گیری‌شده
-- [ ] Leadership حاضر به Eventual Consistency
-- [ ] Budget برای Platform Team
-- [ ] Strangler Plan دارید، نه Big Bang
-
-### ۹.۲ فعلاً نکنید اگر
-
-- [ ] تیم < ۸ Dev و بدون Platform
-- [ ] Domain در Flux شدید (Pivot هفتگی)
-- [ ] مشکل اصلی «کد بد در Monolith» — Refactor اول
-- [ ] فشار مدیر برای Buzzword
-- [ ] بدون Observability
-- [ ] همه Transaction باید ACID سراسری باشد
-
-### ۹.۳ Decision Tree
-
-```mermaid
-flowchart TD
- A[مشکل چیست؟] --> B{Scale/تیم/Release؟}
- B -->|نه، فقط کد کثیف| C[Refactor Modular Monolith]
- B -->|بله| D{Platform آماده؟}
- D -->|نه| E[Platform اول یا صبر]
- D -->|بله| F{مرز Domain روشن؟}
- F -->|نه| G[DDD Workshop — فصل ۴]
- F -->|بله| H[Strangler Extract]
-```
-
-## ۱۰. Strangler Fig به‌عنوان گزینه
-
-### ۱۰.۱ تعریف
-
-**Strangler Fig**: Route تدریجی از Monolith به سرویس جدید؛ Legacy تا حذف کامل coexist می‌کند.
-
-مراحل:
-
-1. **Identify** Capability (مثلاً Notifications)
-2. **Build** سرویس جدید + API
-3. **Proxy** (Gateway) Route درصد ترافیک
-4. **Migrate** Data تدریجی (Dual Write / Event)
-5. **Retire** کد Legacy
-
-### ۱۰.۲ مزایا
-
-- ارزش زودتر Deliver؛
-- Risk پایین‌تر از Rewrite؛
-- Rollback آسان (Route برگردد).
-
-### ۱۰.۳ پیش‌نیاز
-
-- Reverse Proxy / Feature Flag؛
-- Observability برای Compare Old vs New؛
-- Contract Test.
-
-جزئیات در فصل ۱۷.
-
-## ۱۱. سناریوهای تصمیم‌گیری
-
-### ۱۱.۱ Startup ۴ نفره، MVP
-
-**توصیه**: Classic Monolith. Microservices: خیر.
-
-### ۱۱.۲ Scale-up ۴۰ نفر، Monolith ۵ ساله
-
-**توصیه**: Modular Monolith enforce + Strangler یک Capability. Microservices کامل: تدریجی.
-
-### ۱۱.۳ Enterprise، Acquisition
-
-**توصیه**: Anti-Corruption Layer + Integration Service؛ نه «یک Microservice برای همه Legacy».
-
-### ۱۱.۴ تیم Platform قوی، Domain مبهم
-
-**توصیه**: DDD و Bounded Context (فصل ۴) قبل از Split. Platform بدون مرز = سرعت ساخت Coupling.
-
-### ۱۱.۵ «Kubernetes داریم پس Microservices»
-
-**توصیه**: K8s لازم نه کافی. چک‌لیست فصل ۹.
-
-## ۱۲. خطاهای رایج
-
-| خطا | اصلاح |
-|-----|--------|
-| Architecture Driven by Org Chart قدیمی | Inverse Conway |
-| Platform Team Bottleneck | Self-service Golden Path |
-| ۲۰ Microservice، ۱ DevOps | کاهش سرویس یا استخدام Platform |
-| Ignore Cognitive Load | Merge سرویس‌های کوچک |
-| Big Bang | Strangler |
-| Copy FAANG بدون Scale | Modular Monolith |
-
-## ۱۳. تمرین‌ها
-
-### تمرین ۱
-
-شرکت ۱۲ Dev، ۲ تیم، Release ماهانه، Monolith ۸۰K LOC. Microservices؟ Modular؟ دلیل.
-
-### تمرین ۲
-
-Conway's Law در سازمان با DBA مرکزی و «همه Schema یکجا» چه معماری می‌سازد؟
-
-### تمرین ۳
-
-چک‌لیست Platform را برای تیم خود Score 0–3 بدهید. حداقل چه سه Item قبل Extract؟
-
-### تمرین ۴
-
-Strangler برای «Email Notification» از Monolith — ۵ Step Operation بنویسید.
-
-<details>
-<summary>راهنمای کوتاه</summary>
-
-**۱**: Modular Monolith + Strangler بعداً؛ ۲ تیم هنوز کم برای Many Services.
-
-**۲**: Shared DB، Deploy هماهنگ — Distributed Monolith.
-
-**۳**: بستگی به Score؛ معمولاً CI/CD، Log، Trace.
-
-**۴**: Proxy route → new service → dual send → migrate templates → delete old.
-
-</details>
-
-## ۱۴. جمع‌بندی
-
-Microservices وقتی **Scale تیم/Traffic**، **استقلال Release** و **Fault Isolation** واقعی می‌خرید و **Platform** و **مرز Domain** آماده‌اند. **Conway's Law** و **Team Topologies** نشان می‌دهند معماری بدون سازمان کار نمی‌کند. **Cognitive Load** اندازه سرویس را محدود می‌کند. **هزینه** فقط Cloud نیست. **Strangler** جایگزین Big Bang است.
-
-وقتی شک دارید: **Modular Monolith** + Platform + Observability → سپس Extract.
-
-## ۱۵. خروجی پایان فصل
-
-- Trade-off Microservices را برای سازمان خود ارزیابی می‌کنید؛
-- چک‌لیست Go/No-Go دارید؛
-- Inverse Conway و Team Topologies را در Planning به کار می‌برید؛
-- آمادهٔ [فصل ۴: DDD و Bounded Context](04-ddd-bounded-contexts-and-ubiquitous-language.md) هستید.
+**قبلی:** [منظرهٔ معماری](02-monolith-soa-and-microservices-landscape.md) | **بعدی:** [زبان دامنه و زمینهٔ محدود](04-ddd-bounded-contexts-and-ubiquitous-language.md)
 
 ---
 
-**قبلی:** [Monolith، SOA و Microservices](02-monolith-soa-and-microservices-landscape.md)  
-**بعدی:** [DDD، Bounded Context و زبان مشترک](04-ddd-bounded-contexts-and-ubiquitous-language.md)
+## ۱. کی جدا کردن موجودی به سفارش کمک می‌کند
+
+مشتری ۴۲ هنوز همان `POST /orders` را می‌زند. سؤال این فصل این نیست که چند مخزن دارید. سؤال این است که آیا استقلال استقرار و مقیاس، درد واقعی پیشخوان را می‌خرد یا فقط شبکه را به صورت‌حساب اضافه می‌کند.
+
+جداسازی وقتی کمک می‌کند که یک قابلیت بار یا محاسبهٔ خیلی بیشتری از بقیه داشته باشد. اگر پیشنهاد چای به GPU و مقیاس بالا نیاز دارد و صورتحساب ترافیک کم ولی انطباق سخت، یک‌پارچه مجبور است همه را با هم بزرگ کند. ریزسرویس فقط گلوگاه را Scale (مقیاس) می‌کند.
+
+وقتی چند تیم بک‌اند، مثلاً چهار تیم یا بیشتر، روی یک Codebase (پایگاه کد) Merge Conflict و Release Train (قطار انتشار) و ترس از تغییر می‌سازند، Deploy مستقل می‌تواند Cycle Time (زمان چرخه) را کوتاه کند، به شرط سکو. تنوع فناوری فقط وقتی موجه است که یک قابلیت واقعاً پشتهٔ دیگری بخواهد: گراف برای رابطهٔ اجتماعی، Rust برای مسیر حساس به تأخیر، پایتون برای استنتاج مدل. Polyglot (چندزبانه) برای سلیقه، هزینهٔ بی‌بازگشت است.
+
+ایزوله‌کردن خرابی هم دلیل واقعی است. خوابیدن پرداخت نباید ورقهٔ کاتالوگ را ببندد، اگر Circuit Breaker (قطع‌کنندهٔ مدار) و تنزل آبرومندانه وجود داشته باشد. در یک‌پارچه یک استثنای مهارنشده اغلب همه را می‌برد، مگر ایزولهٔ پیمانه قوی باشد.
+
+مرز مقرراتی هم همین‌طور است. دادهٔ PCI (استاندارد امنیت پرداخت) در Perimeter (محیط) جدا، دامنهٔ حسابرسی را کوچک می‌کند.
+
+سیگنال قوی این است که سه تیم مستقل یا بیشتر روی یک یک‌پارچه باشند، یا یک قابلیت به مقیاس ده‌برابر نیاز داشته باشد. غیرممکن شدن انتشار هفتگی به‌خاطر جفت‌شدگی، سیگنال متوسط تا قوی است. خرید شرکت یا وصل شدن به میراث، و مرز مقرراتی، متوسط‌اند. «مدیر خواست» سیگنال ضعیف و منفی است.
+
+## ۲. کی همان یک پیشخوان سالم‌تر است
+
+قاعدهٔ سرانگشتی: کمتر از هشت تا ده توسعه‌دهندهٔ بک‌اند، یک‌پارچه یا پیمانه‌ای. سربار هر سرویس مخزن و خط لوله و پایش و نوبت On-call (کشیک) و Runbook (دفتر اجرا) است. پنج نفر و ده سرویس یعنی هر نفر دو سرویس کشیک، بدون سکوی قوی، و این فرسودگی است.
+
+اگر مرز کسب‌وکار را نمی‌دانید، ریزسرویس مرز اشتباه را سیمان می‌کند. Refactor داخل یک‌پارچه ارزان‌تر است. بدون CI/CD خودکار، گزارش و سنجه و رد متمرکز، مدیریت Secret (راز)، و Service Discovery (کشف سرویس) یا قرارداد نام ثابت، عیب‌یابی در تاریکی است.
+
+اگر محصول «همه‌چیز باید ACID سراسری باشد» را طلب کند، یا تراکنش توزیع‌شدهٔ سنگین می‌سازید یا تجربهٔ بد. تا Saga بالغ شود، پیمانه اغلب راست‌تر است. زنجیرهٔ هم‌زمان ده سرویس برای یک صفحه، بدون BFF (بک‌اند برای فرانت) و کش، تجربه را می‌شکند.
+
+هجده ماه بازنویسی به‌جای قابلیت، بازار را از دست می‌دهد. این هزینهٔ فرصت است، نه فقط صورتحساب ابر.
+
+قانون Conway، از ملوین کانوی در ۱۹۶۸، می‌گوید سازمان‌ها سیستم‌هایی می‌سازند که ساختار ارتباطی‌شان را آینه می‌کند. تیم سفارش، سرویس سفارش می‌سازد. اگر معماری خلاف سازمان باشد، جفت‌شدگی عجیب می‌ماند.
+
+Inverse Conway Maneuver (مانور وارونهٔ کانوی) یعنی قبل از شکاف فنی، تیم را طوری عوض کنید که به معماری مطلوب برسد. تیم هم‌راستا با جریان کسب‌وکار، تیم سکو برای زیرساخت خودخدمت، و الگوی حرف زدن تیم‌ها همان قرارداد API. اگر هنوز سیلوهای عمودی فرانت و بک‌اند و مدیر پایگاه دارید، ریزسرویس افقی می‌شکند.
+
+سه تیم «API» و «منطق» و «پایگاه» همان برش لایه‌ای را دوباره می‌سازند. تیم تسویه‌حساب که مالک سفارش و یکپارچگی پرداخت است، و تیم کاتالوگ که مالک محصول و جست‌وجو است، آینهٔ سالم‌تری است.
+
+## ۳. شکل تیم، بار ذهن، و حداقل سکو
+
+Team Topologies (توپولوژی‌های تیم)، از متیو اسکلتن و مانوئل پایس، چهار نوع تیم را از هم جدا می‌کند. Stream-aligned (هم‌راستا با جریان) ارزش را از قابلیت تا محیط عملیاتی می‌برد و مالک یک یا چند سرویس در همان جریان است. این قلب تحویل است.
+
+Platform (سکو) مسیر طلایی می‌سازد: یکپارچه‌سازی مداوم، انتزاع Kubernetes، پشتهٔ مشاهده‌پذیری، قالب آماده. هدفش Thinnest Viable Platform (نازک‌ترین سکوی قابل‌زیست) است تا تیم جریان خودخدمت شود، نه صف تیکت. Enabling (توانمندساز) موقت است، مثلاً کارگاه آزمون یا DDD، و مالک دائمی قابلیت نیست. Complicated-subsystem (زیرسیستم پیچیده) برای دامنهٔ خیلی تخصصی است، مثل موتور قیمت یا کشف تقلب، و بقیه از API آن استفاده می‌کنند.
+
+حالت تعامل هم مهم است. Collaboration (همکاری) برای کشف مرز جدید و کوتاه‌مدت است. X-as-a-Service یعنی API پایدار سکو یا زیرسیستم. Facilitating (تسهیل) کار تیم توانمندساز است. ریزسرویس پایدار به حالت خدمت بین جریان و سکو نیاز دارد، نه به اینکه هر تغییر از یک صف مرکزی بگذرد.
+
+Cognitive Load (بار شناختی)، با الهام از سولر، سه جور است. Intrinsic (ذاتی) پیچیدگی خود دامنه است، مثل مالیات و پرداخت. Extraneous (اضافی) ابزار بد و سند پراکنده است.
+
+Germane (مفید) یادگیری الگوی Saga و رویداد است. کار سکو کم کردن بار اضافی است تا جا برای ذات دامنه باز شود. تیم دو پیتزا، حدود پنج تا نه نفر، معمولاً یک تا سه سرویس فعال را در حافظهٔ کاری جا می‌دهد: قواعد دامنه، سطح API، حالت‌های خرابی و وابستگی‌ها.
+
+بیشتر از این، تعویض زمینه و کشیک سنگین می‌شود. God Service (سرویس خدا) همان اضافهٔ بار است.
+
+حداقل سکو، قبل از سرویس دوم، این‌هاست. خط لولهٔ جدا برای هر سرویس تا استقرار مستقل واقعی شود. کانتینر و ارکستراسیون برای محیط تکرارپذیر.
+
+گزارش متمرکز. سنجه و هشدار برای SLO (هدف سطح خدمت). رد توزیع‌شده.
+
+مدیریت راز. کشف سرویس یا DNS. دروازه یا Ingress برای ورود Client.
+
+IaC برای زیرساخت بازتولیدپذیر. و سیاست مشترک مهلت و تلاش مجدد. بلوغ را ساده بشمارید.
+
+سطح صفر استقرار دستی و گزارش از راه SSH است. سطح یک یکپارچه‌سازی مداوم و محیط میانی و اسکریپت است. سطح دو تحویل مداوم و سنجه و دفتر اجراست.
+
+سطح سه رد و Feature Flag (پرچم قابلیت) و بازگشت خودکار است. سطح چهار مهندسی آشوب و بودجهٔ خطا. ریزسرویس در سطح صفر و یک درد است.
+
+هدف، حداقل سطح دو قبل از استخراج سرویس دوم است. تیم سکو باید مشتری داخلی، یعنی توسعه‌دهنده، را بشنود. بک‌لاگ سکو فکر بعدی نیست.
+
+## ۴. هزینه، درخت تصمیم، و بیرون کشیدن اعلان
+
+هزینهٔ مستقیم بیشتر از یک ماشین است. نمونه و خوشه، میان‌افزار پیام، APM، انبار گزارش، خروج شبکه، و مجوز ابزار سازمانی. هزینهٔ پنهان اغلب بزرگ‌تر است.
+
+رخداد نیمه‌شب که سه تیم را بیدار می‌کند، جلسه برای هم‌گام کردن قرارداد، کد تکراری، آموزش DDD و Kubernetes و Kafka برای همه، آشتی دادهٔ سازگاری نهایی، و کندی قابلیت اول به‌خاطر داربست هر سرویس. بازگشت سرمایه وقتی مثبت می‌شود که سرعت تیم ضربدر تعداد، از سربار سکو بیشتر شود، صرفه‌جویی مقیاس از زیرساخت اضافه بیشتر شود، و فراوانی رخداد به‌خاطر ایزولهٔ واقعی کم شود. در نوپا این بازگشت اغلب تا سال دوم منفی است. هزینهٔ کل مالکیت جمع زیرساخت، آدم‌ها (توسعه و سکو و SRE)، رخداد، و هزینهٔ فرصت است.
+
+استفاده کنید اگر بیشتر این‌ها بله است. سه تیم جریان یا بیشتر. پیش‌نویس مرز دامنه.
+
+سکوی سطح دو یا بالاتر. نیاز اندازه‌گیری‌شده به مقیاس یا انتشار مستقل. پذیرش سازگاری نهایی توسط رهبری.
+
+بودجه برای تیم سکو. و نقشهٔ خفه‌کردن تدریجی، نه انفجار بزرگ. فعلاً نکنید اگر تیم زیر هشت نفر است و سکو ندارد، دامنه هر هفته می‌چرخد، مشکل اصلی کد کثیف یک‌پارچه است، فشار فقط واژهٔ مد است، مشاهده‌پذیری نیست، یا هر تراکنش باید ACID سراسری باشد.
+
+درخت تصمیم کوتاه است. اگر مشکل مقیاس و تیم و انتشار نیست و فقط کد کثیف است، پیمانه را refactor کنید. اگر هست ولی سکو آماده نیست، اول سکو یا صبر.
+
+اگر مرز دامنه روشن نیست، کارگاه فصل بعد. اگر روشن است، یک قابلیت را با Strangler بیرون بکشید.
+
+مراحل خفه‌کردن روی اعلان چای‌فروشی روشن است. قابلیت را نام ببرید. سرویس تازه و API را بسازید.
+
+دروازه درصدی از ترافیک را ببرد. داده را تدریجی جابه‌جا کنید، با نوشتن دوگانه یا رویداد. کد میراث را بازنشسته کنید.
+
+ارزش زودتر می‌رسد، ریسک از بازنویسی کمتر است، و بازگشت یعنی برگرداندن مسیر. پیش‌نیازش پراکسی یا پرچم، مشاهده‌پذیری برای مقایسهٔ کهنه و نو، و آزمون قرارداد است. جزئیات عملیاتی در فصل تکامل سیستم است.
+
+برای چای‌فروشی دوازده‌نفره با دو تیم و انتشار ماهانه و یک‌پارچهٔ حدود هشتاد هزار خط، جواب ریزسرویس کامل نیست. پیمانه را اعمال کنید و خفه‌کردن را برای بعد بگذارید. دو تیم هنوز برای سرویس‌های زیاد کم‌اند.
+
+اگر یک مدیر پایگاه مرکزی «همهٔ طرح‌ها یکجا» باشد، قانون کانوی پایگاه مشترک و استقرار هماهنگ می‌سازد، یعنی همان یک‌پارچهٔ توزیع‌شده. قبل از استخراج، معمولاً سه قلم سکو را امتیاز دهید: خط لوله، گزارش متمرکز، و رد. برای اعلان، پنج قدم عملی این است که مسیر را از پراکسی به سرویس تازه ببرید، ارسال را دوگانه کنید، قالب‌ها را مهاجرت دهید، و کد کهنه را حذف کنید.
+
+چهار نفرهٔ MVP یک‌پارچه می‌ماند. چهل نفر با یک‌پارچهٔ پنج‌ساله اول پیمانه را اعمال می‌کنند و یک قابلیت را می‌خفه می‌کنند. سازمان بزرگ بعد از خرید شرکت، لایهٔ ضدفساد و سرویس یکپارچه‌سازی می‌خواهد، نه یک ریزسرویس برای هر میراث. سکوی قوی با دامنهٔ مبهم، سرعت ساختن جفت‌شدگی است.
+
+Kubernetes لازم است و کافی نیست. درخت را روی یک بعدازظهر واقعی طی کنید. مشکل چای‌فروشی اگر فقط کد درهم است، پیمانه را مرتب کنید و سرویس نسازید. اگر مشکل واقعاً مقیاس موجودی یا قطار انتشار دو تیم است، اول بپرسید سکو به سطح دو رسیده یا نه.
+
+اگر نرسیده، استخراج سرویس دوم درد تاریک است. اگر رسیده ولی زمینهٔ سفارش و پرداخت هنوز یک کلمه با دو معنی است، کارگاه زبان دامنه قبل از شکاف است. فقط وقتی هر سه بله شد، اعلان را با خفه‌کردن بیرون بکشید. امتیاز آمادگی را صفر تا سه بدهید، نه بله و خیر مبهم.
+
+خط لولهٔ جدا، گزارش قابل جست‌وجو، و رد سرتاسری معمولاً همان سه قلمی‌اند که قبل از استخراج باید دست‌کم دو باشند. بیست ریزسرویس با یک نفر عملیات، یا بار ذهن نادیده، یا کپی الگوی شرکت بزرگ بدون همان مقیاس، حکم را برمی‌گرداند به پیمانه. معماری را از چارت قدیمی نسازید. سکو را گلوگاه تیکت نکنید.
+
+انفجار بزرگ را با خفه‌کردن عوض کنید. خطاهای رایج همین‌ها را وارونه می‌کنند. معماری را از چارت قدیمی می‌سازند، سکو را گلوگاه تیکت می‌کنند، بیست سرویس را به یک نفر عملیات می‌سپارند، بار ذهن را نادیده می‌گیرند، یک‌باره بازنویسی می‌کنند، یا الگوی شرکت بزرگ را بدون مقیاس کپی می‌کنند.
+
+---
+
+**جمع‌بندی:** ریزسرویس را وقتی بخرید که مقیاس تیم یا ترافیک، استقلال انتشار و ایزولهٔ خرابی واقعی باشد و سکو و مرز دامنه حاضر باشند. وقتی شک دارید، پیمانه و سکو و مشاهده‌پذیری، بعد استخراج.
+
+**قبلی:** [منظرهٔ معماری](02-monolith-soa-and-microservices-landscape.md) | **بعدی:** [زبان دامنه و زمینهٔ محدود](04-ddd-bounded-contexts-and-ubiquitous-language.md)

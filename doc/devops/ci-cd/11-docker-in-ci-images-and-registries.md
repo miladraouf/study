@@ -26,178 +26,36 @@
  }
 </style>
 
-# ۱۱. Docker در CI: Image و Registry
+# ۱۱. تصویر محصول همان تصویری است که آزمون دود رویش دویده
 
-وقتی Artifact یک Container Image باشد، CI و CD به Registry وصل می‌شوند. این فصل نقش Docker را در Pipeline می‌گوید، نه بازنویسی کل Docker — جزئیات Image و Dockerfile در [مجموعهٔ Docker](../docker/00-README.md).
+**هدف یادگیری:** بگویید تصویر محیط job با تصویر سرویس سفارش یکی نیست، چرا برچسب شناسهٔ کامیت برای ارتقا کافی‌تر از `latest` است، و چرا push به رجیستری باید بعد از آزمون یکپارچگی باشد.
 
-**هدف یادگیری:** در CI Image بسازید، با Tag و Digest هویت بدهید، به Registry Push کنید، و همان Digest را Deploy کنید نه `latest`.
+**پیش‌نیاز:** [فصل ۱۰ — کش و ماتریس](10-caching-matrix-reusable-workflows.md)
 
-**پیش‌نیاز:** [فصل ۱۰ — Cache و Matrix](10-caching-matrix-reusable-workflows.md)؛ آشنایی با `docker build` در حد فصل‌های Daily Use داکر.
-
-**خروجی پایان فصل:** Workflowای توصیف می‌کنید که بعد از Test، Image را Build و Push می‌کند و Tag آن شامل SHA است.
-
-**قبلی:** [فصل ۱۰ — Cache، Matrix و Reusable Workflow](10-caching-matrix-reusable-workflows.md) | **بعدی:** [فصل ۱۲ — Delivery در برابر Deployment](12-continuous-delivery-vs-deployment.md)
+**خروجی پایان فصل:** ساخت تصویر را بعد از آزمون واحد می‌گذارید، فقط با شناسه یا چکیده به ارکستر می‌دهید، و ورود رجیستری را با توکن همان job محدود می‌کنید.
 
 ---
 
-## ۱۱.۱ چرا Docker در CI؟
+## سه نقش تصویر را اگر قاطی کنید، آزمون به تولید می‌رود
 
-سه نقش جدا:
+تصویر گاهی فقط محیط اجرای job است تا نسخهٔ زبان قفل شود. گاهی ابزار ساخت است و job روی ماشین میزبان دستور ساخت را می‌زند. گاهی خود محصول است، همان مصنوع قابل‌استقرار. قاطی کردن نقش اول و سوم یعنی تصویری که برای تست انتخاب شده به تولید برود. محصول باید از فایل ساخت برنامه ساخته شود. تصویر job فقط ابزار است و حق ندارد مشتری ۴۲ را جواب بدهد.
 
-1. **محیط اجرای Job:** `container: node:20` تا Runtime قفل شود؛
-2. **ابزار ساخت:** Job روی Ubuntu، داخلش `docker build`؛
-3. **محصول:** Image همان Artifact قابل Deploy.
+روی میزبان گیت‌هاب معمولاً موتور ساخت هست. الگوی سالم این است که job تصویر به آزمون واحد وابسته باشد، فقط خواندن کد و نوشتن بسته را داشته باشد، و بعد از ورود به رجیستری با توکن همان job تصویر را بفرستد. رمز حساب شخصی را در راز تیم نگذارید. رجیستری نزدیک همان میزبان با مجوز بسته طبیعی است. رجیستری عمومی روی کشیدن ناشناس سقف دارد. رجیستری ابر وقتی استقرار همان‌جاست نزدیک‌تر است و ورود کوتاه‌مدت بهتر از کلید ثابت است. جزئیات آن ورود مال فصل زنجیره است.
 
-قاطی کردن ۱ و ۳ یعنی Image تست را به Prod بفرستید. Image محصول باید از Dockerfile برنامه ساخته شود؛ Image Job فقط ابزار است.
+برچسب شناسهٔ کامیت تکان نمی‌خورد و ارتقا به آن معنی دارد. برچسب نام شاخه برای انسان راحت است و فردا به بایت دیگری می‌رود. `latest` برای تولید هویت نیست. چکیدهٔ محتوا بعد از push در خروجی ساخت هست. تحویل باید چکیده یا برچسب شناسه را به ارکستر بدهد، نه نام متحرک. درخواست ادغام برچسب جدا از شاخهٔ اصلی دارد تا تصویر قرمز جای تصویر تمرین را نگیرد.
 
----
+## آزمون واحد زود است و دود روی همان چکیده است
 
-## ۱۱.۲ Build در GitHub Actions
+آزمون واحد روی runner سریع است و ممکن است سیستم‌عاملش با تصویر تولید فرق کند. ساخت اول و بعد اجرای آزمون داخل همان تصویر کندتر و برای تحویل درست‌تر است، چون همان بایتی آزموده می‌شود که می‌رود. ترکیب عملی هر دو است. واحد در دقیقهٔ دوم روی runner بازخورد می‌دهد. بعد تصویر ساخته می‌شود. یکپارچگی یا دود با اجرای همان چکیده است. push فقط اگر آن مرحله سبز باشد. push زودتر رجیستری را از تصویر قرمز پر می‌کند و بازگشت را مبهم می‌کند.
 
-GitHub-hosted Docker دارد. الگوی رایج با Buildx:
+چندمرحله‌ای بودن فایل ساخت، تصویر نهایی را کوچک می‌کند و کشیدن هنگام استقرار را کوتاه می‌کند. لایهٔ قفل وابستگی را قبل از کپی کل منبع بگذارید تا کش ساخت بخورد. کپی همه‌چیز در خط اول هر کامیت را از صفر می‌سازد. راز را طوری بدهید که در تاریخچهٔ لایه نماند. آرگومان ساخت که بعداً در تاریخ تصویر می‌ماند جای رمز نیست. این‌جا فقط اثر روی خط لوله است. جزئیات فایل ساخت مال مجموعهٔ داکر است.
 
-```yaml
-jobs:
-  docker:
-    needs: [unit]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v4
+اگر job را داخل تصویر قفل‌شده اجرا می‌کنید، نسخه را تا وصله سنجاق کنید وقتی تکرارپذیری مهم است. ساخت تصویر داخل تصویر تو در تو پیچیده است. برای ساخت محصول، job معمولی با موتور میزبان ساده‌تر است مگر بدانید تو در تو را چطور جدا می‌کنید.
 
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+پایه را از منبع معتبر و ترجیحاً با چکیده بگیرید. پویش آسیب‌پذیری را job جدا کنید و روی شاخهٔ اصلی برای شدت بحرانی دروازه بگذارید، نه اینکه هر هشدار کهنه ادغام را تا ابد ببندد. کاربر نهایی تصویر تولید کاربر ریشه نباشد. فهرست مواد کنار تصویر مال فصل امنیت است و این‌جا فقط جایش در خط لوله معلوم می‌شود. اقدام پویش را مثل هر وابستگی به نسخه سنجاق کنید.
 
-      - uses: docker/setup-buildx-action@v3
-
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
-            ghcr.io/${{ github.repository }}:main
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-```
-
-توضیح Tag:
-
-- `:SHA` غیرقابل حرکت برای Promote؛
-- `:main` راحتی انسان (حرکت می‌کند — برای Prod کافی نیست).
-
-`latest` را برای Prod استفاده نکنید. Digest (`sha256:...`) بعد از Push در لاگ Buildx هست؛ CD باید Digest یا Tag SHA را به Orchestrator بدهد.
+برای پشتهٔ چندسرویس، بالا آوردن ترکیب و یک درخواست سلامت مناسب یکپارچگی است. در پایان حجم تست را بردارید. روی runner میزبان که می‌میرد کم‌خطر است. روی runner خودتان ماندن حجم یعنی سفارش تست بعدی دادهٔ قبلی را می‌بیند. فصل بعد می‌گوید این تصویر کی به تمرین می‌رود و کی انسان باید برای تولید اجازه بدهد.
 
 ---
 
-## ۱۱.۳ Registryها
-
-| Registry | نکته |
-|----------|------|
-| GHCR (ghcr.io) | نزدیک GitHub؛ Permission با `packages` |
-| Docker Hub | Rate limit روی Pull ناشناس |
-| GitLab Container Registry | کنار GitLab CI طبیعی است |
-| ECR / ACR / GCR / GAR | نزدیک Cloud Deploy؛ OIDC بهتر از کلید ثابت |
-
-Login با Token حداقل‌دسترسی. Password حساب شخصی را در Secret تیم نگذارید.
-
----
-
-## ۱۱.۴ ترتیب: Test اول، Image بعد؟
-
-دو مکتب:
-
-**الف) تست روی Runner، بعد Build Image**  
-سریع‌تر برای واحد؛ ممکن است OS Runner با Image Prod فرق کند.
-
-**ب) اول Image، بعد `docker run` همان Image برای تست**  
-«همان بایت که تست شد Deploy می‌شود» — کندتر و صحیح‌تر برای تحویل.
-
-ترکیب عملی:
-
-1. Unit سریع روی Runner (بازخورد دقیقهٔ ۲)؛
-2. Build Image؛
-3. Integration/Smoke با `docker run image@sha256:...`؛
-4. Push فقط اگر ۳ سبز باشد.
-
-Push قبل از تست Integration، Registry را با Image قرمز پر می‌کند. Tag `pr-123` جدا از Tag `main` نگه دارید.
-
----
-
-## ۱۱.۵ Multi-stage و اندازه در CI
-
-Dockerfile چندمرحله‌ای Image نهایی را کوچک می‌کند و زمان Pull در Deploy را کم می‌کند. در CI:
-
-- لایهٔ وابستگی را طوری بچینید که Cache بخورد (`COPY package-lock.json` قبل از `COPY` کل سورس)؛
-- Secret را با `RUN --mount=type=secret` بدهید نه `ARG` که در History بماند.
-
-جزئیات بهینه‌سازی Dockerfile در مجموعهٔ Docker؛ اینجا فقط اثر Pipeline: Cache miss به‌خاطر `COPY .` در خط اول، هر Commit را از صفر می‌سازد.
-
----
-
-## ۱۱.۶ Image به‌عنوان محیط Job
-
-```yaml
-jobs:
-  unit:
-    runs-on: ubuntu-latest
-    container:
-      image: node:20.11.1-bookworm
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm ci && npm test
-```
-
-نکته: `actions/checkout` باید با این الگو سازگار باشد (معمولاً هست). Docker-in-Docker برای `docker build` داخل `container:` پیچیده است — برای Build Image بهتر است Job معمولی با Docker Host باشد نه Container تو در تو مگر بدانید.
-
-نسخهٔ Image Job را Pin کنید (`20.11.1`) نه فقط `node:20` اگر تکرارپذیری برایتان حیاتی است.
-
----
-
-## ۱۱.۷ امنیت پایهٔ Image در Pipeline
-
-حداقل‌هایی که همین‌جا جا دارند (عمق در [فصل ۱۷](17-security-supply-chain-oidc-and-secrets.md)):
-
-- Image پایه از منبع معتبر با Digest؛
-- Scan آسیب‌پذیری (Trivy/Grype) به‌عنوان Job؛ Gate سخت روی Critical برای `main`؛
-- عدم اجرای Container Prod با User root در Dockerfile نهایی؛
-- SBOM کنار Image.
-
-نمونهٔ مفهومی Scan:
-
-```yaml
-- uses: aquasecurity/trivy-action@0.24.0
-  with:
-    image-ref: ghcr.io/${{ github.repository }}:${{ github.sha }}
-    exit-code: "1"
-    severity: CRITICAL
-```
-
-نسخهٔ Action را در زمان استفاده به‌روز و Pin کنید.
-
----
-
-## ۱۱.۸ Compose در CI
-
-`docker compose up -d` + تست HTTP برای Stack چندسرویسه مناسب Integration است. در پایان `docker compose down -v` تا Volume تست نماند — روی GitHub-hosted Job می‌میرد؛ روی Self-hosted حیاتی است.
-
----
-
-## ۱۱.۹ چک‌لیست
-
-- [ ] Image محصول Tag SHA (و ترجیحاً Digest) دارد؛
-- [ ] `latest` تنها برچسب انسانی است نه هویت Prod؛
-- [ ] Test واحد سریع جدا از Build سنگین Image؛
-- [ ] Login Registry با Token محدود؛
-- [ ] Cache Build باعث نشدن استفاده از لایهٔ Secretدار نشود.
-
----
-
-**جمع‌بندی:** در CI، Docker یا Runtime Job است یا Artifact قابل‌ثبت در Registry. CD باید Digest/SHA را Promote کند. `latest` دشمن تکرارپذیری است.
-
-**قبلی:** [فصل ۱۰ — Cache، Matrix و Reusable Workflow](10-caching-matrix-reusable-workflows.md) | **بعدی:** [فصل ۱۲ — Delivery در برابر Deployment](12-continuous-delivery-vs-deployment.md)
+**قبلی:** [کش و ماتریس](10-caching-matrix-reusable-workflows.md) | **بعدی:** [تحویل پیوسته در برابر استقرار پیوسته](12-continuous-delivery-vs-deployment.md)

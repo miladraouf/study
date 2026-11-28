@@ -1,120 +1,59 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# مفاهیم هسته: Image، Container، Layer و Registry
+# ۴. Image، Container، Layer و Registry
 
-این فصل مدل ذهنی اصلی **Docker** را formal می‌کند.
+**هدف یادگیری:** از روی یک `docker run` بگویید کدام بخش فقط قالبِ فقط‌خواندنی است، کدام فرایند زنده است، و کدام لایه بعد از نوشتن سفارش روی دیسک می‌ماند.
 
-**پیش‌نیاز:** [فصل ۳](03-installation-and-platforms.md)
+**پیش‌نیاز:** [فصل ۳ — نصب](03-installation-and-platforms.md)
 
-**خروجی پایان فصل:** تفکیک Image/Container/Registry و درک لایه‌ها.
-
----
-
-**قبلی:** [نصب](03-installation-and-platforms.md) | **بعدی:** [اولین Container](05-first-container-and-daily-cli.md)
-
-## ۱. Image (ایمیج)
-
-**Image** یک Artifact (مصنوع) فقط‌خواندنی و لایه‌لایه است که شامل:
-
-- File System (برنامه، کتابخانه، Config)؛
-- Metadata (متاداده): Entrypoint، CMD، ENV، Exposed Port.
-
-Image با **Digest (اثر انگشت SHA256)** یکتا شناسایی می‌شود؛ **Tag (برچسب)** نام انسانی مثل `nginx:1.25` است.
-
-```bash
-docker images
-docker image inspect nginx:1.25
-```
-
-## ۲. Container (کانتینر)
-
-**Container** نمونهٔ **Running (در حال اجرا)** یا **Stopped (متوقف)** از یک Image است.
-
-| Image | Container |
-|-------|-----------|
-| Class (کلاس) | Instance (نمونه) |
-| Immutable | Writable Layer دارد |
-| Shareable | محلی روی Host |
-
-```bash
-docker run -d --name web nginx:1.25
-docker ps
-docker ps -a
-```
-
-## ۳. Layer (لایه) و Copy-on-Write
-
-هر دستور Dockerfile (یا commit) یک **Layer** می‌سازد. لایه‌ها **Cache (کش)** می‌شوند — rebuild سریع‌تر.
-
-**Copy-on-Write:** نوشتن روی فایل لایهٔ پایین، کپی در Writable Layer.
-
-```bash
-docker history nginx:latest
-```
-
-## ۴. Registry (رجیستری)
-
-**Registry** مخزن Image است:
-
-- **Docker Hub** عمومی؛
-- **Harbor، ECR، GCR، ACR** خصوصی/ابری.
-
-```bash
-docker pull nginx:1.25
-docker tag myapp:1.0 registry.example.com/myapp:1.0
-docker push registry.example.com/myapp:1.0
-```
-
-## ۵. Container ID و Name
-
-- **Container ID:** شناسهٔ کوتاه/بلند (Hash)؛
-- **Name:** `--name`؛ در Compose نام سرویس.
-
-## ۶. State (وضعیت) Container
-
-| State | معنی |
-|-------|------|
-| created | ساخته، اجرا نشده |
-| running | در حال اجرا |
-| exited | متوقف با Exit Code |
-| paused | متوقف موقت |
-| restarting | در حلقهٔ Restart |
-
-```bash
-docker inspect --format='{{.State.Status}}' web
-```
-
-## ۷. Object Model خلاصه
-
-```text
-Dockerfile → build → Image → run → Container
-                ↓ push/pull ↓
-              Registry
-```
-
-Network، Volume و Config به Container **Attach (متصل)** می‌شوند، نه لزوماً داخل Image.
-
-## ۸. دام‌های رایج
-
-- **Image ≠ Container:** حذف Container Image را نگه می‌دارد.
-- **`docker rm` vs `docker rmi`:** Container vs Image.
-- **Tag `latest`:** همیشه «آخرین» نیست؛ مبهم است.
-
-## ۹. تمرین
-
-1. `docker pull alpine` و `docker images` — SIZE را ببینید.
-2. دو Container از یک Image بسازید؛ `docker ps` را مقایسه کنید.
-3. `docker history` یک Image را بخوانید.
-
-## ۱۰. جمع‌بندی
-
-Image قرارداد؛ Container اجرا؛ Layer و Cache پایهٔ Build؛ Registry توزیع. فصل ۵ اولین Workflow عملی CLI را می‌دهد.
+**خروجی پایان فصل:** برای سرویس سفارش توضیح می‌دهید Image چیست، Container چیست، چرا دو کانتینر از یک Image همدیگر را خراب نمی‌کنند، و Registry کجای این مسیر است.
 
 ---
 
-**قبلی:** [نصب](03-installation-and-platforms.md) | **بعدی:** [اولین Container](05-first-container-and-daily-cli.md)
+## قالب هنوز سفارش را اجرا نکرده است
+
+بعد از hello-world، وسوسه این است که Image (تصویر) را همان برنامهٔ در حال اجرا بدانید. تصویر قالب است: فایل‌سیستم از پیش ساخته، پیکربندی پیش‌فرض، و دستوری که باید روز اجرا شود. تا وقتی کانتینری از آن نساخته‌اید، هیچ JVMای برای `POST /orders` مشتری ۴۲ گوش نمی‌دهد. تصویر را می‌توانید بارها استفاده کنید، مثل یک قالب کیک. خودِ کیک هر بار پخت جداست.
+
+Container (کانتینر) همان پخت است: یک فرایند (یا گروه فرایند) که هسته با Namespace (فضای نام) و cgroup از بقیه جدا کرده و ریشه‌اش را روی فایل‌سیستم تصویر گذاشته است. وقتی کانتینر خارج شود، فرایند مرده است. اگر چیزی را فقط داخل لایهٔ نوشتنی کانتینر ذخیره کرده باشید و کانتینر را پاک کنید، آن نوشتن هم می‌رود. دادهٔ سفارش اگر باید بماند، یا به پایگاه بیرون از کانتینر می‌رود یا به Volume (حجم پایدار) وصل می‌شود. خودِ تصویر جای نگهداری سفارش زنده نیست.
+
+هر تصویر از Layer (لایه) ساخته می‌شود. هر دستور Dockerfile که فایل‌سیستم را عوض کند معمولاً یک لایهٔ جدید می‌سازد. لایه‌ها فقط‌خواندنی و قابل اشتراک‌اند. دو نسخه از سرویس که پایهٔ یکسان دارند، لایهٔ JDK را دو بار روی دیسک کپی نمی‌کنند. وقتی کانتینر فایلی را تغییر می‌دهد، موتور با Copy-on-Write (کپی هنگام نوشتن) فقط همان بلوک را در لایهٔ نازکِ نوشتنی کانتینر کپی می‌کند. تصویر زیرین دست‌نخورده می‌ماند تا کانتینر بعدی از همان قالب تمیز شروع کند.
+
+## رجیستری، نام، و وضعیت
+
+Registry (رجیستری) انبار تصویر است، نه انبار کانتینر در حال اجرا. `docker pull` لایهٔ گم‌شده را از رجیستری به دیسک محلی می‌آورد. تا pull تمام نشود، `run` اگر تصویر محلی نباشد همان اول می‌ایستد. تگ مثل `orders:1.2` اشاره‌گر به یک تصویر است و می‌تواند فردا به لایهٔ دیگری بچسبد. شناسهٔ محتوای تصویر ثابت‌تر از تگ است. اگر تولید را فقط با تگ `latest` بالا بیاورید، نیت «همین نسخه» در رجیستری ممکن است زیر پایتان عوض شده باشد.
+
+کانتینر یک ID بلند و گاهی یک Name (نام) دارد. نام برای انسان است تا فردا همان کانتینر سفارش را با `logs` ببینید. ID برای موتور است. وضعیت‌ها را با تصویر قاطی نکنید. Created یعنی ساخته شده و هنوز فرایند اصلی بالا نیست. Running یعنی فرایند اصلی زنده است و می‌تواند به پورت سفارش گوش بدهد. Exited یعنی فرایند تمام شده و لایهٔ نوشتنی هنوز هست تا وقتی کانتینر را پاک کنید. Paused یعنی موقتاً متوقف. restart روی کانتینرِ خارج‌شده فرایند را دوباره از همان تصویر شروع می‌کند؛ فایل‌هایی که فقط در لایهٔ نوشتنی بودند ممکن است هنوز باشند، ولی حافظهٔ JVM صفر شده است.
+
+دام رایج این است که داخل کانتینر در حال اجرا بسته نصب کنید و فکر کنید تصویر عوض شده است. لایهٔ نوشتنی همان کانتینر عوض شده و تصویر و کانتینرهای دیگر هیچ خبر ندارند. راه ماندگار، تغییر Dockerfile و ساختن تصویر جدید است. دام دوم پاک کردن کانتینر برای «آزاد کردن دیسک» و از دست دادن لاگی است که فقط آنجا بوده. دام سوم این است که رجیستری را پشتیبان دادهٔ مشتری بدانید. رجیستری قالب برنامه را نگه می‌دارد، نه ردیف سفارش را.
+
+مسیر یک اجرا این‌طور بسته می‌شود. نیت در Dockerfile و تگ است. اثر قابل‌اشتراک در لایه‌های تصویر روی دیسک یا در رجیستری است. اثر زنده فقط تا وقتی است که کانتینر Running است و به درخواست ۴۲ جواب می‌دهد. با توقف فرایند، قالب می‌ماند و حافظه می‌رود. فصل بعد همین تمایز را با فرمان‌های روزمرهٔ ساخت و اجرا تمرین می‌کند، بدون این‌که تصویر را با کانتینر یکی کند.
+
+---
+
+**قبلی:** [نصب](03-installation-and-platforms.md) | **بعدی:** [اولین کانتینر و فرمان‌های روزانه](05-first-container-and-daily-cli.md)

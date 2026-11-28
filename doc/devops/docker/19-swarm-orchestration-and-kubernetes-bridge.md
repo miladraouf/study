@@ -1,95 +1,76 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Docker Swarm، Orchestration و پل به Kubernetes
+# ۱۹. از Compose تا Swarm و کوبرنتیز
 
-**پیش‌نیاز:** فصل‌های [۸](08-networking-port-mapping-and-dns.md)، [۹](09-docker-compose-multi-container-apps.md)، [۱۷](17-production-patterns-and-operations.md)
+**هدف یادگیری:** بگویید چه وقت یک میزبان با Compose برای `POST /orders` کافی است، Swarm کدام تصمیم را به چند میزبان گسترش می‌دهد، و کوبرنتیز کدام نقش را از داکر می‌گیرد بدون اینکه تصویر OCI عوض شود.
 
-**خروجی:** انتخاب Compose vs Swarm vs Kubernetes.
+**پیش‌نیاز:** [فصل ۱۸ — فضای نام، cgroup و ذخیره‌سازی](18-internals-namespaces-cgroups-and-storage.md)
+
+**خروجی پایان فصل:** برای فروشگاه، Compose و Swarm و کوبرنتیز را با تعداد میزبان و نیاز به ترمیم خودکار مقایسه می‌کنید و می‌دانید همان برچسب تصویر در هر سه قابل اجراست.
 
 ---
 
-**قبلی:** [جزئیات داخلی](18-internals-namespaces-cgroups-and-storage.md) | **بعدی:** [آزمایشگاه](20-hands-on-labs-and-expert-projects.md)
+## یک میزبان، شکست را خودش ترمیم نمی‌کند
 
-## ۱. چرا Orchestration؟
+Compose روی یک میزبان برای توسعه و برای فروشگاهی که یک سرور دارد کافی است. فایل، سرویس سفارش و پایگاه را با هم بالا می‌آورد و شبکهٔ داخلی نام‌ها را حل می‌کند. اگر همان میزبان خاموش شود، هیچ جزء دیگری رونوشت دوم را جاهای دیگر راه نمی‌اندازد. سیاست restart فقط همان ماشین را بعد از مرگ پردازه بالا می‌آورد. ارکستراسیون (orchestration) از اینجا شروع می‌شود: چند رونوشت، جابه‌جایی بعد از مرگ گره، به‌روزرسانی غلتان، پخش راز، و پیدا کردن سرویس بین میزبان‌ها. این‌ها قابلیت تصویر نیستند. قابلیت سامانه‌ای هستند که تصویر را بارها اجرا می‌کند.
 
-یک Host + Compose برای Dev کافی است. Production مقیاس‌پذیر نیاز دارد:
+اگر هنوز یک سرور دارید و نسخه را از خط لوله می‌گیرید، افزودن خوشه مسئلهٔ امروزتان نیست. پیچیدگی مدیر و شبکهٔ همپوشان را وقتی بخرید که از دست رفتن یک میزبان یعنی قطع سفارش مشتری ۴۲، و یک میزبان یدکی واقعاً حاضر است. تا آن لحظه، پشتیبان و برچسب تغییرناپذیر و پروکسی فصل قبل اثر بزرگ‌تری دارند.
 
-- چند Replica
-- Self-healing
-- Rolling update
-- Secret/Config توزیع‌شده
-- Service discovery چند Host
+## Swarm همان موتور را به چند گره تعمیم می‌دهد
 
-## ۲. Docker Swarm
-
-Swarm mode built-in Docker Engine:
+حالت Swarm داخل موتور داکر است. گرهٔ مدیر وضعیت خوشه را نگه می‌دارد و گرهٔ کارگر وظیفه را اجرا می‌کند. سرویس، تعریف برنامه است: کدام تصویر، چند رونوشت، کدام درگاه. وظیفه (task) یک کانتینر مشخص از آن سرویس است. اگر وظیفه‌ای بمیرد، مدیر وظیفهٔ تازه را روی گره‌ای که جا دارد می‌سازد. شبکهٔ overlay وظیفه‌ها را بین گره‌ها به هم وصل می‌کند. راز و پیکربندی را خود Swarm پخش می‌کند تا فایل `.env` را روی هر ماشین کپی نکنید.
 
 ```bash
 docker swarm init
-docker service create --name web -p 80:80 --replicas 3 nginx:alpine
-docker service ls
-docker service ps web
+docker service create --name orders -p 8080:8080 --replicas 3 ghcr.io/example/orders:1.2.3
+docker service ps orders
 ```
 
-| مفهوم | معنی |
-|-------|------|
-| Manager node | کنترل Cluster |
-| Worker node | اجرای Task |
-| Service | تعریف اپ |
-| Task | یک Container |
+این فرمان‌ها تصویر فصل‌های قبل را مصرف می‌کنند. هنوز فضای نام و cgroup و runc روی هر گره همان کار را می‌کنند. Swarm فقط تصمیم می‌گیرد آن کار چند بار و کجا تکرار شود. اکوسیستمش از کوبرنتیز کوچک‌تر است و بسیاری از سازمان‌ها دیگر خوشهٔ تازه را با Swarm شروع نمی‌کنند. برای یک خوشهٔ کوچک که تیم فقط داکر بلدید، هنوز قابل‌فهم است. برای رشد بلندمدت، معمولاً ایستگاه میانی است نه مقصد.
 
-Overlay network بین nodeها. Secret و Config native در Swarm.
+## کوبرنتیز زمان‌بند است، نه جایگزین تصویر
 
-### محدودیت Swarm
+کوبرنتیز استاندارد رایج خوشهٔ بزرگ است. کوچک‌ترین واحد اجرا پاد است: یک یا چند کانتینر که فضای نام شبکه را شریک‌اند. Deployment تعداد رونوشت پاد سرویس سفارش را نگه می‌دارد. Service نشانی پایدار جلوی پادهایی است که می‌آیند و می‌روند. Ingress همان نقش پروکسی بیرونی را در لبهٔ خوشه بازی می‌کند. مقیاس خودکار و اپراتور و تعریف سفارشی، وقتی به درد می‌خورند که همین مدل برای شما کوچک شده باشد. عمیق‌ترش در [مجموعهٔ میکروسرویس، فصل کانتینر و استقرار](../../architecture/microservices/14-containers-orchestration-and-deployment.md) است، نه در یک جدول فرمان.
 
-- اکوسیستم کوچک‌تر از K8s
-- Feature پیشرفته کمتر
-- Adoption سازمانی کمتر
+داکر در این تصویر دیگر ارکستراتور نیست. زمان اجرا اغلب containerd است و `kubectl` تصمیم می‌گیرد کدام پاد روی کدام گره باشد. تصویری که خط لوله با Buildx ساخته، اگر مشخصات OCI را رعایت کرده باشد، همان‌جا کشیده می‌شود. عادت `docker build` روی گرهٔ تولید را با خودتان به خوشه نبرید. منبع حقیقت همچنان برچسب یا چکیده‌ای است که اسکن شده است.
 
-## ۳. Kubernetes (K8s)
+Podman و Nomad هم می‌توانند همان تصویر را اجرا کنند. تفاوتشان در زمان‌بندی و فایل پیکربندی است، نه در بایت‌های JAR. اگر روزی ابزار عوض شود و تصویر OCI مانده باشد، مشتری ۴۲ هنوز به همان برنامه وصل می‌شود. اگر منطق سفارش را به ویژگی اختصاصی یک ارکستراتور گره بزنید، این تعویض ممکن نیست.
 
-استاندارد de facto برای Cluster بزرگ:
+| | Compose | Swarm | کوبرنتیز |
+|---|---|---|---|
+| تعداد میزبان | یکی | چند گره | چند گره |
+| پیچیدگی عملیات | کم | متوسط | زیاد |
+| جای مناسب | توسعه و فروشگاه کوچک | خوشهٔ سادهٔ داکری | وقتی ترمیم، مقیاس، و اکوسیستم لازم است |
+| فایل | compose | stack | مانیفست یا Helm |
 
-- Pod (گروه Container)
-- Deployment، Service، Ingress
-- HPA، Operator، CRD
-
-Docker فقط **Container Runtime** (containerd) — `kubectl` Orchestrator است.
-
-برای یادگیری عمیق: [مجموعه microservices — فصل ۱۴](../../architecture/microservices/14-containers-orchestration-and-deployment.md).
-
-## ۴. مقایسه
-
-| | Compose | Swarm | Kubernetes |
-|---|---------|-------|------------|
-| پیچیدگی | پایین | متوسط | بالا |
-| Multi-host | خیر | بله | بله |
-| مناسب | Dev، کوچک | SME | Enterprise |
-| YAML | compose.yaml | stack | manifests/helm |
-
-## ۵. مسیر مهاجرت
-
-```text
-Dev: Compose → CI build Image →
-  Small prod: Swarm یا single Compose →
-  Scale: Kubernetes + same Image
-```
-
-Image OCI در همه یکسان است.
-
-## ۶. Podman و Nomad
-
-جایگزین‌های دیگر — OCI Image مشترک.
-
-## ۷. جمع‌بندی
-
-Compose برای Dev؛ Swarm برای Cluster ساده؛ K8s برای مقیاس و اکوسیستم. Image Docker در همه قابل استفاده است.
+مسیر مهاجرت را از ابزار شروع نکنید. توسعه با Compose می‌ماند. خط لوله همان تصویر را می‌سازد. تولید کوچک همان تصویر را روی یک میزبان یا یک Swarm کوچک اجرا می‌کند. وقتی یک میزبان نقطهٔ شکست تکی سفارش شد، همان برچسب را Deployment می‌گیرد. آزمایش‌های دست‌به‌کیبورد مجموعه، این فرمان‌ها را روی ماشین خودتان ثابت می‌کنند. این فصل فقط انتخاب را به مسیر درخواست وصل کرد.
 
 ---
 
-**قبلی:** [جزئیات داخلی](18-internals-namespaces-cgroups-and-storage.md) | **بعدی:** [آزمایشگاه](20-hands-on-labs-and-expert-projects.md)
+**قبلی:** [فضای نام، cgroup و ذخیره‌سازی](18-internals-namespaces-cgroups-and-storage.md) | **بعدی:** [آزمایشگاه](20-hands-on-labs-and-expert-projects.md)

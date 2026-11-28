@@ -1,115 +1,83 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# Multi-stage Build و بهینه‌سازی Image
+# ۱۵. ساخت چندمرحله‌ای و تصویر کوچک
 
-**پیش‌نیاز:** [فصل ۶](06-dockerfile-building-images.md)
+**هدف یادگیری:** مسیر ساخت تصویر سرویس سفارش را از مرحلهٔ کامپایل تا تصویری که فقط اجرا می‌شود جدا کنید و بگویید چرا ابزار ساخت نباید در نسخه‌ای باشد که به `POST /orders` جواب می‌دهد.
 
-**خروجی:** Image کوچک، سریع و با Attack Surface (سطح حمله) کمتر.
+**پیش‌نیاز:** [فصل ۱۴ — سخت‌سازی تصویر و زنجیرهٔ تأمین](14-security-hardening-and-supply-chain.md)
+
+**خروجی پایان فصل:** یک Dockerfile چندمرحله‌ای برای برنامهٔ سفارش می‌نویسید که وابستگی ساخت در تصویر نهایی نیست، راز ساخت در لایه نمی‌ماند، و اندازه را با تاریخچهٔ لایه‌ها اندازه می‌گیرید.
 
 ---
 
-**قبلی:** [امنیت](14-security-hardening-and-supply-chain.md) | **بعدی:** [CI/CD](16-ci-cd-and-automation.md)
+## دو تصویر در یک فایل، یک محصول در رجیستری
 
-## ۱. Multi-stage Build
+ساخت چندمرحله‌ای (multi-stage build) یعنی یک Dockerfile چند دستور `FROM` داشته باشد و فقط مرحلهٔ آخر، یا مرحله‌ای که صریح انتخاب می‌کنید، به برچسب نهایی تبدیل شود. مرحلهٔ اول کامپایلر و کد منبع و کش وابستگی را دارد. مرحلهٔ بعد فقط محصول را کپی می‌کند: یک JAR یا یک دودویی. مشتری ۴۲ هرگز با مرحلهٔ اول حرف نمی‌زند. درخواستش به فرایندی می‌رسد که داخل تصویر دوم بالا آمده است. اگر این دو مرحله را یکی کنید، رجیستری و میزبان تولید هر بار صدها مگابایت ابزار ساخت را هم می‌کشند و سطح حمله همان ابزار را شامل می‌شود.
+
+برای سرویس سفارش جاوا، مرحلهٔ ساخت JDK و Maven را دارد و مرحلهٔ اجرا فقط JRE و فایل JAR. کاربر غیرریشهٔ فصل قبل همین‌جا اعمال می‌شود، چون تصویر نهایی همان است که در تولید اجرا می‌کنید. دستور `COPY --from` مرز را فیزیکی می‌کند: هر چه کپی نشود، در لایهٔ نهایی وجود ندارد. کد منبع، کش Maven، و تست‌ها باید آن طرف مرز بمانند.
 
 ```dockerfile
-# stage 1: build
-FROM golang:1.22-alpine AS builder
+FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -o /out/app ./cmd/server
+RUN ./mvnw -q -DskipTests package
 
-# stage 2: runtime
-FROM gcr.io/distroless/static-debian12
-COPY --from=builder /out/app /app
-USER nonroot:nonroot
-ENTRYPOINT ["/app"]
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=build /src/target/orders.jar /app/orders.jar
+USER 1000:1000
+ENTRYPOINT ["java", "-jar", "/app/orders.jar"]
 ```
 
-فقط Artifact نهایی در Image Runtime — بدون compiler، source، cache.
+همین الگو در زبان‌های دیگر فقط شکل محصول عوض می‌شود. در Go خروجی یک دودویی ایستا است و تصویر اجرا می‌تواند distroless باشد، یعنی حتی پوسته هم نباشد. در Node مرحلهٔ وابستگی را از مرحلهٔ ساخت فرانت جدا می‌کنند و در اجرا فقط وابستگی تولید را نصب می‌کنند. اگر `node_modules` لپ‌تاپ را کپی کنید، معماری و سیستم‌عامل میزبان سازنده داخل تصویر می‌رود و روی سرور فروشگاه می‌شکند. نصب داخل مرحلهٔ ساخت، محصول را به محیط سازنده گره نمی‌زند.
 
-## ۲. Node.js نمونه
+## لایه، زمینه، و چیزی که نباید در تصویر بماند
 
-```dockerfile
-FROM node:20-alpine AS deps
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+هر دستور `RUN` یک لایه است. چند نصب جداگانه یعنی چند لایه و کش شلوغ. یک `RUN` که فهرست بسته را به‌روز می‌کند، فقط بستهٔ لازم را می‌گذارد، و فهرست را پاک می‌کند، لایهٔ نهایی را کوچک‌تر می‌کند. پرچم بدون کش مدیر بسته همین کار را برای آن لایه می‌کند. این بهینه‌سازی حجم است. جای مرحلهٔ جداگانه را نمی‌گیرد. اگر کامپایلر در همان لایهٔ اجرا نصب شود، پاک کردن فهرست بسته کامپایلر را حذف نمی‌کند.
 
-FROM node:20-alpine AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-RUN npm run build
+زمینهٔ ساخت (build context) همهٔ فایل‌هایی است که به دیمون فرستاده می‌شود، قبل از اینکه `COPY` چیزی را انتخاب کند. `.dockerignore` یعنی پوشهٔ `target`، راز محلی، و فایل‌های ویرایشگر اصلاً به دیمون نرسند. اثرش دو تاست. ساخت سریع‌تر می‌شود و فایلی که نباید در تصویر باشد، شانسی کپی نمی‌شود. اگر dockerignore را فراموش کنید، یک `.env` کنار کد منبع با یک `COPY . .` داخل لایه می‌رود و فصل قبل را نقض می‌کند.
 
-FROM node:20-alpine AS runtime
-WORKDIR /app
-ENV NODE_ENV=production
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=build /app/dist ./dist
-USER node
-CMD ["node", "dist/main.js"]
-```
-
-## ۳. کاهش حجم
-
-| تکنیک | اثر |
-|-------|-----|
-| alpine/distroless | Base کوچک |
-| multi-stage | حذف build tools |
-| `--no-cache` در apk/apt | لایه کوچک‌تر |
-| `.dockerignore` | Context کمتر |
-| یک RUN برای apt | لایه کمتر |
-
-```dockerfile
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
-```
-
-## ۴. Cache Mount (BuildKit)
+کش BuildKit را با راز قاطی نکنید. اتصال کش به پوشهٔ وابستگی باعث می‌شود ساخت بعدی همان بسته‌ها را دوباره از شبکه نکشد، و این کش جزو لایهٔ تصویر منتشرشده نیست. اتصال راز (secret mount) فایل رمز را فقط در طول همان دستور `RUN` نشان می‌دهد. در تاریخچهٔ تصویر نمی‌ماند. اگر همان رمز را با `COPY` بیاورید و بعد پاک کنید، لایهٔ قبلی هنوز آن را دارد. مشتری ۴۲ این لایه را نمی‌بیند، ولی هر کس تصویر را بکشد می‌بیند.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci
-```
-
-## ۵. Secret Mount در Build
-
-```dockerfile
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
 ```
 
-Secret در Image باقی نمی‌ماند.
+## اندازه را بسنجید، بعد برچسب را باور کنید
 
-## ۶. اندازه‌گیری
+عدد را از حس خودتان نگیرید. `docker images` حجم نهایی را می‌گوید. `docker history` می‌گوید کدام لایه چاق است. اگر لایهٔ `COPY . .` چند صد مگابایت است، زمینهٔ ساخت را لو داده‌اید. ابزار dive همین لایه‌ها را باز می‌کند تا فایل اضافه را ببینید. بدون این اندازه‌گیری، «تصویر کوچک» فقط یک ادعا در نام مرحله است.
 
-```bash
-docker images myapp
-docker history myapp:latest
- dive myapp:latest   # ابزار dive
-```
+ضدالگوها همه یک جور مسیر را خراب می‌کنند. تصویر ubuntu که داخلش همه‌چیز را دستی نصب کرده‌اید، مرحلهٔ ساخت و اجرا را قاطی می‌کند. چند `RUN` جدا برای بسته‌ها لایه‌های میانی را بزرگ نگه می‌دارد. وابستگی توسعه که در تصویر اجرا می‌ماند، ابزار اشکال‌زدایی را به تولید می‌فرستد. کپی محصول از روی ماشین سازنده به‌جای ساخت داخل Docker، ساخت را غیرقابل‌تکرار می‌کند و خط لولهٔ فصل بعد دیگر همان بایت‌ها را تولید نمی‌کند.
 
-## ۷. Anti-pattern
-
-- `FROM ubuntu` + نصب دستی همه‌چیز；
-- کپی `node_modules` از Host；
-- چند RUN apt بدون cleanup；
-- نگه‌داشتن dev dependency در runtime.
-
-## ۸. جمع‌بندی
-
-Multi-stage + distroless = Image Production-grade. فصل ۱۶ Pipeline خودکار.
+وقتی تاریخچه نشان داد فقط JRE و JAR در تصویر نهایی‌اند، برچسب را به رجیستری بدهید. فصل بعد همین ساخت را از لپ‌تاپ به خط لوله می‌برد تا نسخه‌ای که مشتری ۴۲ می‌بیند همان چکیدهٔ اسکن‌شده باشد، نه تصویری که دیروز روی یک ماشین محلی ساخته شده است.
 
 ---
 
-**قبلی:** [امنیت](14-security-hardening-and-supply-chain.md) | **بعدی:** [CI/CD](16-ci-cd-and-automation.md)
+**قبلی:** [سخت‌سازی تصویر و زنجیرهٔ تأمین](14-security-hardening-and-supply-chain.md) | **بعدی:** [ساخت خودکار در خط لوله](16-ci-cd-and-automation.md)

@@ -1,93 +1,57 @@
 <style>
- * { direction: rtl; text-align: right; }
- h1, h2, h3, h4, h5, h6, p, li, ul, ol, blockquote, table, thead, tbody, tr, th, td, hr, strong, em, a, span, div { direction: rtl; text-align: right; }
- code, pre, kbd, samp { direction: ltr; text-align: left; unicode-bidi: isolate; }
- blockquote { border-right: 4px solid #ccc; border-left: none; padding-right: 1em; padding-left: 0; }
+ * {
+ direction: rtl;
+ text-align: right;
+ }
+
+ h1, h2, h3, h4, h5, h6,
+ p, li, ul, ol, blockquote,
+ table, thead, tbody, tr, th, td,
+ hr, strong, em, a, span, div {
+ direction: rtl;
+ text-align: right;
+ }
+
+ code, pre, kbd, samp {
+ direction: ltr;
+ text-align: left;
+ unicode-bidi: isolate;
+ }
+
+ blockquote {
+ border-right: 4px solid #ccc;
+ border-left: none;
+ padding-right: 1em;
+ padding-left: 0;
+ }
 </style>
 
-# محدودیت منابع، Restart Policy و Lifecycle
+# ۱۲. محدودیت منبع و چرخهٔ حیات
 
-**پیش‌نیاز:** [فصل ۱۱](11-environment-config-secrets-and-health.md)
+**هدف یادگیری:** بگویید وقتی سرویس سفارش حافظه یا CPU را تمام می‌کند چه بلایی سر میزبان و سر درخواست مشتری ۴۲ می‌آید، و سیاست restart کدام شکست را تکرار می‌کند.
 
-**خروجی:** Container پایدار با CPU/Memory Limit و Restart مناسب.
+**پیش‌نیاز:** [فصل ۱۱ — محیط، راز و سلامت](11-environment-config-secrets-and-health.md)
 
----
-
-**قبلی:** [Environment و Health](11-environment-config-secrets-and-health.md) | **بعدی:** [عیب‌یابی](13-debugging-troubleshooting-and-logs.md)
-
-## ۱. Resource Limit
-
-```bash
-docker run -d --name api \
-  --memory=512m \
-  --memory-swap=512m \
-  --cpus=1.5 \
-  myapp:1.0
-```
-
-Compose:
-
-```yaml
-deploy:
-  resources:
-    limits:
-      cpus: "1.0"
-      memory: 512M
-    reservations:
-      memory: 256M
-```
-
-> `deploy` در Compose standalone بعضی کلیدها را نادیده می‌گیرد — در Swarm کامل‌تر است.
-
-## ۲. OOM Kill
-
-اگر Memory از Limit بگذرد، Kernel Container را Kill می‌کند (`OOMKilled`). `docker inspect` و `dmesg` را ببینید.
-
-## ۳. Restart Policy
-
-```bash
-docker run -d --restart unless-stopped myapp
-```
-
-| Policy | رفتار |
-|--------|--------|
-| no | پیش‌فرض |
-| on-failure | فقط Exit غیرصفر |
-| always | همیشه |
-| unless-stopped | تا وقتی manually stop نشود |
-
-Compose:
-
-```yaml
-restart: unless-stopped
-```
-
-## ۴. Graceful Shutdown
-
-```bash
-docker stop -t 30 mycontainer   # 30s برای SIGTERM
-```
-
-PID 1 باید Signal را handle کند (Exec form CMD).
-
-## ۵. Update بدون Downtime (ساده)
-
-```bash
-docker compose up -d --no-deps --build web
-```
-
-برای Zero-downtime واقعی: Load Balancer + چند Replica + Health (Swarm/K8s).
-
-## ۶. Lifecycle Events
-
-```bash
-docker events --filter container=mycontainer
-```
-
-## ۷. جمع‌بندی
-
-Limit از Host محافظت می‌کند؛ Restart با Health Check معنا دارد. فصل ۱۳ Debug سیستماتیک.
+**خروجی پایان فصل:** برای کانتینر سفارش سقف حافظه و سیاست راه‌اندازی مجدد را انتخاب می‌کنید و توقف نرم را از کشتن ناگهانی جدا می‌کنید.
 
 ---
 
-**قبلی:** [Environment و Health](11-environment-config-secrets-and-health.md) | **بعدی:** [عیب‌یابی](13-debugging-troubleshooting-and-logs.md)
+## بدون سقف، یک کانتینر میزبان را تمام می‌کند
+
+فرایند جاوا داخل کانتینر هنوز روی همان هسته و همان RAM میزبان اجرا می‌شود. Namespace فایل و شبکه را جدا می‌کند، ولی اگر سقف نگذارید، یک نشت حافظه در سرویس سفارش می‌تواند پایگاه و خود دیمون را هم به swap یا به کشته‌شدن توسط هسته ببرد. مشتری ۴۲ آن وقت نه پاسخ سفارش می‌گیرد و نه حتی سلامت پایگاه را. `--memory` سقف RAM را برای cgroup همان کانتینر می‌گذارد. اگر فرایند از سقف بگذرد، معمولاً کشته می‌شود. این خشن است و از افتادن کل ماشین بهتر است. سقف CPU سهم زمان پردازنده را محدود می‌کند تا یک حلقهٔ داغ، کانتینر همسایه را گرسنه نگذارد.
+
+عدد سقف را از روی اندازه‌گیری بگذارید نه از روی حدس گرد. اگر JVM را بزرگ‌تر از سقف کانتینر تنظیم کنید، فرایند خودش را سالم می‌داند و هسته او را می‌کشد. مرگ ناگهانی شبیه crash برنامه است و در لاگ جاوا علت واضحی ندارد. هم‌خوان کردن heap با سقف کانتینر بخشی از همان مسیر اجراست: اول محدودیت بیرونی، بعد آگاهی فرایند از همان محدودیت.
+
+توقف هم مرحله دارد. `docker stop` اول SIGTERM می‌فرستد تا برنامه اتصال‌های باز را ببندد و درخواست جاری مشتری ۴۲ را تمام یا رد کند. اگر در مهلت مقرر نرود، SIGKILL فرایند را بدون پاک‌سازی می‌کشد. اگر PID 1 شل باشد و سیگنال را به جاوا ندهد، همان مهلت همیشه تا kill طول می‌کشد و سفارش نیمه‌کاره می‌ماند. شکل Exec در CMD که در فصل ساخت تصویر بود، اینجا اثرش دیده می‌شود.
+
+## راه‌اندازی مجدد، درمان هر شکستی نیست
+
+سیاست restart می‌گوید بعد از خروج فرایند، دیمون دوباره کانتینر را بسازد یا نه. `no` یعنی بعد از مرگ بالا نیاید. `on-failure` یعنی فقط اگر کد خروج غیرصفر بود. `always` حتی بعد از stop دستی هم ممکن است رفتار غافلگیرکننده داشته باشد و `unless-stopped` معمولاً برای سرویسی که باید بعد از ری‌استارت میزبان برگردد مناسب‌تر است. اگر رمز پایگاه غلط است، `always` هر چند ثانیه همان شکست را تکرار می‌کند. لاگ پر می‌شود، سلامت قرمز می‌ماند، و مشتری ۴۲ همچنان خطا می‌گیرد. restart جبران پیکربندی غلط نیست.
+
+خروج صفر با restart همیشه یعنی برنامه خودش تمام شده و شما دارید فرایندی را زنده نگه می‌دارید که تصمیم گرفته بود تمام شود. برای یک کار دسته‌ای، این سیاست اشتباه است. برای سرویس سفارش که باید گوش بدهد، خروج غیرصفر نشانهٔ خرابی است و یک بار بالا آمدن دوباره معقول است، به شرطی که بررسی سلامت و سقف جلوی طوفان را بگیرند.
+
+چرخه را این‌طور بخوانید. تصویر بدون راز آماده است. `run` با سقف حافظه و سیاست restart کانتینر را می‌سازد. فرایند بالا می‌آید، راز را می‌خواند، به پایگاه وصل می‌شود، و بررسی سلامت سبز می‌شود. درخواست ۴۲ فقط بعد از این سبز شدن باید به او برسد. اگر حافظه تمام شود، همان کانتینر کشته می‌شود نه کل میزبان. اگر پیکربندی غلط باشد، restart بی‌پایان را متوقف می‌کنید و مقدار را درست می‌کنید. فصل بعد وقتی این چرخه خراب به نظر می‌رسد، لاگ و اجرای تعاملی را برای پیدا کردن همان مرحلهٔ شکست به کار می‌گیرد.
+
+---
+
+**قبلی:** [محیط، راز و سلامت](11-environment-config-secrets-and-health.md) | **بعدی:** [لاگ و پیدا کردن مرحلهٔ شکست](13-debugging-troubleshooting-and-logs.md)

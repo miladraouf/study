@@ -26,136 +26,44 @@
  }
 </style>
 
-# ۷. نوشتن Skill: ساختار پوشه، `SKILL.md` و Description
+# ۷. نام پوشه و توضیح مهارت باید بگوید چه می‌کند و کی باز شود
 
-**هدف یادگیری:** یک Skill معتبر با Frontmatter درست و Description قابل‌کشف بسازید.
+**هدف یادگیری:** یک مهارت معتبر برای افزودن مسیر سفارش بسازید که توضیحش قابل کشف باشد.
 
-**پیش‌نیاز:** [فصل ۳](03-decision-matrix-when-to-use-which.md) و آشنایی با Rules از فصل‌های ۴–۶
+**پیش‌نیاز:** [فصل ۳ — کدام سازوکار](03-decision-matrix-when-to-use-which.md) و فصل‌های ۴ تا ۶
 
-**خروجی پایان فصل:** پوشهٔ Skill + `SKILL.md` با `name`/`description` استاندارد داشته باشید.
+**خروجی پایان فصل:** پوشه، نام هم‌نام، و توضیحی دارید که هم کار را می‌گوید و هم ماشهٔ کاربر را.
 
 ---
 
-## ۷.۱ ساختار پوشه
+## توضیح به بافت تزریق می‌شود و مبهم بودنش یعنی کشف نمی‌شود
 
-```text
-.cursor/skills/deploy-app/
-  SKILL.md                 # الزامی
-  scripts/                 # اختیاری
-  references/              # اختیاری
-  assets/                  # اختیاری
-```
+مهارت یک پوشه است با پروندهٔ راهنمای الزامی و در صورت نیاز اسکریپت، مرجع، و دارایی. مسیر پروژه یا خانه هر دو کشف می‌شوند. نام در پیش‌ماده با نام پوشه یکی است، حرف کوچک و عدد و خط تیره، و کوتاه. فیلدهای الزامی نام و توضیح‌اند. مسیر اختیاری مهارت را به فایل مطابق محدود می‌کند و خاموش کردن فراخوانی مدل یعنی فقط با نام. فیلد الگوی قدیمی ممکن است هنوز کار کند و مهارت تازه از فیلد مسیر استفاده می‌کند.
 
-مسیرهای جایگزین: `.agents/skills/`، یا سطح کاربر `~/.cursor/skills/`.
+توضیح به بافت سامانه تزریق می‌شود و کشف به کیفیت آن بند است. سوم‌شخص بنویسید، هم چه را بگویید و هم کی را، و واژهٔ ماشهٔ کاربر را بیاورید. «کمک به سند» بد است. خوب این است که پیام ثبت را از تفاوت می‌سازد وقتی کاربر پیام ثبت یا تغییرات مرحله‌شده را می‌خواهد. بازبینی کیفیت و امنیت هم وقتی درخواست ادغام یا بازبینی گفته شود مال توضیح خودش است.
 
-`name` در Frontmatter باید با نام پوشهٔ حاوی `SKILL.md` یکی باشد: حروف کوچک، عدد، خط تیره؛ حداکثر ۶۴ کاراکتر.
+بدنه فقط دانش اختصاصی پروژه است چون عامل از قبل کلیات را بلد است. پروندهٔ راهنما را کوتاه نگه دارید و جزئیات را به مرجع ببرید، با پیوند یک‌سطحی. درجهٔ آزادی را با شکنندگی کار تنظیم کنید. بازبینی آزادی بالا دارد، قالب متوسط، و مهاجرت شکننده اسکریپت اجباری می‌خواهد. مسیرها می‌گویند مهارت مؤلفه وقتی فایل رابط در کار است رو بیاید. مهارت داخل یک برنامه حتی بدون مسیر به همان شاخه محدود می‌شود.
 
-## ۷.۲ اسکلت `SKILL.md`
+## کار خطرناک یا نادر را فقط با نام صریح بیاورید
+
+پیش‌فرض این است که وقتی مرتبط است خودکار بیاید. فقط نام صریح یعنی فراخوانی مدل خاموش. نگه داشتن برای کل جلسه حالت سفارشی است. برای کار خطرناک یا نادر، خاموش کردن فراخوانی خودکار منطقی است تا انتشار یا مهاجرت با یک جملهٔ مبهم شروع نشود. ساخت با فرمان ساخت مهارت است و توضیح را خودتان سخت‌گیرانه بازبینی کنید. پوشه به‌علاوهٔ نام هم‌نام به‌علاوهٔ توضیح غنی یعنی کشف‌پذیری.
 
 ```markdown
 ---
-name: deploy-app
-description: Deploy the application to staging or production. Use when the user mentions deploy, release, or environments.
----
-
-# Deploy App
-
-## Instructions
-
-1. Run `python scripts/validate.py`
-2. Run `scripts/deploy.sh <environment>` where environment is `staging` or `production`
-3. Report the deployment URL and any errors
-
-## Additional resources
-
-- Details: [references/REFERENCE.md](references/REFERENCE.md)
-```
-
-## ۷.۳ فیلدهای Frontmatter
-
-| فیلد | الزامی | نقش |
-|------|--------|-----|
-| `name` | بله | شناسه؛ برابر نام پوشه |
-| `description` | بله | کشف خودکار؛ WHAT + WHEN |
-| `paths` | خیر | محدودسازی به Glob فایل‌ها |
-| `disable-model-invocation` | خیر | اگر true فقط با `/name` |
-| `icon` / `color` | خیر | ظاهر Custom Mode |
-| `metadata` | خیر | کلید-مقدار آزاد |
-
-فیلد قدیمی `globs` هنوز ممکن است کار کند؛ برای Skill جدید از `paths` استفاده کنید.
-
-## ۷.۴ هنر Description
-
-Description به System Prompt تزریق می‌شود؛ کیفیت کشف Skill به آن وابسته است.
-
-قوانین:
-
-1. سوم‌شخص بنویسید («Extracts PDF…» نه «I can…»).
-2. WHAT و WHEN را هر دو بیاورید.
-3. واژه‌های Trigger کاربر را بگنجانید.
-4. مبهم ننویسید.
-
-```yaml
-# خوب
-description: Extract text and tables from PDF files, fill forms, merge documents. Use when working with PDFs, forms, or document extraction.
-
-# بد
-description: Helps with documents
-```
-
-نمونه‌های بیشتر:
-
-```yaml
-description: Generate descriptive commit messages by analyzing git diffs. Use when the user asks for commit message help or reviewing staged changes.
-
-description: Review code for quality, security, and maintainability following team standards. Use when reviewing PRs, code changes, or when the user asks for a code review.
-```
-
-## ۷.۵ اصول نگارش بدنه
-
-1. **مختصر:** Agent از قبل هوشمند است؛ فقط دانش اختصاصی پروژه را بنویسید.
-2. **زیر حدود معقول طول** برای `SKILL.md` (هدف عملی: خیلی کوتاه‌تر از ۵۰۰ خط؛ جزئیات را به `references/` ببرید).
-3. Progressive Disclosure: لینک یک‌سطحی از SKILL.md به فایل‌های جانبی.
-4. درجهٔ آزادی را با شکنندگی کار تنظیم کنید:
-   - بالا: راهنمای متنی (Code Review)
-   - متوسط: Template
-   - پایین: اسکریپت اجباری (Migration)
-
-## ۷.۶ `paths` و Scope
-
-```markdown
----
-name: react-component-patterns
-description: Conventions for React components in this codebase. Use when editing React components or TSX files.
+name: add-order-route
+description: Adds an order API route with its test. Use when the user mentions endpoint, route, or controller for orders.
 paths:
-  - "**/*.tsx"
-  - "packages/ui/**/*.ts"
+  - "src/api/orders/**"
+  - "tests/api/orders/**"
 ---
+
+# افزودن مسیر سفارش
+
+1. مسیر را در پوشهٔ سفارش اضافه کن.
+2. آزمون همان پوشه را به‌روز کن.
+3. راز و مسیر پرداخت را لمس نکن.
 ```
 
-یا رشتهٔ ویرگول‌دار. Skillهای داخل `apps/web/.cursor/skills/` بدون `paths` هم به همان شاخه Scope می‌شوند.
+---
 
-## ۷.۷ فراخوانی دستی در برابر خودکار
-
-| حالت | تنظیم |
-|------|--------|
-| خودکار وقتی مرتبط است | پیش‌فرض |
-| فقط `/skill-name` | `disable-model-invocation: true` |
-| کل Session | Custom Mode از روی Skill (`Alt+Enter`) |
-
-برای عملیات خطرناک یا نادر، disable-model-invocation منطقی است.
-
-## ۷.۸ ساخت با `/create-skill`
-
-در Chat: `/create-skill` و هدف، محل (personal/project)، Triggerها و قالب خروجی را بگویید. خروجی را Critic کنید؛ Description را خودتان سخت‌گیرانه بازبینی کنید.
-
-## ۷.۹ تمرین
-
-Skill به نام `add-api-endpoint` با Description انگلیسی سوم‌شخص بنویسید که Triggerهای «endpoint»، «route»، «controller» را داشته باشد و سه گام سطح‌بالا در بدنه بیاورد.
-
-## ۷.۱۰ جمع‌بندی و گام بعد
-
-پوشه + name هم‌نام + Description غنی = کشف‌پذیری. فصل بعد الگوهای محتوایی Skill را عمیق می‌کند.
-
-**قبلی:** [اشتباهات Rule](06-rules-mistakes-agents-md-and-team.md)  
-**بعدی:** [الگوهای Skill](08-skill-patterns-disclosure-and-invocation.md)
+**قبلی:** [اشتباه قاعده](06-rules-mistakes-agents-md-and-team.md) | **بعدی:** [الگوی مهارت](08-skill-patterns-disclosure-and-invocation.md)

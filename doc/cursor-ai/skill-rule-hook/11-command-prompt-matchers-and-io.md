@@ -26,152 +26,28 @@
  }
 </style>
 
-# ۱۱. Command در برابر Prompt، Matcher و JSON I/O
+# ۱۱. درِ امنیتی فرمان قطعی می‌خواهد و پرامپت قضاوت تقریبی است
 
-**هدف یادگیری:** نوع Hook، فیلتر Matcher و فیلدهای ورودی/خروجی هر Event را درست بنویسید.
+**هدف یادگیری:** نوع قلاب، کد خروج، و فیلدهای خروجی هر رویداد را برای سرویس سفارش درست انتخاب کنید.
 
-**پیش‌نیاز:** [فصل ۱۰](10-writing-hooks-events-and-hooks-json.md)
+**پیش‌نیاز:** [فصل ۱۰ — رویداد و پروندهٔ قلاب](10-writing-hooks-events-and-hooks-json.md)
 
-**خروجی پایان فصل:** یک Command Hook با JSON معتبر و Matcher ساده تحویل دهید.
+**خروجی پایان فصل:** می‌دانید شکست پیش‌فرض در را باز می‌گذارد و خروجی استاندارد باید فقط ساخت‌یافته بماند.
 
 ---
 
-## ۱۱.۱ Command Hook در برابر Prompt Hook
+## شکست پیش‌فرض در را باز می‌گذارد
 
-| | Command | Prompt |
-|--|---------|--------|
-| اجرا | اسکریپت/باینری | ارزیابی با مدل سریع |
-| قطعیت | بالا | تقریبی |
-| مناسب | Audit، Block قطعی، Format | سیاست زبانی سبک |
-| Cloud | پشتیبانی می‌شود | در Cloud معمولاً در دسترس نیست |
+قلاب فرمان اسکریپت یا دودویی است و قطعیت بالا دارد. قلاب پرامپت را یک مدل سریع ارزیابی می‌کند و تقریبی است. ممیزی، رد قطعی، و قالب مال فرمان‌اند. سیاست زبانی سبک مال پرامپت است و در ابر معمولاً در دسترس نیست. برای انطباق قابل‌حسابرسی فرمان را بردارید. پیش‌فرض محصول هم فرمان است.
 
-پیش‌فرض: Command. برای Compliance قابل‌حسابرسی، Command را ترجیح دهید.
+خروج صفر یعنی موفق و خروجی ساخت‌یافته اعمال می‌شود و کد مسدود یعنی رد. سایر کدهای غیرصفر شکست خود قلاب‌اند و به‌طور پیش‌فرض عمل ادامه می‌یابد، مگر شکست‌بسته روشن باشد. برای درِ امنیتی مهم شکست‌بسته را روشن کنید تا خرابی قلاب به معنی عبور نباشد. الگوی تطبیق به سبک عبارت منظم جاوااسکریپت است و روی پوسته کل رشتهٔ فرمان سنجیده می‌شود، روی ابزار نوع ابزار، و روی ارسال درخواست خود متن. اول بدون الگو کار را سبز کنید و اگر عبارت پیچیده است فیلتر را داخل اسکریپت بگذارید.
 
-نمونهٔ Prompt:
+## خروجی فقط فیلدهای همان رویداد را دارد
 
-```json
-{
-  "version": 1,
-  "hooks": {
-    "beforeShellExecution": [
-      {
-        "type": "prompt",
-        "prompt": "Does this command look safe? Only allow read-only operations. Input: $ARGUMENTS",
-        "timeout": 10
-      }
-    ]
-  }
-}
-```
+فقط فیلدهای همان رویداد را برگردانید. قبل از ابزار و قبل از پوسته و قبل از اتصال بیرونی، اجازه را می‌گویند همراه با پیام برای کاربر و پیام برای عامل. مقدار اجازه، پرسیدن، یا رد است. بعد از ابزار موفق می‌شود بافت اضافه کرد. توقف عامل فرعی می‌تواند پیام دنباله بدهد و توقف نسل هم اغلب همین کار را می‌کند. محیط قلاب همان پایانهٔ تعاملی شما نیست، پس مفسر را در همان محیطی که محصول قلاب را بالا می‌آورد چک کنید و خروجی اشکال را به خطای استاندارد یا فایل بفرستید تا خروجی استاندارد فقط ساخت‌یافته بماند.
 
-خروجی مفهومی Prompt: ساختاری شبیه `{ ok: boolean, reason?: string }`.
+برای ردهٔ پرخطر، پیام رد را روشن و فارسی بنویسید و اول تفاوت کد خروج را با یک فرمان بی‌خطر آزمون کنید. رشتهٔ فرمان خطرناک را به‌عنوان نمونهٔ قابل‌اجرا در مخزن نگذارید. قلاب قابل‌اعتماد یعنی خروجی درست، کد خروج درست، و الگوی محتاط. فصل بعد قابل‌حمل بودن روی ویندوز و ابر است.
 
-## ۱۱.۲ Exit Code در Command Hook
+---
 
-| کد | معنی |
-|----|------|
-| `0` | موفق؛ JSON خروجی را اعمال کن |
-| `2` | Block (معادل deny) |
-| سایر غیرصفر | شکست Hook؛ به‌صورت پیش‌فرض fail-open (عمل ادامه می‌یابد) مگر `failClosed: true` |
-
-برای Gateهای امنیتی مهم، `failClosed: true` را جدی بگیرید.
-
-## ۱۱.۳ Matchers
-
-Matcherها Regex به سبک JavaScript هستند — نه POSIX `[[:space:]]`.
-
-| Event | روی چه چیزی Match می‌شود |
-|-------|---------------------------|
-| `preToolUse` / `postToolUse` / `postToolUseFailure` | نوع Tool مثل `Shell`، `Read`، `Write`، `Task` یا `MCP: ...` |
-| `subagentStart` / `subagentStop` | نوع Subagent مثل `generalPurpose`، `explore` |
-| `beforeShellExecution` / `afterShellExecution` | رشتهٔ کامل فرمان Shell |
-| `beforeReadFile` | مثلاً `Read` یا `TabRead` |
-| `afterFileEdit` | مثلاً `Write` یا `TabWrite` |
-| `beforeSubmitPrompt` | مقدار `UserPromptSubmit` |
-
-توصیه: اول بدون Matcher کار را سبز کنید؛ بعد Matcher ساده اضافه کنید. اگر Regex پیچیده است، فیلتر را داخل اسکریپت بگذارید.
-
-```json
-{
-  "command": ".cursor/hooks/approve-network.sh",
-  "matcher": "curl|wget|nc ",
-  "failClosed": true
-}
-```
-
-## ۱۱.۴ Cheat Sheet خروجی بر اساس Event
-
-فقط فیلدهای پشتیبانی‌شده همان Event را برگردانید:
-
-| Event | فیلدهای خروجی مهم |
-|-------|-------------------|
-| `preToolUse` | `permission`، `user_message`، `agent_message`، `updated_input` |
-| `postToolUse` | `additional_context` (برای MCP گاهی `updated_mcp_tool_output`) |
-| `subagentStart` | `permission`، `user_message` |
-| `subagentStop` | `followup_message` |
-| `beforeShellExecution` / `beforeMCPExecution` | `permission`، `user_message`، `agent_message` |
-| `stop` | غالباً `followup_message` |
-
-مقادیر رایج `permission`: `"allow"` | `"ask"` | `"deny"`.
-
-## ۱۱.۵ نمونهٔ کامل: Gate شبکه
-
-`hooks.json` (پروژه):
-
-```json
-{
-  "version": 1,
-  "hooks": {
-    "beforeShellExecution": [
-      {
-        "command": ".cursor/hooks/approve-network.sh",
-        "matcher": "curl|wget|nc ",
-        "failClosed": true
-      }
-    ]
-  }
-}
-```
-
-`.cursor/hooks/approve-network.sh`:
-
-```bash
-#!/bin/bash
-input=$(cat)
-command=$(echo "$input" | jq -r '.command // empty')
-
-if [[ "$command" =~ curl|wget|nc ]]; then
-  echo '{
-    "permission": "ask",
-    "user_message": "This command may make a network request. Please review it.",
-    "agent_message": "A hook flagged this shell command as a possible network call."
-  }'
-  exit 0
-fi
-
-echo '{ "permission": "allow" }'
-exit 0
-```
-
-پیش‌نیاز: `jq` روی PATH. قبل از اتمام کار، `command -v jq` را چک کنید.
-
-## ۱۱.۶ وابستگی‌های محیط
-
-قبل از اتمام Hook بررسی کنید:
-
-- Shebang درست است
-- اسکریپت Executable است
-- `python`/`node`/`jq` واقعاً در محیطی که Cursor هوک را Spawn می‌کند وجود دارد
-
-فرض نکنید چون روی Terminal تعاملی شما هست، در Hook هم هست.
-
-## ۱۱.۷ تمرین
-
-همان Gate را طوری تغییر دهید که `rm -rf` را با `permission: "deny"` و پیام فارسی برای کاربر مسدود کند. Exit code را `0` با JSON deny نگه دارید (یا از exit `2` استفاده کنید و تفاوت را تست کنید).
-
-## ۱۱.۸ جمع‌بندی و گام بعد
-
-JSON درست + Exit Code درست + Matcher محتاط = Hook قابل‌اعتماد. فصل بعد دستورهای عملی، Windows و Cloud است.
-
-**قبلی:** [رویدادها و hooks.json](10-writing-hooks-events-and-hooks-json.md)  
-**بعدی:** [Recipes، Windows و Cloud](12-hook-recipes-windows-and-cloud.md)
+**قبلی:** [رویداد و پروندهٔ قلاب](10-writing-hooks-events-and-hooks-json.md) | **بعدی:** [ویندوز و ابر](12-hook-recipes-windows-and-cloud.md)

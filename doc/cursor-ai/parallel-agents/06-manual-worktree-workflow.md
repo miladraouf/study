@@ -26,159 +26,37 @@
  }
 </style>
 
-# ۶. گردش کار دستی با Worktree
+# ۶. جریان دستی یعنی دریافت تمیز، دو پوشه، و درخواست جدا
 
-**هدف یادگیری:** بدون تکیه به UI خاص Cursor، دو کار موازی را با فرمان Git مدیریت کنید.
+**هدف یادگیری:** دو کار موازی سرویس سفارش را با خود گیت مدیریت کنید، بدون اینکه زیر پوست فرمان محصول پنهان بماند.
 
-**پیش‌نیاز:** [فصل ۵](05-one-agent-one-checkout-rule.md)
+**پیش‌نیاز:** [فصل ۵ — یک عامل، یک برداشت](05-one-agent-one-checkout-rule.md)
 
-**خروجی پایان فصل:** اسکریپت ذهنی «ساخت → کار → Commit → PR → حذف» را برای دو Worktree اجرا کنید.
+**خروجی پایان فصل:** ساخت، کار، ثبت، درخواست، و جمع کردن دو درخت را به ترتیب می‌گویید و فایل محیط را وارد ثبت نمی‌کنید.
 
 ---
 
-## ۶.۱ کی گردش دستی لازم است؟
+## هر درخت وابستگی خودش را می‌گیرد
 
-- IDE غیراز Cursor دارید (VS Code، JetBrains، Vim)
-- می‌خواهید دقیقاً بفهمید زیر پوست `/worktree` چه رخ می‌دهد
-- اتوماسیون یا CI قرار است Worktree بسازد
-- Cursor در دسترس نیست ولی Git هست
+جریان دستی وقتی لازم است که ویرایشگر دیگری دارید، می‌خواهید زیر پوست فرمان محصول را ببینید، یا اتوماسیون قرار است درخت بسازد. حتی کاربر همین محصول بهتر است یک بار دستی تمرین کند. در مخزن اصلی وضعیت را ببینید، از دور دریافت کنید، و خط اصلی را فقط با پیش‌روی سریع به‌روز کنید. اگر کار ناتمام روی خط اصلی دارید ثبت کنید یا همان را در درخت فعلی نگه دارید و خط اصلی را وسط آشوب رها نکنید.
 
-حتی کاربران Cursor بهتر است یک‌بار دستی تمرین کنند.
-
-## ۶.۲ آماده‌سازی پایه
-
-در Repo اصلی:
+دو کار نمونه، وضعیت کوپن منقضی و متن پیام تسویه است. هر کدام درخت و شاخهٔ خودش را کنار مخزن می‌گیرد و فهرست باید هر دو را جدا از پوشهٔ اصلی نشان بدهد. وابستگی را در هر پوشه جدا نصب کنید، همان فرمانی که پروژه خودش دارد. فایل محیط را در صورت نیاز از الگوی محلی کپی کنید و مقدار را در گفتگو ننویسید. پیوند کور پوشهٔ وابستگی اصلی به درخت جدید توصیه نمی‌شود.
 
 ```bash
-git status                 # باید تمیز یا حداقل آگاهانه باشد
 git fetch origin
-git switch main
-git pull --ff-only
-```
-
-اگر کار ناتمام روی Main دارید، یا Commit کنید یا همان را در Worktree فعلی نگه دارید؛ Main را وسط آشوب رها نکنید.
-
-ساختار پیشنهادی پوشه:
-
-```bash
-mkdir -p ../worktrees
-```
-
-## ۶.۳ سناریوی نمونه: دو کار موازی
-
-کار A: فاکتور PDF در Billing  
-کار B: اصلاح متن صفحهٔ Settings
-
-```bash
-git worktree add ../worktrees/myapp-feat-invoice-pdf -b feat/invoice-pdf
-git worktree add ../worktrees/myapp-fix-settings-copy -b fix/settings-copy
+git worktree add ../worktrees/orders-feat-expired-coupon -b feat/expired-coupon
+git worktree add ../worktrees/orders-fix-checkout-copy -b fix/checkout-copy
 git worktree list
 ```
 
-## ۶.۴ نصب وابستگی در هر Worktree
+یک پنجره روی درخت کوپن فقط مسیر سفارش و آزمونش را باز می‌گذارد و شاخه را ترک نمی‌کند. پنجرهٔ دیگر فقط متن رابط تسویه را عوض می‌کند و مسیر پرداخت را لمس نمی‌کند. ثبت در هر دو فقط وقتی است که خودتان خواسته باشید. پایان کار، خلاصهٔ تفاوت و آزمون اجراشده است.
 
-هر پوشه معمولاً نیاز به نصب جدا دارد:
+## بعد از ادغام میز را جمع کنید و شاخهٔ ادغام‌نشده را با زور پاک نکنید
 
-```bash
-cd ../worktrees/myapp-feat-invoice-pdf
-npm ci          # یا pnpm install / uv sync / mvn -q -DskipTests ...
+در هر درخت جدا وضعیت را بخوانید و فقط مسیرهای مقصود را به مرحلهٔ ثبت ببرید. افزودن همه‌چیز ممکن است فایل محیط را هم بردارد. ثبت و فرستادن و درخواست ادغام جدا است و عامل بدون درخواست صریح شما ثبت نکند. اول تغییر کم‌ریسک‌تر را ادغام کنید، معمولاً متن رابط، و بعد تغییر رفتار کوپن. جزئیات تعارض فصل‌های بعدی است.
 
-cd ../worktrees/myapp-fix-settings-copy
-npm ci
-```
+بعد از ادغام، در پوشهٔ اصلی خط را با پیش‌روی سریع به‌روز کنید، درخت را حذف کنید، و شاخهٔ محلی را با حذف معمولی بردارید که اگر هنوز ادغام‌نشده باشد امتناع می‌کند. حذف شاخهٔ دور را فقط وقتی بزنید که تیم قبول دارد آن درخواست تمام شده. وسط یک قابلیت بزرگ، اصلاح فوری از خط دور در درخت سوم ساخته می‌شود و درخت قابلیت دست‌نخورده می‌ماند. کنار گذاشتن موقت روی همان پوشه این سناریو را اغلب خراب می‌کند. وقتی این جریان را بلد باشید، دکمهٔ محصول فقط شتاب همین قدم‌هاست.
 
-`.env` را در صورت نیاز کپی کنید — Symlink کور به `node_modules` اصلی توصیه نمی‌شود (در Cursor Docs هم هشدار مشابه آمده است).
+---
 
-## ۶.۵ باز کردن Agent روی هر پوشه
-
-اکنون دو پنجره:
-
-1. IDE/Cursor روی `myapp-feat-invoice-pdf` با Prompt محدود به Billing
-2. IDE/Cursor روی `myapp-fix-settings-copy` با Prompt محدود به Settings
-
-نمونه Prompt A:
-
-```text
-هدف: تولید PDF فاکتور برای Billing
-محدوده: فقط src/features/billing/** و تست‌های متناظر
-Branch فعلی را ترک نکن. Commit نکن مگر بگویم.
-در پایان خلاصه Diff و تست‌های اجراشده را بده.
-```
-
-نمونه Prompt B:
-
-```text
-هدف: اصلاح متن‌های مبهم صفحه Settings
-محدوده: فقط src/features/settings/** و فایل‌های i18n مرتبط
-API یا Billing را لمس نکن.
-```
-
-## ۶.۶ پایان کار و انتشار
-
-در هر Worktree جدا:
-
-```bash
-git status
-git add -A
-git commit -m "feat(billing): add invoice PDF export"
-git push -u origin HEAD
-# سپس PR بسازید (gh pr create یا UI)
-```
-
-ترتیب Merge پیشنهادی: اول تغییر کم‌ریسک‌تر/مستقل‌تر (معمولاً Copy)، بعد فیچر بزرگ‌تر. جزئیات در [فصل ۱۳](13-review-apply-merge-and-pr.md) و [فصل ۱۸](18-reintegration-and-conflict-strategy.md).
-
-## ۶.۷ جمع‌کردن میز کار
-
-بعد از Merge شدن PR:
-
-```bash
-cd /path/to/myapp
-git switch main
-git pull --ff-only
-
-git worktree remove ../worktrees/myapp-feat-invoice-pdf
-git worktree remove ../worktrees/myapp-fix-settings-copy
-
-git branch -d feat/invoice-pdf
-git branch -d fix/settings-copy
-# اگر روی Remote مانده:
-git push origin --delete feat/invoice-pdf
-git push origin --delete fix/settings-copy
-```
-
-## ۶.۸ الگوی روز اضطراری (Hotfix)
-
-وسط فیچر بزرگ، باگ Production:
-
-```bash
-git worktree add ../worktrees/myapp-hotfix-login -b hotfix/login-npe origin/main
-```
-
-Hotfix را انجام دهید، PR بزنید، Worktree را حذف کنید؛ فیچر اصلی دست‌نخورده می‌ماند. این همان سناریویی است که Stash اغلب خرابش می‌کند.
-
-## ۶.۹ اسکریپت کمکی اختیاری (PowerShell)
-
-```powershell
-param(
-  [Parameter(Mandatory = $true)][string]$Name,
-  [Parameter(Mandatory = $true)][string]$Branch
-)
-$root = Resolve-Path .
-$parent = Split-Path $root -Parent
-$wt = Join-Path $parent "worktrees\$Name"
-git fetch origin
-git worktree add $wt -b $Branch
-Write-Host "Worktree ready: $wt"
-```
-
-ذخیره به‌صورت `new-wt.ps1` و اجرا:
-
-```powershell
-.\new-wt.ps1 -Name myapp-feat-invoice-pdf -Branch feat/invoice-pdf
-```
-
-## ۶.۱۰ جمع‌بندی
-
-دستی بودن جریان یعنی کنترل کامل: Fetch تمیز → Worktreeها → نصب → Agent جدا → Commit/PR جدا → Remove. وقتی این را بلد باشید، قابلیت‌های Cursor فقط شتاب‌دهنده‌اند.
-
-**قبلی:** [قانون یک Agent یک Checkout](05-one-agent-one-checkout-rule.md) · **بعدی:** [باز کردن Worktreeها در IDE](07-open-worktrees-in-ide.md)
+**قبلی:** [یک عامل، یک برداشت](05-one-agent-one-checkout-rule.md) | **بعدی:** [باز کردن درخت‌ها در ویرایشگر](07-open-worktrees-in-ide.md)

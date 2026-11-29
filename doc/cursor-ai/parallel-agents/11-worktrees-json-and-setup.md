@@ -26,157 +26,35 @@
  }
 </style>
 
-# ۱۱. راه‌اندازی Worktree: `worktrees.json`، وابستگی و Env
+# ۱۱. درخت بدون آماده‌سازی فقط کد را دارد و عامل از دقیقهٔ اول می‌لنگد
 
-**هدف یادگیری:** هر Worktree جدید را با حداقل اصطکاک به حالت «قابل کار برای Agent» برسانید.
+**هدف یادگیری:** هر درخت تازهٔ سرویس سفارش را با نصب وابستگی به حالت قابل کار برسانید، بدون راز تولید و بدون پیوند خطرناک.
 
-**پیش‌نیاز:** [فصل ۱۰](10-everyday-mistakes.md)؛ [فصل ۸](08-cursor-worktree-and-agents-window.md)
+**پیش‌نیاز:** [فصل ۱۰ — اشتباهات روزمره](10-everyday-mistakes.md) و [فصل ۸ — فرمان درخت کاری](08-cursor-worktree-and-agents-window.md)
 
-**خروجی پایان فصل:** یک `.cursor/worktrees.json` مناسب پروژهٔ خودتان طراحی کنید.
+**خروجی پایان فصل:** یک پروندهٔ آماده‌سازی مینیمال طراحی می‌کنید و می‌دانید کپی محیط و تولید کلاینت را کی اضافه کنید.
 
 ---
 
-## ۱۱.۱ مشکل واقعی
+## نصب را خودکار کنید و راز تولید را کپی نکنید
 
-ساخت Worktree فقط کد را Checkout می‌کند. معمولاً کم دارید:
+ساخت درخت فقط کد را برمی‌دارد. وابستگی، فایل محیط محلی، و چیزهای تولیدشونده مثل کلاینت داده معمولاً نیستند. اگر این‌ها دستی بمانند، عامل موازی از دقیقهٔ اول می‌لنگد. محصول هنگام ساخت درخت پروندهٔ آماده‌سازی را می‌خواند، اول در خود درخت و بعد در ریشهٔ پروژه. کلید یونیکس، کلید ویندوز، و کلید عمومی هر کدام یا فهرستی از فرمان‌اند یا مسیر یک اسکریپت نسبی. متغیر مسیر درخت اصلی به برداشت اصلی اشاره می‌کند تا اگر لازم شد فایل محیط محلی از همان‌جا بیاید.
 
-- وابستگی‌ها
-- فایل Env
-- Generatableها (Prisma Client، OpenAPI و غیره)
-- گاهی Migration یا Seed سبک
-
-اگر Setup دستی بماند، Parallel Agents از دقیقهٔ اول می‌لنگند.
-
-## ۱۱.۲ فایل `.cursor/worktrees.json`
-
-Cursor هنگام ساخت Worktree (Agents Window، IDE، CLI) این فایل را می‌خواند. ترتیب جستجو:
-
-1. در مسیر خود Worktree
-2. در Root پروژه
-
-کلیدها:
-
-| کلید | نقش |
-|------|-----|
-| `setup-worktree-unix` | macOS/Linux (اولویت روی Unix) |
-| `setup-worktree-windows` | Windows |
-| `setup-worktree` | Fallback عمومی |
-
-هر کلید یا آرایهٔ فرمان است یا مسیر یک Script نسبی به محل فایل.
-
-متغیر مفید: `ROOT_WORKTREE_PATH` به Main Checkout اشاره می‌کند (برای کپی `.env`).
-
-## ۱۱.۳ مثال Node.js
+حداقل لازم برای ویرایش و آزمون واحد را خودکار کنید. نصب وابستگی در پوشهٔ جدید همان حداقل است. تولید کلاینت را وقتی اضافه کنید که بدون آن آزمون واقعاً قرمز است. کپی فایل محیط فقط برای الگوی محلی توسعه است، فایل باید در نادیده‌گیری بماند، و راز تولید به درخت آزمایشی نمی‌آید. مقدار را در گفتگو چاپ نکنید.
 
 ```json
 {
-  "setup-worktree-unix": [
-    "npm ci",
-    "cp \"$ROOT_WORKTREE_PATH/.env\" .env"
-  ],
-  "setup-worktree-windows": [
-    "npm ci",
-    "copy \"%ROOT_WORKTREE_PATH%\\.env\" .env"
-  ]
+  "setup-worktree-windows": ["pnpm install"],
+  "setup-worktree-unix": ["pnpm install"]
 }
 ```
 
-با pnpm/bun معمولاً سریع‌تر است:
+## پیوند وابستگی به پوشهٔ اصلی، برداشت اصلی را هم خراب می‌کند
 
-```json
-{
-  "setup-worktree": [
-    "pnpm install",
-    "pnpm exec prisma generate"
-  ]
-}
-```
+پیوند پوشهٔ وابستگی به برداشت اصلی می‌تواند همان برداشت را خراب کند و محصول هم از آن پرهیز کرده. بذر سنگین شبیه تولید در هر درخت کند و پرخطر است. بالا آوردن کل ترکیب کانتینر، وقتی چند عامل یک درگاه می‌خواهند، تصادم را از همان اول می‌سازد. اگر محصول در کار نیست، همان فرمان‌ها در راهنمای تیم با یک هدف ساخت جمع می‌شوند تا محلی و محصول یکی باشند. اشکال را در پنل خروجی آماده‌سازی ببینید، فرمان را دستی در پوشهٔ درخت اجرا کنید، و روی ویندوز فرق فرمان کپی و نقل‌قول را جدی بگیرید.
 
-## ۱۱.۴ مثال Python
+از روز اول همهٔ فرمان‌ها را در پرونده نچینید. نصب را بگذارید و کپی محیط و تولید را وقتی درد واقعی دیدید اضافه کنید. درخت بدون این آماده‌سازی نصف جداسازی است. عامل باید بتواند آزمون واحد را در پوشهٔ جدید اجرا کند، نه اینکه اول دنبال ماژول گم‌شده بگردد.
 
-```json
-{
-  "setup-worktree-unix": [
-    "python -m venv .venv",
-    ". .venv/bin/activate && pip install -r requirements.txt",
-    "cp \"$ROOT_WORKTREE_PATH/.env\" .env"
-  ],
-  "setup-worktree-windows": [
-    "python -m venv .venv",
-    ".\\.venv\\Scripts\\pip install -r requirements.txt",
-    "copy \"%ROOT_WORKTREE_PATH%\\.env\" .env"
-  ]
-}
-```
+---
 
-## ۱۱.۵ مثال Script فایل (پیچیده)
-
-`.cursor/worktrees.json`:
-
-```json
-{
-  "setup-worktree-windows": "setup-worktree-windows.ps1",
-  "setup-worktree-unix": "setup-worktree-unix.sh"
-}
-```
-
-`setup-worktree-windows.ps1` کنار همان فایل:
-
-```powershell
-$ErrorActionPreference = 'Stop'
-pnpm install
-if (Test-Path "$env:ROOT_WORKTREE_PATH\.env") {
-  Copy-Item "$env:ROOT_WORKTREE_PATH\.env" .env -Force
-}
-pnpm exec prisma generate
-Write-Host "Worktree setup complete"
-```
-
-## ۱۱.۶ چه چیزی را Setup نکنید؟
-
-- Symlink کردن `node_modules` به Main — می‌تواند Main را خراب کند؛ Cursor هم توصیه به اجتناب کرده
-- Seed سنگین Production-like در هر Worktree — کند و خطرناک
-- کپی کور Secretهای Production
-- بالا آوردن کل Docker Compose اگر همهٔ Agentها هم‌زمان پورت مشترک می‌خواهند
-
-حداقل لازم برای «تست واحد + ویرایش» را خودکار کنید؛ محیط کامل را آگاهانه روشن کنید.
-
-## ۱۱.۷ Setup دستی وقتی Cursor نیست
-
-همان ایده‌ها در README تیم:
-
-```bash
-git worktree add ../wt -b feat/x
-cd ../wt
-make bootstrap   # یا task setup
-```
-
-`make bootstrap` باید همان کار `worktrees.json` را بکند تا Local و Cursor یکی شوند.
-
-## ۱۱.۸ عیب‌یابی Setup
-
-1. Output panel → `Worktrees Setup`
-2. فرمان‌ها را دستی در پوشهٔ Worktree اجرا کنید
-3. مسیر `.env` و Permission را چک کنید
-4. روی Windows تفاوت `copy` و `cp` و Quoteها را جدی بگیرید
-
-## ۱۱.۹ قالب حداقل برای اکثر پروژه‌ها
-
-```json
-{
-  "setup-worktree-windows": [
-    "pnpm install"
-  ],
-  "setup-worktree-unix": [
-    "pnpm install"
-  ]
-}
-```
-
-بعداً کپی Env و Generate را اضافه کنید وقتی درد واقعی دیدید — نه از روز اول همه چیز را پیچیده کنید.
-
-## ۱۱.۱۰ جمع‌بندی
-
-Worktree بدون Bootstrap نصف Isolation است. `worktrees.json` همان «onboard خودکار Agent» است: نصب، Env امن، Generate؛ بدون Symlink خطرناک و بدون Seed سنگین پیش‌فرض.
-
-**قبلی:** [اشتباهات روزمره](10-everyday-mistakes.md) · **بعدی:** [Best-of-N](12-best-of-n-and-competing-solutions.md)
+**قبلی:** [اشتباهات روزمره](10-everyday-mistakes.md) | **بعدی:** [بهترینِ چندتایی](12-best-of-n-and-competing-solutions.md)

@@ -26,126 +26,28 @@
  }
 </style>
 
-# ۹. Scripts، Assets و مهاجرت از Rule/Command
+# ۹. اسکریپت کار شکننده را قطعی می‌کند و مهاجرت قاعدهٔ همیشه را برنمی‌دارد
 
-**هدف یادگیری:** Skill را با اسکریپت و دارایی تکمیل کنید و Rule/Commandهای قدیمی را درست مهاجرت دهید.
+**هدف یادگیری:** مهارت سرویس سفارش را با اسکریپت و دارایی تکمیل کنید و بدانید کدام قاعدهٔ قدیمی به مهارت تبدیل می‌شود.
 
-**پیش‌نیاز:** [فصل ۸](08-skill-patterns-disclosure-and-invocation.md)
+**پیش‌نیاز:** [فصل ۸ — الگوی مهارت](08-skill-patterns-disclosure-and-invocation.md)
 
-**خروجی پایان فصل:** یک Skill با `scripts/` کارا و آگاهی از `/migrate-to-skills` داشته باشید.
+**خروجی پایان فصل:** می‌گویید اسکریپت اجرا شود یا فقط خوانده شود، و مهارت شخصی چرا روی ابر نیست.
 
 ---
 
-## ۹.۱ چرا Script داخل Skill؟
+## در راهنما بگویید اسکریپت اجرا شود یا فقط خوانده شود
 
-- قطعی‌تر از کد تولیدشدهٔ لحظه‌ای
-- صرفه‌جویی توکن (کد در Context تکرار نمی‌شود)
-- یکسان‌سازی بین اعضا و Sessionها
+اسکریپت داخل مهارت از کدی که مدل همان لحظه می‌سازد قطعی‌تر است، توکن را صرف تکرار کد در بافت نمی‌کند، و بین اعضا و جلسه‌ها یکسان می‌ماند. در راهنما روشن کنید عامل باید آن را اجرا کند یا فقط به‌عنوان مرجع بخواند. مسیر نسبت به ریشهٔ مهارت است و با خط اریب. پیام خطا باید مفید باشد و وابستگی، مثل مفسر، در خود راهنما گفته شود. پوشهٔ اسکریپت برای اجراست، مرجع برای سند عمیق در صورت نیاز، و دارایی برای قالب و نمونه.
 
-در `SKILL.md` روشن کنید Agent باید Script را **اجرا** کند یا فقط به‌عنوان مرجع **بخواند**.
+برای بازبینی، راهنما چک‌لیست کوتاه را دارد و استاندارد و نمونه در دو پروندهٔ کناری می‌مانند. برای مسیر سفارش، یک اسکریپت بررسی چیدمان کافی است که فقط یک خط تأیید چاپ کند. راهنما می‌گوید قبل از هر گام بعدی همان را اجرا کن. انتشار تولید اسکریپت این مهارت نیست و درِ آن در قلاب و تأیید انسان می‌ماند.
 
-```markdown
-## Utility scripts
+## مهارت شخصی روی ابر نیست مگر همگام‌سازی را روشن کنید
 
-**validate.py**: check package layout
-`python scripts/validate.py`
+فرمان مهاجرت قاعدهٔ پویا را که همیشه و الگو ندارد به مهارت معمولی تبدیل می‌کند و فرمان مورب قدیمی را به مهارتی که فقط با نام می‌آید. قاعدهٔ همیشه، قاعدهٔ الگو‌دار، و قاعدهٔ کاربر مهاجرت نمی‌شوند. بعد از مهاجرت فایل‌های ساخته‌شده را باز کنید و نام و توضیح را خودتان سخت‌گیرانه درست کنید. مهارت خانه محلی است مگر همگام‌سازی برای عامل ابری روشن باشد، و آن همگام‌سازی اشتراک تیمی نیست. اشتراک تیم از افزایه یا بازار تیم است و مهارت داخل مخزن بهترین گزینه برای تیم و برای عامل ابری همان پروژه است.
 
-**deploy.sh**: deploy to an environment
-`scripts/deploy.sh staging`
-```
+کیفیت هسته یعنی توضیح سوم‌شخص با چه و کی، نام برابر پوشه، بدنهٔ کوتاه، و مثال عینی. ساختار یعنی پیوند یک‌سطحی، خط اریب، و اگر اسکریپت هست وابستگی و خطای روشن. فراخوانی یعنی تصمیم بگیرید خودکار مطلوب است یا باید خاموش شود و آیا مسیر لازم است. مهارت بدون اسکریپت هم مفید است و با اسکریپت برای کار شکننده قوی‌تر می‌شود. از اینجا لایهٔ اجبار رویداد است.
 
-مسیرها نسبی از ریشهٔ Skill و با `/`.
-
-## ۹.۲ پوشه‌های اختیاری
-
-| پوشه | کاربرد |
-|------|--------|
-| `scripts/` | کد اجرایی |
-| `references/` | مستند عمیق on-demand |
-| `assets/` | Template، JSON نمونه، تصویر |
-
-اسکریپت باید پیام خطای مفید بدهد و Dependencyها را در متن Skill ذکر کند (`python3`، `jq`، …).
-
-## ۹.۳ مثال کامل کوچک
-
-```text
-code-review/
-  SKILL.md
-  STANDARDS.md
-  examples.md
-```
-
-```markdown
----
-name: code-review
-description: Review code for quality, security, and maintainability following team standards. Use when reviewing pull requests, examining code changes, or when the user asks for a code review.
 ---
 
-# Code Review
-
-1. Check correctness and edge cases
-2. Verify security basics for this stack
-3. Assess readability and tests
-
-## Feedback format
-- Critical: must fix before merge
-- Suggestion: consider improving
-- Nice to have: optional
-
-## Additional resources
-- [STANDARDS.md](STANDARDS.md)
-- [examples.md](examples.md)
-```
-
-## ۹.۴ مهاجرت با `/migrate-to-skills`
-
-در Agent Chat: `/migrate-to-skills`
-
-تبدیل می‌شود:
-
-- Dynamic rules (بدون always و بدون globs) → Skill معمولی
-- Slash commands → Skill با `disable-model-invocation: true`
-
-تبدیل نمی‌شود:
-
-- Always rules و Glob rules
-- User Rules
-
-بعد از مهاجرت، فایل‌های تولیدشده در `.cursor/skills/` را بازبینی کنید؛ Description و نام را بهبود دهید.
-
-## ۹.۵ Personal Skills و Cloud
-
-- `~/.cursor/skills/` محلی است مگر Sync Skills for Cloud Agents.
-- برای اشتراک تیمی: Plugin / Team Marketplace؛ Sync شخصی ≠ اشتراک تیمی.
-- Project skills داخل Git بهترین گزینه برای تیم و Cloud Agent پروژه است.
-
-## ۹.۶ چک‌لیست نهایی Skill
-
-### کیفیت هسته
-
-- [ ] Description مشخص با WHAT + WHEN و سوم‌شخص
-- [ ] `name` = نام پوشه
-- [ ] بدنه مختصر؛ جزئیات در references
-- [ ] اصطلاحات یکدست؛ مثال عینی
-
-### ساختار
-
-- [ ] لینک‌ها یک‌سطح
-- [ ] مسیرها با `/`
-- [ ] در صورت Script: وابستگی‌ها و خطای واضح
-
-### فراخوانی
-
-- [ ] آیا auto-invoke مطلوب است یا باید disable شود؟
-- [ ] آیا `paths` لازم است؟
-
-## ۹.۷ تمرین
-
-Skill `deploy-app` بسازید با `scripts/validate.py` فرضی (حتی Stub که `OK` چاپ کند) و در SKILL.md قبل از deploy اجبار به validate بگذارید.
-
-## ۹.۸ جمع‌بندی و گام بعد
-
-Skill بدون Script هم مفید است؛ با Script برای کارهای شکننده قدرتمند می‌شود. از اینجا وارد Hooks می‌شوید: لایهٔ اجبار و رویداد.
-
-**قبلی:** [الگوهای Skill](08-skill-patterns-disclosure-and-invocation.md)  
-**بعدی:** [نوشتن Hook](10-writing-hooks-events-and-hooks-json.md)
+**قبلی:** [الگوی مهارت](08-skill-patterns-disclosure-and-invocation.md) | **بعدی:** [نوشتن قلاب](10-writing-hooks-events-and-hooks-json.md)

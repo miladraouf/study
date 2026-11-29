@@ -26,139 +26,28 @@
  }
 </style>
 
-# ۸. الگوهای Skill، Progressive Disclosure و فراخوانی
+# ۸. پروندهٔ راهنما همیشه خوانده می‌شود و مرجع فقط وقتی پیوند دنبال شود
 
-**هدف یادگیری:** محتوای Skill را با الگوهای اثبات‌شده بنویسید و Context را بهینه نگه دارید.
+**هدف یادگیری:** محتوای مهارت سرویس سفارش را طوری بنویسید که بافت پر نشود و خروجی تکرارپذیر بماند.
 
-**پیش‌نیاز:** [فصل ۷](07-writing-skills-structure-and-description.md)
+**پیش‌نیاز:** [فصل ۷ — نوشتن مهارت](07-writing-skills-structure-and-description.md)
 
-**خروجی پایان فصل:** بتوانید Template، Workflow، Examples و Feedback Loop را در Skill پیاده کنید.
+**خروجی پایان فصل:** قالب، نمونه، گردش، و حلقهٔ بررسی را در راهنما می‌گذارید و استاندارد بلند را به مرجع پیوند می‌دهید.
 
 ---
 
-## ۸.۱ Progressive Disclosure
+## قالب و نمونه و حلقهٔ بررسی را در خود مهارت بگذارید
 
-```text
-SKILL.md          → همیشه (وقتی Skill انتخاب شد)
-references/*.md   → فقط وقتی Agent لینک را دنبال کرد
-scripts/*         → وقتی اجرا لازم شد
-assets/*          → وقتی کپی/استفاده لازم شد
-```
+وقتی مهارت انتخاب شد پروندهٔ راهنما خوانده می‌شود. مرجع فقط وقتی عامل پیوند را دنبال کند، اسکریپت وقتی اجرا لازم شود، و دارایی وقتی کپی لازم شود. پیوند را یک سطح نگه دارید چون زنجیرهٔ عمیق ممکن است ناقص خوانده شود.
 
-لینک‌ها را یک سطح نگه دارید؛ زنجیرهٔ تودرتوی عمیق ممکن است ناقص خوانده شود.
+اگر قالب خروجی ثابت است همان اسکلت را در راهنما بگذارید، مثل عنوان، خلاصه، و توصیه. اگر کیفیت به دیدن نمونه بند است یک ورودی و یک خروجی کوتاه بیاورید. برای کوپن منقضی، ورودی این است که سفارش در وضعیت معلق می‌ماند و خروجی پیام ثبتی است که همان را می‌گوید و آزمون را نام می‌برد. گردش را چک‌لیست کوتاه کنید و هر گام فرمان خود پروژه را بگوید. شاخه را صریح بنویسید. ساخت تازه یک گردش است و ویرایش موجود گردش دیگر، و حلقهٔ کیفیت این است که تغییر بدهید، اعتبارسنجی را اجرا کنید، اگر شکست خورد درست کنید، و فقط بعد از سبز شدن جلو بروید.
 
-```markdown
-## Additional resources
-- API کامل: [references/api.md](references/api.md)
-- مثال‌ها: [references/examples.md](references/examples.md)
-```
+## دانشی که عامل بلد است و مسیر با کج‌خط را داخل راهنما نریزید
 
-## ۸.۲ الگوی Template
+یک واژه را در کل مهارت ثابت نگه دارید و به‌جای فهرست بلند ابزار یک پیش‌فرض و یک راه فرار بدهید. آزمون واحد پیش‌فرض است و اگر قرارداد مسیر عوض شده آزمون یکپارچهٔ همان پوشه. نام خوب کار را می‌گوید، مثل افزودن مسیر، و نام بد ابزار و کمک است. توضیح چیزی که عامل بلد است توکن می‌سوزاند، اطلاعات تاریخ‌گذشته بدون بخش کهنه گمراه‌کننده است، و مرجع کامل را داخل راهنما کپی نکنید. در فرمان خط اریب بگذارید.
 
-وقتی فرمت خروجی ثابت است:
+مهارت بازبینی چک‌لیست را در راهنما نگه می‌دارد و استاندارد بلند را به پروندهٔ استاندارد پیوند می‌دهد. دامنه را با درخواست بخوانید، راز را در تفاوت بگردید، آزمون مرتبط را ببینید، و اگر خارج از مسیر سفارش رفته بایستید. استاندارد طولانی در مرجع می‌ماند تا هر بازبینی پنجره را پر نکند. الگوی درست یعنی تکرارپذیری. اسکریپت و دارایی و مهاجرت قاعده به مهارت فصل بعد است.
 
-```markdown
-## Report structure
+---
 
-Use this template:
-
-# [Analysis Title]
-
-## Executive summary
-[One paragraph]
-
-## Key findings
-- Finding with evidence
-
-## Recommendations
-1. Actionable item
-```
-
-## ۸.۳ الگوی Examples
-
-وقتی کیفیت به دیدن نمونه وابسته است (مثل Commit Message):
-
-```markdown
-## Commit message format
-
-**Example 1**
-Input: Added user authentication with JWT
-Output:
-feat(auth): implement JWT-based authentication
-
-Add login endpoint and token validation middleware
-```
-
-## ۸.۴ الگوی Workflow + Checklist
-
-```markdown
-## Form filling workflow
-
-Copy and track:
-
-- [ ] Analyze the form
-- [ ] Create field mapping
-- [ ] Validate mapping
-- [ ] Fill the form
-- [ ] Verify output
-
-### Step 1 — Analyze
-Run: `python scripts/analyze_form.py input.pdf`
-```
-
-## ۸.۵ الگوی Conditional
-
-```markdown
-1. Determine modification type:
-   - Creating new content? → Creation workflow
-   - Editing existing? → Editing workflow
-```
-
-شاخه‌ها را واضح بنویسید تا Agent مسیر اشتباه نرود.
-
-## ۸.۶ الگوی Feedback Loop
-
-برای کارهای کیفیت‌حساس:
-
-```markdown
-1. Make edits
-2. Validate: `python scripts/validate.py output/`
-3. If validation fails, fix and re-run
-4. Only proceed when validation passes
-```
-
-## ۸.۷ اصطلاحات یکدست و گزینه‌های کم
-
-- یک واژه را در کل Skill ثابت نگه دارید (مثلاً همیشه «API endpoint»).
-- به‌جای فهرست طولانی ابزارها، یک پیش‌فرض + یک Escape Hatch بدهید:
-
-```markdown
-Use pdfplumber for text extraction.
-For scanned PDFs needing OCR, use pdf2image with pytesseract instead.
-```
-
-## ۸.۸ نام‌گذاری
-
-| خوب | بد |
-|-----|-----|
-| `processing-pdfs` | `helper` |
-| `analyzing-spreadsheets` | `utils` |
-| `add-api-endpoint` | `tools` |
-
-## ۸.۹ Anti-Patternهای محتوا
-
-- توضیح چیزهایی که Agent از قبل می‌داند (توکن‌سوز)
-- اطلاعات تاریخ‌مصرف‌دار بدون بخش Legacy
-- مسیر Windows با بک‌اسلش در دستورات (`scripts\a.py`)؛ از `/` استفاده کنید
-- کپی کامل Reference داخل SKILL.md
-
-## ۸.۱۰ تمرین
-
-Skill `code-review` را طوری اسکلت کنید که Checklist در SKILL.md باشد و استانداردهای طولانی در `STANDARDS.md` لینک شوند.
-
-## ۸.۱۱ جمع‌بندی و گام بعد
-
-الگو درست = تکرارپذیری. فصل بعد Scripts، Assets و مهاجرت را پوشش می‌دهد.
-
-**قبلی:** [ساختار Skill](07-writing-skills-structure-and-description.md)  
-**بعدی:** [Scripts، Assets و Migration](09-skills-scripts-assets-and-migration.md)
+**قبلی:** [نوشتن مهارت](07-writing-skills-structure-and-description.md) | **بعدی:** [اسکریپت و مهاجرت](09-skills-scripts-assets-and-migration.md)

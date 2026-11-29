@@ -26,131 +26,28 @@
  }
 </style>
 
-# ۱۲. دستورهای عملی Hook، Windows و Cloud
+# ۱۲. قلاب تیم فرمانی است، داخل مخزن است، و لاگ خام ورودی را بایگانی نمی‌کند
 
-**هدف یادگیری:** چند Recipe آماده بسازید و محدودیت‌های Windows و Cloud Agents را رعایت کنید.
+**هدف یادگیری:** قلاب سرویس سفارش را طوری طراحی کنید که روی ویندوز و روی عامل ابری هم همان سیاست را نگه دارد.
 
-**پیش‌نیاز:** [فصل ۱۱](11-command-prompt-matchers-and-io.md)
+**پیش‌نیاز:** [فصل ۱۱ — خروجی و تطبیق](11-command-prompt-matchers-and-io.md)
 
-**خروجی پایان فصل:** حداقل یک Hook واقعی روی سیستم خود تست‌شده داشته باشید.
+**خروجی پایان فصل:** می‌دانید قالب بعد از ویرایش کل مخزن را دور نمی‌زند، ممیزی راز را نمی‌نویسد، و قلاب خانه روی ابر نیست.
 
 ---
 
-## ۱۲.۱ Recipe: Format بعد از Edit
+## لاگ خام ورودی راز را هم بایگانی می‌کند
 
-```json
-{
-  "version": 1,
-  "hooks": {
-    "afterFileEdit": [
-      { "command": ".cursor/hooks/format.sh" }
-    ]
-  }
-}
-```
+قالب بعد از ویرایش فقط همان فایل را به قالب‌گر پروژه می‌دهد و کل مخزن را در هر ویرایش قالب نمی‌کند، مگر آگاهانه. ممیزی زمان و نام رویداد را نگه می‌دارد. متن خام ورودی را در لاگ ننویسید چون فرمان و درخواست می‌توانند راز داشته باشند. پوشهٔ لاگ را نادیده بگیرید تا ثبت نشود. بازنویسی تاریخ خط اصلی را رویداد قبل از پوسته رد می‌کند و جزئیات تطبیق مال اسکریپت تیم است. دنباله بعد از توقف فقط با سقف حلقه مجاز است تا اصلاح خودکار بی‌پایان نشود.
 
-اسکریپت می‌تواند مسیر فایل ویرایش‌شده را از JSON stdin بخواند و `prettier`/`ruff` را فقط روی همان فایل اجرا کند. از Format کل ریپو در هر Edit بپرهیزید مگر آگاهانه.
+روی ویندوز پوستهٔ یونیکس همیشه نیست. برای تیم مختلط، فرمان نود قابل‌حمل‌تر از شی‌بنگ است که در خط فرمان خالص اجرا نمی‌شود. اگر پاورشل می‌خواهید همان سیاست اجرای سازمان را رعایت کنید. اسکریپت باید در محیطی که محصول بالا می‌آورد مفسر داشته باشد. فرض نکنید ابزاری که در پایانهٔ شما هست در فرآیند قلاب هم هست.
 
-## ۱۲.۲ Recipe: Audit لاگ
+## ابر قلاب پرامپت و قلاب خانه را اجرا نمی‌کند
 
-```bash
-#!/bin/bash
-json_input=$(cat)
-timestamp=$(date '+%Y-%m-%d %H:%M:%S')
-mkdir -p .cursor/hooks-logs
-echo "[$timestamp] $json_input" >> .cursor/hooks-logs/agent-audit.log
-exit 0
-```
+ابر فرمان پروژه را برای رویدادهایی مثل قبل از پوسته، بعد از ویرایش، قبل و بعد از ابزار، و توقف اجرا می‌کند. نشست آغاز و پایان، قلاب تکمیل، و باز شدن فضای کار مال ویرایشگر محلی‌اند. قلاب پرامپت در ابر نیست و قلاب خانه روی ماشین مجازی نیست. سیاستی که باید روی ابر هم باشد در پروندهٔ پروژه و از نوع فرمان است. در مرحلهٔ ابتدایی فقط‌خواندنی ممکن است قلاب هنوز اجرا نشود و بعد از نوشتنی شدن محیط فعال شود.
 
-این Hook را به چند Event وصل کنید تا ردپای عملیات بماند. لاگ را Commit نکنید (در `.gitignore`).
+اگر اصلاً اجرا نمی‌شود مسیر نسبی، بارگذاری مجدد، و الگوی تطبیق بیش از حد تنگ را ببینید. اگر همیشه عمل ادامه می‌یابد اغلب خروجی نامعتبر یا کد خروج اشتباه است. شکست‌بسته را برای رد شدن از در برندارید. کندی را با الگوی تنگ‌تر، مهلت کوتاه‌تر، و بیرون بردن کار سنگین از مسیر داغ کم کنید. اگر روی ابر نیست احتمالاً سطح کاربر یا نوع پرامپت بوده. خروجی استاندارد فقط ساخت‌یافته است و اشکال به خطای استاندارد یا فایل می‌رود، و قلاب لایهٔ اجبار روی ویندوز و ابر فرمانی، داخل مخزن، و برای درِ امنیتی شکست‌بسته طراحی می‌شود.
 
-## ۱۲.۳ Recipe: بلاک force push
+---
 
-منطق داخل `beforeShellExecution`: اگر فرمان شامل `push --force` یا `push -f` به `main`/`master` بود → `deny`.
-
-ترجیحاً فیلتر دقیق در اسکریپت؛ Matcher اولیه می‌تواند `git\\s+push` باشد.
-
-## ۱۲.۴ Recipe: Follow-up روی `stop`
-
-با TypeScript/Node یا Bun می‌توانید روی `status: error` یک `followup_message` برگردانید تا Agent خودش را اصلاح کند. `loop_limit` را محدود کنید تا حلقهٔ بی‌نهایت نسازید.
-
-## ۱۲.۵ Windows: واقعیت عملی
-
-روی Windows:
-
-- Bash همیشه در دسترس نیست مگر Git Bash/WSL.
-- گزینه‌های پایدارتر برای تیم مختلط:
-  - اسکریپت **Node**: `"command": "node .cursor/hooks/approve-network.js"`
-  - یا PowerShell: `"command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/approve-network.ps1"`
-- Shebangهای `#!/bin/bash` در cmd خالص اجرا نمی‌شوند.
-
-نمونهٔ اسکلت Node:
-
-```javascript
-const fs = require("fs");
-const input = JSON.parse(fs.readFileSync(0, "utf8"));
-const command = input.command || "";
-
-if (/curl|wget|\bnc\b/.test(command)) {
-  process.stdout.write(
-    JSON.stringify({
-      permission: "ask",
-      user_message: "Network command — please review.",
-      agent_message: "Hook flagged a possible network call.",
-    })
-  );
-} else {
-  process.stdout.write(JSON.stringify({ permission: "allow" }));
-}
-```
-
-برای ریپوی چندسیستمی، Node معمولاً قابل‌حمل‌تر از Bash alone است.
-
-## ۱۲.۶ Cloud Agents
-
-پشتیبانی می‌شوند (نمونه): `beforeShellExecution`، `afterFileEdit`، `preToolUse`، `postToolUse`، `stop`، …
-
-معمولاً پشتیبانی نمی‌شوند / محدودیت:
-
-- `sessionStart` / `sessionEnd` در Cloud IDE-session معنا ندارند یا به تعویق می‌افتند
-- MCP hooks در برخی حالات Cloud محدودند
-- Tab hooks و `workspaceOpen` مربوط به IDE محلی‌اند
-- **Prompt hooks** در Cloud در دسترس نیستند — فقط Command
-- User hooks از `~/.cursor/` روی VM ابری نیستند
-
-پس سیاست تیمی که باید روی Cloud هم اعمال شود را در **Project** `hooks.json` بگذارید و Command-based نگه دارید.
-
-Cloud گاهی در مراحل اولیهٔ Read-only هوک اجرا نمی‌کند؛ بعد از Writable شدن فعال می‌شود.
-
-## ۱۲.۷ عیب‌یابی سریع
-
-| علامت | کار |
-|-------|-----|
-| اصلاً اجرا نمی‌شود | مسیر نسبی، Restart، Matcher را موقتاً حذف کنید |
-| همیشه fail-open | Exit غیر۰/۲؛ یا JSON نامعتبر روی stdout |
-| کندی Agent | Matcher تنگ‌تر، Timeout کمتر، کار سنگین را از مسیر داغ بردارید |
-| روی Cloud نیست | User-level یا Prompt-type بوده |
-
-خروجی را فقط JSON روی stdout بگذارید؛ لاگ Debug را به stderr یا فایل بفرستید تا JSON خراب نشود.
-
-## ۱۲.۸ چک‌لیست نهایی Hook
-
-- [ ] محل Project/User و سبک مسیر درست
-- [ ] باریک‌ترین Event
-- [ ] Matcher ساده یا فیلتر داخل اسکریپت
-- [ ] فقط فیلدهای مجاز همان Event
-- [ ] Executable / runtime روی PATH
-- [ ] تست با Trigger واقعی
-- [ ] برای امنیت: `failClosed` در صورت نیاز
-- [ ] برای Cloud: Command + داخل ریپو
-
-## ۱۲.۹ تمرین
-
-یک Hook Node برای `beforeShellExecution` بنویسید که `git push --force` را deny کند و پیام واضح به Agent بدهد. روی یک فرمان آزمایشی تست کنید.
-
-## ۱۲.۱۰ جمع‌بندی و گام بعد
-
-Hook لایهٔ اجبار است؛ روی Windows و Cloud قابل‌حمل و Command-based طراحی کنید. فصل بعد سه لایه را در معماری تیم ترکیب می‌کند.
-
-**قبلی:** [Matcher و I/O](11-command-prompt-matchers-and-io.md)  
-**بعدی:** [ترکیب Rule + Skill + Hook](13-composing-rules-skills-hooks.md)
+**قبلی:** [خروجی و تطبیق](11-command-prompt-matchers-and-io.md) | **بعدی:** [ترکیب سه لایه](13-composing-rules-skills-hooks.md)

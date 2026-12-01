@@ -95,14 +95,14 @@ SLI (شاخص سطح خدمت) تأخیر و خطا و دسترس‌پذیری �
 پرداخت سه ثانیه مهلت دارد، تعداد تکرار کور صفر است، و بدون `Idempotency-Key` اصلاً صدا زده نمی‌شود. پیشنهاد سیصد میلی‌ثانیه مهلت دارد، اجباری نیست، و شکستش فهرست خالی برمی‌گرداند تا مسیر پول ادامه پیدا کند.
 
 ```yaml
-payment-client:
-  timeout: 3s
-  retry:
+  payment-client:
+    timeout: 3s
+    retry:
     max: 0
-  idempotency-key: required
-recommendation-client:
-  timeout: 300ms
-  fallback: empty-list
+    idempotency-key: required
+  recommendation-client:
+    timeout: 300ms
+    fallback: empty-list
   required: false
 ```
 

@@ -8,21 +8,21 @@ h1, h2, h3, h4, h5, h6,
 p, li, ul, ol, blockquote,
 table, thead, tbody, tr, th, td,
 hr, strong, em, a, span, div {
-direction: rtl;
-text-align: right;
+  direction: rtl;
+  text-align: right;
 }
 
 code, pre, kbd, samp {
-direction: ltr;
-text-align: left;
-unicode-bidi: isolate;
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
 }
 
 blockquote {
-border-right: 4px solid #ccc;
-border-left: none;
-padding-right: 1em;
-padding-left: 0;
+  border-right: 4px solid #ccc;
+  border-left: none;
+  padding-right: 1em;
+  padding-left: 0;
 }
 </style>
 

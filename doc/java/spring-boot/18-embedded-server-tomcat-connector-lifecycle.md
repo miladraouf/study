@@ -38,19 +38,27 @@
 
 ## ۱۸.۱ تا Bind موفق نشود Ready دروغ است
 
-در برنامهٔ Servlet، `ServletWebServerApplicationContext` هنگام refresh یک `ServletWebServerFactory` می‌خواهد. Auto-Config با دیدن Tomcat روی Classpath یک `TomcatServletWebServerFactory` می‌سازد، `WebServer` را Start می‌کند، و همان‌جا `DispatcherServlet` را ثبت می‌کند. ترتیب این است. ساخت Factory، `getWebServer`، `Connector.listen` و Bind پورت، نخ‌های Acceptor و Worker، Active شدن Context، و بعدتر `ApplicationReadyEvent`. اگر پورت اشغال باشد، استثنا از همین نقطه بالا می‌آید و FailureAnalyzer می‌گوید Port already in use. کنترلر هنوز درگیر نشده. مشتری ۴۲ اتصال را رد می‌کند، نه چهارصد اعتبارسنجی.
+در برنامهٔ Servlet، `ServletWebServerApplicationContext` هنگام refresh یک `ServletWebServerFactory` می‌خواهد. Auto-Config با دیدن Tomcat روی Classpath یک `TomcatServletWebServerFactory` می‌سازد، `WebServer` را Start می‌کند، و همان‌جا `DispatcherServlet` را ثبت می‌کند. ترتیب این است. ساخت Factory، `getWebServer`، `Connector.listen` و Bind پورت، نخ‌های Acceptor و Worker، Active شدن Context، و بعدتر `ApplicationReadyEvent`.
+
+اگر پورت اشغال باشد، استثنا از همین نقطه بالا می‌آید و FailureAnalyzer می‌گوید Port already in use. کنترلر هنوز درگیر نشده. مشتری ۴۲ اتصال را رد می‌کند، نه چهارصد اعتبارسنجی.
 
 `server.port=0` یعنی سیستم‌عامل پورت آزاد انتخاب کند. عدد واقعی فقط بعد از Start در `local.server.port` است. فصل ۴ و تست پورت تصادفی فصل ۱۷ همین کلید را می‌خوانند. تا قبل از Bind، health آمادگی نباید سبز باشد.
 
 ## ۱۸.۲ نخ کارگر تا پایان JDBC اشغال می‌ماند
 
-پذیرش سوکت با Acceptor است. بعد Poller، بعد نخ Worker از استخر تامکت، بعد Engine و Host و Context، بعد زنجیرهٔ فیلتر، بعد DispatcherServlet، و برگشت بایت روی همان اتصال. نخ Worker تا پایان کار مسدودکنندهٔ شما، از جمله JDBC موجودی، اشغال می‌ماند. `server.tomcat.threads.max` سقف همزمانی درخواست‌های در حال پردازش است، نه سقف کاربران آنلاین. اگر استخر پر شود، درخواست در صف قبول می‌ماند یا اتصال رد می‌شود. این ۵۰۰ داخل کنترلر نیست. اول متریک نخ مشغول را ببینید. بزرگ کردن بی‌حساب استخر، وقتی I/O بیرونی کند است، فقط صف پشت پایگاه را طولانی‌تر می‌کند. Boot پیش‌فرض عاقلانه دارد. عوض کردنش بدون عدد ظرفیت حدس است.
+پذیرش سوکت با Acceptor است. بعد Poller، بعد نخ Worker از استخر تامکت، بعد Engine و Host و Context، بعد زنجیرهٔ فیلتر، بعد DispatcherServlet، و برگشت بایت روی همان اتصال. نخ Worker تا پایان کار مسدودکنندهٔ شما، از جمله JDBC موجودی، اشغال می‌ماند. `server.tomcat.threads.max` سقف همزمانی درخواست‌های در حال پردازش است، نه سقف کاربران آنلاین.
 
-سفارشی‌سازی از راه `WebServerFactoryCustomizer` است و قبل از Start صدا زده می‌شود. بعد از Bind، عوض کردن پورت ممکن نیست مگر Context از نو ساخته شود. محدودیت اندازهٔ هدر و `connection-timeout` و `max-swallow-size` در لایهٔ Connector اعمال می‌شوند، قبل از JSON. درخواست با هدر بزرگ‌تر از حد هرگز به `@Valid` نمی‌رسد و موجودی دست نمی‌خورد. جایگزینی تامکت با Jetty یعنی Exclude کردن `spring-boot-starter-tomcat` و آوردن Starter دیگر. فصل ۲ همان Exclude را از حذف Auto-Config جدا کرد. API نباید به کلاس‌های `org.apache.catalina` در سرویس وابسته باشد، وگرنه این جایگزینی ممکن نیست.
+اگر استخر پر شود، درخواست در صف قبول می‌ماند یا اتصال رد می‌شود. این ۵۰۰ داخل کنترلر نیست. اول متریک نخ مشغول را ببینید. بزرگ کردن بی‌حساب استخر، وقتی I/O بیرونی کند است، فقط صف پشت پایگاه را طولانی‌تر می‌کند. Boot پیش‌فرض عاقلانه دارد. عوض کردنش بدون عدد ظرفیت حدس است.
+
+سفارشی‌سازی از راه `WebServerFactoryCustomizer` است و قبل از Start صدا زده می‌شود. بعد از Bind، عوض کردن پورت ممکن نیست مگر Context از نو ساخته شود. محدودیت اندازهٔ هدر و `connection-timeout` و `max-swallow-size` در لایهٔ Connector اعمال می‌شوند، قبل از JSON. درخواست با هدر بزرگ‌تر از حد هرگز به `@Valid` نمی‌رسد و موجودی دست نمی‌خورد.
+
+جایگزینی تامکت با Jetty یعنی Exclude کردن `spring-boot-starter-tomcat` و آوردن Starter دیگر. فصل ۲ همان Exclude را از حذف Auto-Config جدا کرد. API نباید به کلاس‌های `org.apache.catalina` در سرویس وابسته باشد، وگرنه این جایگزینی ممکن نیست.
 
 ## ۱۸.۳ SIGTERM پذیرش را می‌بندد و kill -9 هیچ‌کدام را اجرا نمی‌کند
 
-با `server.shutdown: graceful` و مهلت فاز، SIGTERM این ترتیب را می‌رود. Connector پذیرش اتصال تازه را متوقف می‌کند. درخواست‌های داخل Worker تا مهلت اجازهٔ تمام شدن دارند. سپس Context بسته می‌شود و `@PreDestroy`ها اجرا می‌شوند. اگر مهلت تمام شود، توقف سخت‌تر ادامه پیدا می‌کند. سفارش ۴۲ که پیش از قطع پذیرش وارد Worker شده باید یا commit شود یا در همان مهلت برگردد. سفارش تازه‌ای که بعد از قطع پذیرش برسد نباید وارد `place` شود.
+با `server.shutdown: graceful` و مهلت فاز، SIGTERM این ترتیب را می‌رود. Connector پذیرش اتصال تازه را متوقف می‌کند. درخواست‌های داخل Worker تا مهلت اجازهٔ تمام شدن دارند. سپس Context بسته می‌شود و `@PreDestroy`ها اجرا می‌شوند.
+
+اگر مهلت تمام شود، توقف سخت‌تر ادامه پیدا می‌کند. سفارش ۴۲ که پیش از قطع پذیرش وارد Worker شده باید یا commit شود یا در همان مهلت برگردد. سفارش تازه‌ای که بعد از قطع پذیرش برسد نباید وارد `place` شود.
 
 در کوبرنتیس `terminationGracePeriodSeconds` باید از این مهلت بزرگ‌تر باشد و Readiness پیش از SIGTERM از چرخش خارج شده باشد تا بار جدید نیاید. پروب‌ها در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md) هستند. `kill -9` هیچ‌کدام از این مراحل را اجرا نمی‌کند. اتصال پایگاه ممکن است تا TCP Keepalive باز بماند و چای در تراکنش نصفه بماند.
 

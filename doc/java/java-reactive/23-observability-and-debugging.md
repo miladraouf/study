@@ -1,4 +1,4 @@
-﻿<style>
+<style>
  * {
  direction: rtl;
  text-align: right;

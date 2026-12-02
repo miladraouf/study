@@ -38,7 +38,9 @@
 
 ## ۳.۱ `run` یا Context زنده برمی‌گرداند یا کل فرآیند را می‌خواباند
 
-`main` فروشگاه یک خط است. `SpringApplication.run` کلاس برنامه و آرگومان‌ها را می‌گیرد و یک `ConfigurableApplicationContext` برمی‌گرداند. این شیء تا `close`، یا تا خاموشی JVM، زنده است. Bean سفارش، مبدل JSON، و در برنامهٔ وب خود سرور، زیر همین Context هستند. برای وب، نوع معمول `AnnotationConfigServletWebServerApplicationContext` است. هم تعریف Bean را نگه می‌دارد و هم WebServer را بخشی از چرخهٔ همان Context بالا می‌آورد. تا این شیء برنگردد، پورت مال مشتری نیست.
+`main` فروشگاه یک خط است. `SpringApplication.run` کلاس برنامه و آرگومان‌ها را می‌گیرد و یک `ConfigurableApplicationContext` برمی‌گرداند. این شیء تا `close`، یا تا خاموشی JVM، زنده است. Bean سفارش، مبدل JSON، و در برنامهٔ وب خود سرور، زیر همین Context هستند.
+
+برای وب، نوع معمول `AnnotationConfigServletWebServerApplicationContext` است. هم تعریف Bean را نگه می‌دارد و هم WebServer را بخشی از چرخهٔ همان Context بالا می‌آورد. تا این شیء برنگردد، پورت مال مشتری نیست.
 
 ```java
 public static void main(String[] args) {
@@ -47,7 +49,9 @@ public static void main(String[] args) {
 }
 ```
 
-اگر استثنا از `run` بیرون بپرد، فرآیند نباید نیمه‌بالا بماند. پورت نباید باز بماند در حالی که DataSource ساخته نشده، و Bean نباید بماند در حالی که سرور مرده است. `FailureAnalyzer` متن خطا را به راهنمای خوانا تبدیل می‌کند. پورت اشغال یکی از همان ترجمه‌هاست. تحلیلگر جای مرحله را عوض نمی‌کند. فقط علت را قابل‌خواندن می‌کند. لاگ را از علت ریشه‌ای بخوانید، نه از اولین خط همین تحلیلگر. تا Ready اعلام نشود، `POST /orders` یا اتصال را رد می‌کند یا به فرآیندی می‌رسد که Context فعال ندارد.
+اگر استثنا از `run` بیرون بپرد، فرآیند نباید نیمه‌بالا بماند. پورت نباید باز بماند در حالی که DataSource ساخته نشده، و Bean نباید بماند در حالی که سرور مرده است. `FailureAnalyzer` متن خطا را به راهنمای خوانا تبدیل می‌کند. پورت اشغال یکی از همان ترجمه‌هاست.
+
+تحلیلگر جای مرحله را عوض نمی‌کند. فقط علت را قابل‌خواندن می‌کند. لاگ را از علت ریشه‌ای بخوانید، نه از اولین خط همین تحلیلگر. تا Ready اعلام نشود، `POST /orders` یا اتصال را رد می‌کند یا به فرآیندی می‌رسد که Context فعال ندارد.
 
 ## ۳.۲ شش ایستگاه تا اعلام آمادگی
 
@@ -55,19 +59,29 @@ public static void main(String[] args) {
 
 سپس `createApplicationContext` نوع ظرف را از روی Classpath انتخاب می‌کند. `prepareContext` منابع و Initializerها را وصل می‌کند و `ApplicationContextInitializedEvent` می‌آید. بعد `refreshContext` تعریف Bean و Auto-Config را بار می‌کند، Singletonهای غیرتأخیری را می‌سازد، و سرور توکار را داخل همین refresh شروع می‌کند. `ContextRefreshedEvent` یعنی ظرف فعال شده است. هنوز Runnerها تمام نشده‌اند.
 
-`afterRefresh` وارد پنجرهٔ Runner می‌شود. `ApplicationStartedEvent` یعنی Context بالا آمده و Runnerها در آستانه‌اند یا در حال اجرایند. `ApplicationRunner` و `CommandLineRunner` همین‌جا کار یک‌باره می‌کنند. `ApplicationReadyEvent` وقتی می‌آید که آن Runnerها تمام شده باشند و برنامه برای ترافیک آماده اعلام شده باشد. پروب آمادگی کوبرنتیس را با همین تمایز بگذارید. Started یعنی ظرف هست. Ready یعنی کار پیش از ترافیک هم تمام شده. جزئیات پروب در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md) است. اگر پروب روی Started باشد و Runner هنوز اتصال را گرم نکرده، مشتری ۴۲ ممکن است به فرآیندی برسد که health را قبول کرده و اولین سفارش را نصفه می‌بیند.
+`afterRefresh` وارد پنجرهٔ Runner می‌شود. `ApplicationStartedEvent` یعنی Context بالا آمده و Runnerها در آستانه‌اند یا در حال اجرایند. `ApplicationRunner` و `CommandLineRunner` همین‌جا کار یک‌باره می‌کنند. `ApplicationReadyEvent` وقتی می‌آید که آن Runnerها تمام شده باشند و برنامه برای ترافیک آماده اعلام شده باشد.
+
+پروب آمادگی کوبرنتیس را با همین تمایز بگذارید. Started یعنی ظرف هست. Ready یعنی کار پیش از ترافیک هم تمام شده. جزئیات پروب در [app-to-image-and-k8s-config](../../devops/app-to-image-and-k8s-config/00-README.md) است. اگر پروب روی Started باشد و Runner هنوز اتصال را گرم نکرده، مشتری ۴۲ ممکن است به فرآیندی برسد که health را قبول کرده و اولین سفارش را نصفه می‌بیند.
 
 ## ۳.۳ جان گرفتن Bean داخل refresh است، نه داخل کنترلر
 
-`refresh` از `AbstractApplicationContext` می‌آید. Boot ترتیب خودش را عوض نمی‌کند. قبل و بعد را غنی می‌کند. داخل refresh، اول BeanFactory آماده می‌شود و BeanDefinitionها، از جمله Auto-Configuration، ثبت می‌شوند. بعد BeanPostProcessorها ثبت می‌شوند. بعد Singletonهای غیر Lazy ساخته و تزریق می‌شوند. برای وب، `ServletWebServerApplicationContext` سرور توکار را Start می‌کند و DispatcherServlet را ثبت می‌کند. آخر Context در حالت Active قرار می‌گیرد. از این لحظه به بعد است که یک درخواست می‌تواند به کنترلر برسد، اگر Runnerها و پروب هم اجازه بدهند.
+`refresh` از `AbstractApplicationContext` می‌آید. Boot ترتیب خودش را عوض نمی‌کند. قبل و بعد را غنی می‌کند. داخل refresh، اول BeanFactory آماده می‌شود و BeanDefinitionها، از جمله Auto-Configuration، ثبت می‌شوند.
 
-اگر سازندهٔ یک `@Bean` استثنا بدهد، هنوز به Runner نرسیده‌اید. سرویس سفارش اصلاً نمونه نشده است. `POST` بعدی به متد `place` نمی‌رسد چون فرآیندی که باید گوش بدهد یا مرده یا هنوز refresh را تمام نکرده. Lazy Initialization با `spring.main.lazy-initialization=true` ساخت Singleton را به اولین استفاده موکول می‌کند. Startup کوتاه‌تر می‌شود و خطا دیرتر، سر همان درخواست ۴۲، ظاهر می‌شود. موجودی ممکن است تا آن لحظه سالم بماند و پاسخ ۵۰۰ شود. برای Production معمولاً معاملهٔ بدی است، مگر دلیل اندازه‌گیری‌شده داشته باشید. خطا حذف نشده. جابه‌جا شده است.
+بعد BeanPostProcessorها ثبت می‌شوند. بعد Singletonهای غیر Lazy ساخته و تزریق می‌شوند. برای وب، `ServletWebServerApplicationContext` سرور توکار را Start می‌کند و DispatcherServlet را ثبت می‌کند. آخر Context در حالت Active قرار می‌گیرد. از این لحظه به بعد است که یک درخواست می‌تواند به کنترلر برسد، اگر Runnerها و پروب هم اجازه بدهند.
 
-قلاب‌ها هم زمان دارند. `ApplicationContextInitializer` قبل از refresh است و برای افزودن PropertySource خیلی زود به‌درد می‌خورد. `ApplicationListener` متناسب با رخداد است و برای مشاهده است، نه کار سنگین کسب‌وکار. `ApplicationRunner` بعد از Started و قبل از Ready است. گرمایش کش یا بررسی اتصال اینجاست. `CommandLineRunner` همان پنجره را با `String[] args` می‌بیند و برای کار یک‌بارهٔ خط فرمان است. اگر Runner استثنا بدهد، Ready منتشر نمی‌شود و Boot برنامه را شکست‌خورده می‌بندد. کار طولانی را به Runner گره نزنید. وگرنه آمادگی عقب می‌افتد و ارکستریتور فرآیند سالم را از چرخش بیرون می‌کشد، در حالی که مقصر یک گرم‌کردن بی‌پایان بوده است.
+اگر سازندهٔ یک `@Bean` استثنا بدهد، هنوز به Runner نرسیده‌اید. سرویس سفارش اصلاً نمونه نشده است. `POST` بعدی به متد `place` نمی‌رسد چون فرآیندی که باید گوش بدهد یا مرده یا هنوز refresh را تمام نکرده. Lazy Initialization با `spring.main.lazy-initialization=true` ساخت Singleton را به اولین استفاده موکول می‌کند.
+
+Startup کوتاه‌تر می‌شود و خطا دیرتر، سر همان درخواست ۴۲، ظاهر می‌شود. موجودی ممکن است تا آن لحظه سالم بماند و پاسخ ۵۰۰ شود. برای Production معمولاً معاملهٔ بدی است، مگر دلیل اندازه‌گیری‌شده داشته باشید. خطا حذف نشده. جابه‌جا شده است.
+
+قلاب‌ها هم زمان دارند. `ApplicationContextInitializer` قبل از refresh است و برای افزودن PropertySource خیلی زود به‌درد می‌خورد. `ApplicationListener` متناسب با رخداد است و برای مشاهده است، نه کار سنگین کسب‌وکار. `ApplicationRunner` بعد از Started و قبل از Ready است.
+
+گرمایش کش یا بررسی اتصال اینجاست. `CommandLineRunner` همان پنجره را با `String[] args` می‌بیند و برای کار یک‌بارهٔ خط فرمان است. اگر Runner استثنا بدهد، Ready منتشر نمی‌شود و Boot برنامه را شکست‌خورده می‌بندد. کار طولانی را به Runner گره نزنید. وگرنه آمادگی عقب می‌افتد و ارکستریتور فرآیند سالم را از چرخش بیرون می‌کشد، در حالی که مقصر یک گرم‌کردن بی‌پایان بوده است.
 
 ## ۳.۴ نوع ظرف را Classpath وب انتخاب می‌کند و بستن، پورت را پس می‌دهد
 
-اگر فقط `spring-context` باشد، معمولاً `AnnotationConfigApplicationContext` ساخته می‌شود و پورتی نیست. `POST` اصلاً شنونده ندارد. با `spring-boot-starter-web` ظرف مخصوص Servlet می‌آید و Tomcat داخل refresh شروع می‌شود. WebFlux روی Classpath و بدون MVC ظرف واکنشی می‌سازد. آن مسیر در [java-reactive](../java-reactive/00-README.md) است. اگر هر دو پشتهٔ وب اشتباهاً حاضر باشند، Boot باید یک نوع را انتخاب کند و در لاگ هشدار بدهد. این انتخاب در `createApplicationContext` است، نه داخل کنترلر سفارش. کنترلر هرگز دعوای دو پشته را حل نمی‌کند.
+اگر فقط `spring-context` باشد، معمولاً `AnnotationConfigApplicationContext` ساخته می‌شود و پورتی نیست. `POST` اصلاً شنونده ندارد. با `spring-boot-starter-web` ظرف مخصوص Servlet می‌آید و Tomcat داخل refresh شروع می‌شود. WebFlux روی Classpath و بدون MVC ظرف واکنشی می‌سازد.
+
+آن مسیر در [java-reactive](../java-reactive/00-README.md) است. اگر هر دو پشتهٔ وب اشتباهاً حاضر باشند، Boot باید یک نوع را انتخاب کند و در لاگ هشدار بدهد. این انتخاب در `createApplicationContext` است، نه داخل کنترلر سفارش. کنترلر هرگز دعوای دو پشته را حل نمی‌کند.
 
 با SIGTERM، قلاب خاموشی JVM بستن Context را صدا می‌زند. Destroy شدن Beanها، توقف WebServer، و آزاد شدن پورت در همین مسیر است. فصل ۸ و ۱۸ جزئیاتش را دارند. درخواست ۴۲ که وسط بستن رسیده، نباید فرض کند تراکنش باز می‌ماند. `SpringApplication.exit` برای برنامهٔ کوتاه‌عمر کد خروجی فرآیند را از `ExitCodeGenerator`ها جمع می‌کند. فروشگاه بلندعمر معمولاً با سیگنال خاموش می‌شود، نه با این خروج دستی.
 

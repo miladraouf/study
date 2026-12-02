@@ -38,7 +38,9 @@
 
 ## ۲.۱ BOM نسخه را قفل می‌کند و هنوز شنونده‌ای نمی‌سازد
 
-مشتری ۴۲ هنوز درخواستی نفرستاده. روی دیسک یک `pom.xml` است. `spring-boot-starter-parent`، یا BOM به نام `spring-boot-dependencies`، یک Bill of Materials است. فهرست نسخهٔ سازگار کتابخانه‌ها را اعلام می‌کند. تا وقتی خودتان وابستگی را Declare نکنید، کلاسی Load نمی‌شود و هیچ Beanی ساخته نمی‌شود. Parent برنامه را Start نمی‌کند. فقط وقتی Maven وابستگی را Resolve می‌کند، می‌داند Tomcat و Jackson را با کدام نسخه بیاورد تا با هم نجنگند.
+مشتری ۴۲ هنوز درخواستی نفرستاده. روی دیسک یک `pom.xml` است. `spring-boot-starter-parent`، یا BOM به نام `spring-boot-dependencies`، یک Bill of Materials است. فهرست نسخهٔ سازگار کتابخانه‌ها را اعلام می‌کند.
+
+تا وقتی خودتان وابستگی را Declare نکنید، کلاسی Load نمی‌شود و هیچ Beanی ساخته نمی‌شود. Parent برنامه را Start نمی‌کند. فقط وقتی Maven وابستگی را Resolve می‌کند، می‌داند Tomcat و Jackson را با کدام نسخه بیاورد تا با هم نجنگند.
 
 ```xml
 <parent>
@@ -61,7 +63,9 @@
 
 ## ۲.۲ Starter نامزد می‌آورد، قابلیت را روشن نمی‌کند
 
-Starter معمولاً کد دامنه ندارد. کارش کشیدن JARهای هم‌خانواده به Artifact است. `spring-boot-starter-web` Tomcat، Spring MVC و Jackson را نامزد می‌کند. تضمین نمی‌کند کنترلری برای `/orders` نوشته باشید. `spring-boot-starter-data-jpa` Hibernate و DataSource و تراکنش را نامزد می‌کند و تضمین نمی‌کند URL پایگاه درست باشد. `spring-boot-starter-actuator` نقطهٔ عملیاتی را نامزد می‌کند و تضمین نمی‌کند در Production بدون محافظ در معرض باشد. `spring-boot-starter-security` یک SecurityFilterChain پیش‌فرض می‌آورد و مدل هویت شما را نمی‌سازد. جزئیات هویت در [spring-security](../spring-security/00-README.md) است.
+Starter معمولاً کد دامنه ندارد. کارش کشیدن JARهای هم‌خانواده به Artifact است. `spring-boot-starter-web` Tomcat، Spring MVC و Jackson را نامزد می‌کند. تضمین نمی‌کند کنترلری برای `/orders` نوشته باشید.
+
+`spring-boot-starter-data-jpa` Hibernate و DataSource و تراکنش را نامزد می‌کند و تضمین نمی‌کند URL پایگاه درست باشد. `spring-boot-starter-actuator` نقطهٔ عملیاتی را نامزد می‌کند و تضمین نمی‌کند در Production بدون محافظ در معرض باشد. `spring-boot-starter-security` یک SecurityFilterChain پیش‌فرض می‌آورد و مدل هویت شما را نمی‌سازد. جزئیات هویت در [spring-security](../spring-security/00-README.md) است.
 
 وجود کلاس `DataSource` روی Classpath شرط لازم بسیاری از Auto-Configهاست، نه شرط کافی. اگر ویژگی اتصال نباشد، Context ممکن است در Startup بشکند، قبل از آنکه مشتری ۴۲ به پورت برسد. آن شکست یعنی نامزد دیده شده و ساخت Bean نصفه مانده است. چرخهٔ استخر و SQL بعد از ساخته شدن موفق DataSource در [java-persistence](../java-persistence/00-README.md) است. تا آن ساخت تمام نشود، سفارش در حافظهٔ کلاینت می‌ماند.
 
@@ -69,7 +73,9 @@ Starter معمولاً کد دامنه ندارد. کارش کشیدن JARهای
 
 ## ۲.۳ سه مرحله تا قبل از اولین درخواست
 
-Maven یا Gradle اول وابستگی را Resolve می‌کند و JAR را داخل Artifact می‌گذارد. این کار زمان ساخت است، نه زمان `POST`. بعد، در Startup، ClassLoader آن کلاس‌ها را قابل Load می‌کند. هنوز Bean نیست. در refresh ظرف، شرط‌هایی مثل `@ConditionalOnClass` و `@ConditionalOnMissingBean` تصمیم می‌گیرند BeanDefinition وارد Context شود یا رد شود. این مرحلهٔ سوم در فصل ۱۶ باز می‌شود. تا refresh تمام نشود، پورت مال مشتری نیست.
+Maven یا Gradle اول وابستگی را Resolve می‌کند و JAR را داخل Artifact می‌گذارد. این کار زمان ساخت است، نه زمان `POST`. بعد، در Startup، ClassLoader آن کلاس‌ها را قابل Load می‌کند. هنوز Bean نیست.
+
+در refresh ظرف، شرط‌هایی مثل `@ConditionalOnClass` و `@ConditionalOnMissingBean` تصمیم می‌گیرند BeanDefinition وارد Context شود یا رد شود. این مرحلهٔ سوم در فصل ۱۶ باز می‌شود. تا refresh تمام نشود، پورت مال مشتری نیست.
 
 اگر JAR جکسون هست، `MappingJackson2HttpMessageConverter` می‌تواند ثبت شود تا بدنهٔ چای و فنجان به شیء جاوا تبدیل شود. اگر خودتان همان مبدل را `@Bean` کرده باشید، شرط OnMissingBean شکست می‌خورد و Auto-Config عقب می‌نشیند. مال شما می‌ماند. اگر JAR را Exclude کرده باشید، شرط اصلاً کلاس را پیدا نمی‌کند و بدنهٔ JSON ممکن است اصلاً خوانده نشود، حتی اگر کنترلر درست باشد. دیدن کلاس در ویرایشگر این سه حالت را یکی نشان می‌دهد. گزارش شرط‌ها با `--debug` در Startup چاپ می‌شود و در فصل ۲۲ به درد عیب‌یابی می‌خورد.
 
@@ -77,13 +83,17 @@ Exclude از مرحلهٔ اول، یعنی Classpath، حذف می‌کند. `s
 
 `mvn -q dependency:tree` را قبل از حدس دربارهٔ Bean ببینید. دو نسخه از یک Artifact، مثلاً Jackson، یعنی Parent نتوانسته یکی کند و مبدل درخواست ممکن است با نسخه‌ای بالا بیاید که انتظار ندارید. `starter-jdbc` کنار `starter-data-jpa` معمولاً تکرار خطرناک نیست، چون دومی اولی را می‌آورد و `@ConditionalOnMissingBean` یک DataSource را نگه می‌دارد، نه دو تا. وابستگی Test که اشتباهاً در Scope کامپایل مانده، در Production یک Auto-Config اضافه را بیدار می‌کند و مسیری را باز می‌کند که فقط برای آزمون بود.
 
-نسخهٔ دستی روی کتابخانهٔ مدیریت‌شده همان سوراخ BOM است. `starter-actuator` هم به‌معنی «همهٔ Endpointها در معرضند» نیست. Exposure پیش‌فرض اغلب فقط `health` است و فصل ۱۱ آن را جدا می‌کند. درایور JDBC بدون URL یعنی کلاس حاضر است، Auto-Config تلاش می‌کند DataSource بسازد، و Startup می‌شکند. این شکست مال BOM نیست. مال شرط ناقص ویژگی است. فرآیند به Ready نمی‌رسد و سفارش ۴۲ هرگز به متد `place` نمی‌رسد.
+نسخهٔ دستی روی کتابخانهٔ مدیریت‌شده همان سوراخ BOM است. `starter-actuator` هم به‌معنی «همهٔ Endpointها در معرضند» نیست. Exposure پیش‌فرض اغلب فقط `health` است و فصل ۱۱ آن را جدا می‌کند. درایور JDBC بدون URL یعنی کلاس حاضر است، Auto-Config تلاش می‌کند DataSource بسازد، و Startup می‌شکند.
+
+این شکست مال BOM نیست. مال شرط ناقص ویژگی است. فرآیند به Ready نمی‌رسد و سفارش ۴۲ هرگز به متد `place` نمی‌رسد.
 
 ## ۲.۴ آزمایش فکری
 
 همکارتان می‌گوید Starter وب را اضافه کرده و فروشگاه باید سفارش بگیرد. `POST /orders` اتصال را رد می‌کند. درخت وابستگی `starter-web` را نشان می‌دهد، ولی در لاگ Startup شرط Tomcat رد شده چون JAR تامکت Exclude شده و جایگزین هم Declare نشده است. Classpath نامزد وب را نصفه دارد. MVC شاید باشد و شنونده نه. health هم جواب نمی‌دهد، چون سروری پورت را نگرفته است.
 
-حالت دوم: پورت باز است و ۴۰۴ می‌گیرید. آن‌وقت Starter کارش را کرده و سرور هست. نبودن کنترلر یا اشتباه اسکن، مال فصل ۱ است نه مال BOM. حالت سوم: Startup روی DataSource می‌میرد. درایور روی درخت هست و URL نیست. کلاس نامزد شده و شرط ساخت ناتمام است. در هر سه حالت، تا مرحله را نام نبرید، اضافه کردن نسخهٔ تازهٔ Parent هیچ درخواستی را به چای و فنجان نمی‌رساند.
+حالت دوم: پورت باز است و ۴۰۴ می‌گیرید. آن‌وقت Starter کارش را کرده و سرور هست. نبودن کنترلر یا اشتباه اسکن، مال فصل ۱ است نه مال BOM. حالت سوم: Startup روی DataSource می‌میرد.
+
+درایور روی درخت هست و URL نیست. کلاس نامزد شده و شرط ساخت ناتمام است. در هر سه حالت، تا مرحله را نام نبرید، اضافه کردن نسخهٔ تازهٔ Parent هیچ درخواستی را به چای و فنجان نمی‌رساند.
 
 ## ۲.۵ جمع‌بندی
 

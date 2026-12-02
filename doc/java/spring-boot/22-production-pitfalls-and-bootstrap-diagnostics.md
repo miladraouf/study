@@ -38,21 +38,35 @@
 
 ## ۲۲.۱ بالا آمدن فرآیند با آمادگی پذیرفتن سفارش یکی نیست
 
-شکست هنگام refresh کد خروج غیر صفر است و عبارت `APPLICATION FAILED TO START` را دارد. اول شرط، Bean، پورت، و Config Data را ببینید. شکست بعد از Ready یعنی `health` پایین، خطا زیر بار، یا نشت. اول Pool و AOP و Exposure و ظرفیت را ببینید. خط `Started ShopApplication in N seconds` زمان تا Ready است. اتصال تنبل Pool ممکن است هنوز ساخته نشده باشد. Readiness را به Indicator همان Pool ببندید، وگرنه ۴۲ به فرآیندی می‌رسد که هنوز استخر ندارد و موجودی را نصفه صدا می‌زند.
+شکست هنگام refresh کد خروج غیر صفر است و عبارت `APPLICATION FAILED TO START` را دارد. اول شرط، Bean، پورت، و Config Data را ببینید. شکست بعد از Ready یعنی `health` پایین، خطا زیر بار، یا نشت. اول Pool و AOP و Exposure و ظرفیت را ببینید.
 
-`UnsatisfiedDependencyException` لایه‌لایه است. بیرونی‌ترین جمله نام Beanی است که ساخته نشد. علت چند `Caused by` پایین‌تر است. اگر کنترلر به‌خاطر سرویس و سرویس به‌خاطر نبود `ShopClient` بمیرد، کنترلر سالم است. کلاینت یا شرط Auto-Config را رد کرده، یا کلاسش زیر اسکن نیست. فصل ۶ و ۲۰ همان دو مسیر را جدا کردند. از آخرین علت بخوانید، نه از نام کنترلر.
+خط `Started ShopApplication in N seconds` زمان تا Ready است. اتصال تنبل Pool ممکن است هنوز ساخته نشده باشد. Readiness را به Indicator همان Pool ببندید، وگرنه ۴۲ به فرآیندی می‌رسد که هنوز استخر ندارد و موجودی را نصفه صدا می‌زند.
 
-چرخه در Boot ۳ پیش‌فرض رد می‌شود. `orderService` به `invoiceService` و برعکس. درمان پایدار شکستن وابستگی با واسط باریک یا رویداد است. `spring.main.allow-circular-references=true` شکست را به بعد موکول می‌کند. `@Lazy` ساخت را به اولین فراخوانی می‌برد و همان خطا را به ساعت شلوغی منتقل می‌کند. نام Bean تکراری هم refresh را متوقف می‌کند. `allow-bean-definition-overriding` پیش‌فرض بسته است. دو `@Bean` همنام را با نام متمایز یا `@ConditionalOnMissingBean` حل کنید.
+`UnsatisfiedDependencyException` لایه‌لایه است. بیرونی‌ترین جمله نام Beanی است که ساخته نشد. علت چند `Caused by` پایین‌تر است. اگر کنترلر به‌خاطر سرویس و سرویس به‌خاطر نبود `ShopClient` بمیرد، کنترلر سالم است.
+
+کلاینت یا شرط Auto-Config را رد کرده، یا کلاسش زیر اسکن نیست. فصل ۶ و ۲۰ همان دو مسیر را جدا کردند. از آخرین علت بخوانید، نه از نام کنترلر.
+
+چرخه در Boot ۳ پیش‌فرض رد می‌شود. `orderService` به `invoiceService` و برعکس. درمان پایدار شکستن وابستگی با واسط باریک یا رویداد است. `spring.main.allow-circular-references=true` شکست را به بعد موکول می‌کند.
+
+`@Lazy` ساخت را به اولین فراخوانی می‌برد و همان خطا را به ساعت شلوغی منتقل می‌کند. نام Bean تکراری هم refresh را متوقف می‌کند. `allow-bean-definition-overriding` پیش‌فرض بسته است. دو `@Bean` همنام را با نام متمایز یا `@ConditionalOnMissingBean` حل کنید.
 
 ## ۲۲.۲ گزارش شرط می‌گوید JAR نیست یا کلید نیست
 
-`--debug` یا `debug: true` گزارش `ConditionEvaluationReport` را می‌نویسد. اگر خروجی شلوغ است، فقط Logger مربوط به `org.springframework.boot.autoconfigure` را DEBUG کنید. رد شدن `@ConditionalOnClass` یعنی JAR روی Classpath نیست. رد شدن `@ConditionalOnProperty` یعنی کلید، مقدار، یا Profile با فرض شما یکی نیست. جور شدن ناخواسته یعنی عقب‌نشینی MissingBean رخ نداده و نمونهٔ دوم هم ساخته شده. Endpoint به نام `conditions` همان گزارش را بعد از Ready می‌دهد. Exposure دائمی ندهید. `spring.autoconfigure.exclude` حذف جراحی یک کلاس است. اول ببینید کدام شرط مثبت شده.
+`--debug` یا `debug: true` گزارش `ConditionEvaluationReport` را می‌نویسد. اگر خروجی شلوغ است، فقط Logger مربوط به `org.springframework.boot.autoconfigure` را DEBUG کنید. رد شدن `@ConditionalOnClass` یعنی JAR روی Classpath نیست. رد شدن `@ConditionalOnProperty` یعنی کلید، مقدار، یا Profile با فرض شما یکی نیست.
 
-بعضی استثناها را `FailureAnalyzer` به Description و Action ترجمه می‌کند. پورت اشغال، کلید نامعتبر، DataSource بدون نشانی. اگر Action با محیط شما جور نبود، به `Caused by` برگردید و PropertySource مؤثر را از گزارش Environment بردارید. `Could not resolve placeholder 'SHOP_CLIENT_BASE_URL'` یعنی کلید در هیچ لایه نیست و پیش‌فرض هم ندارد. نشانی تولید را داخل کد نگذارید. تست اغلب کلید را در `application-test.yml` دارد و خوشه Profile پیش‌فرض است و متغیر را تزریق نکرده. این شکست refresh است، نه باگ `place`. درمان در استقرار، گذاشتن متغیر در Secret است. نبود فایل در `spring.config.import` خطای `ConfigDataLocationNotFoundException` می‌دهد تا فرآیند با پیش‌فرض خاموش بالا نیاید. فایل خالی یعنی «هست و کلیدی ندارد» و با فایل غایب یکی نیست.
+جور شدن ناخواسته یعنی عقب‌نشینی MissingBean رخ نداده و نمونهٔ دوم هم ساخته شده. Endpoint به نام `conditions` همان گزارش را بعد از Ready می‌دهد. Exposure دائمی ندهید. `spring.autoconfigure.exclude` حذف جراحی یک کلاس است. اول ببینید کدام شرط مثبت شده.
+
+بعضی استثناها را `FailureAnalyzer` به Description و Action ترجمه می‌کند. پورت اشغال، کلید نامعتبر، DataSource بدون نشانی. اگر Action با محیط شما جور نبود، به `Caused by` برگردید و PropertySource مؤثر را از گزارش Environment بردارید. `Could not resolve placeholder 'SHOP_CLIENT_BASE_URL'` یعنی کلید در هیچ لایه نیست و پیش‌فرض هم ندارد.
+
+نشانی تولید را داخل کد نگذارید. تست اغلب کلید را در `application-test.yml` دارد و خوشه Profile پیش‌فرض است و متغیر را تزریق نکرده. این شکست refresh است، نه باگ `place`. درمان در استقرار، گذاشتن متغیر در Secret است. نبود فایل در `spring.config.import` خطای `ConfigDataLocationNotFoundException` می‌دهد تا فرآیند با پیش‌فرض خاموش بالا نیاید. فایل خالی یعنی «هست و کلیدی ندارد» و با فایل غایب یکی نیست.
 
 ## ۲۲.۳ سبزِ لپ‌تاپ در خوشه می‌شکند
 
-`spring.main.lazy-initialization=true` Ready را زودتر می‌رساند و سازندهٔ خراب را به اولین درخواست موکول می‌کند. `spring.jpa.open-in-view` پیش‌فرض روشن، نشست پایگاه را تا پایان پاسخ باز نگه می‌دارد و Pool خالی می‌شود. DevTools داخل Artifact تولید ClassLoader را بازنشانی می‌کند و Scope آن فقط توسعه است. دو binding برای SLF4J هشدار شروع و گاهی لاگ گم‌شده می‌دهد. BOM باید یک پیاده‌سازی را نگه دارد. `NoSuchMethodError` بعد از Ready تعارض نسخه روی Classpath است. درخت وابستگی را با BOM مقایسه کنید. `server.port=0` در تست مفید است و در استقرار Probe آدرس ثابت را گم می‌کند. Health کلی `DOWN` به‌خاطر Indicator غیرحیاتی نباید Liveness را بکشد. Graceful Shutdown خاموش زیر کوبرنتیس، SIGTERM اتصال جاری ۴۲ را می‌برد. مهلت سکو باید از مهلت سرور بزرگ‌تر باشد. `include: "*"` روی پورت API، `env` و `heapdump` را در شبکهٔ کاربر می‌گذارد.
+`spring.main.lazy-initialization=true` Ready را زودتر می‌رساند و سازندهٔ خراب را به اولین درخواست موکول می‌کند. `spring.jpa.open-in-view` پیش‌فرض روشن، نشست پایگاه را تا پایان پاسخ باز نگه می‌دارد و Pool خالی می‌شود. DevTools داخل Artifact تولید ClassLoader را بازنشانی می‌کند و Scope آن فقط توسعه است. دو binding برای SLF4J هشدار شروع و گاهی لاگ گم‌شده می‌دهد.
+
+BOM باید یک پیاده‌سازی را نگه دارد. `NoSuchMethodError` بعد از Ready تعارض نسخه روی Classpath است. درخت وابستگی را با BOM مقایسه کنید. `server.port=0` در تست مفید است و در استقرار Probe آدرس ثابت را گم می‌کند.
+
+Health کلی `DOWN` به‌خاطر Indicator غیرحیاتی نباید Liveness را بکشد. Graceful Shutdown خاموش زیر کوبرنتیس، SIGTERM اتصال جاری ۴۲ را می‌برد. مهلت سکو باید از مهلت سرور بزرگ‌تر باشد. `include: "*"` روی پورت API، `env` و `heapdump` را در شبکهٔ کاربر می‌گذارد.
 
 `BufferingApplicationStartup` گام‌های شروع را در Endpoint به نام `startup` نشان می‌دهد و به Actuator نیاز دارد. گام طولانی را به نام Bean نسبت دهید. ساخت کلاینت شبکه داخل `@Bean` شروع را به شبکه گره می‌زند. بافر را بعد از حادثه بردارید.
 

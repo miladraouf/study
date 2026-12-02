@@ -40,7 +40,9 @@
 
 شرط‌ها هنگام پردازش پیکربندی در refresh ارزیابی می‌شوند، نه وقتی ۴۲ `POST` می‌زند. نتیجه این است که BeanDefinition یا ثبت می‌شود یا هرگز وجود ندارد. ارزان‌ترین شکست، شکست شرط است. نمونه‌ای ساخته نمی‌شود و `@PostConstruct`ای در کار نیست. پورت ممکن است بالا بیاید و سرویس داده غایب باشد، یا خود Startup بمیرد اگر چیز دیگری همان Bean را اجباری خواسته باشد.
 
-`@ConditionalOnClass` می‌پرسد کلاس روی Classpath قابل Load است یا نه. `@ConditionalOnMissingClass` می‌پرسد آیا عمداً غایب است. `@ConditionalOnBean` می‌پرسد Bean دیگری همین حالا ثبت شده یا نه. `@ConditionalOnMissingBean` می‌پرسد کاربر خودش این نوع را تعریف نکرده. `@ConditionalOnProperty` به Environment نگاه می‌کند. `@ConditionalOnWebApplication` می‌پرسد Context وب است یا نه. شرط روی `@Bean` فقط همان متد را فیلتر می‌کند. شرط روی کلاس اگر بشکند، هیچ متد `@Bean` آن کلاس پردازش نمی‌شود. یک پرچم `shop.ds.enabled` که true نباشد، کل پیکربندی اتصال را کنار می‌گذارد و سفارش به استخر نمی‌رسد.
+`@ConditionalOnClass` می‌پرسد کلاس روی Classpath قابل Load است یا نه. `@ConditionalOnMissingClass` می‌پرسد آیا عمداً غایب است. `@ConditionalOnBean` می‌پرسد Bean دیگری همین حالا ثبت شده یا نه. `@ConditionalOnMissingBean` می‌پرسد کاربر خودش این نوع را تعریف نکرده.
+
+`@ConditionalOnProperty` به Environment نگاه می‌کند. `@ConditionalOnWebApplication` می‌پرسد Context وب است یا نه. شرط روی `@Bean` فقط همان متد را فیلتر می‌کند. شرط روی کلاس اگر بشکند، هیچ متد `@Bean` آن کلاس پردازش نمی‌شود. یک پرچم `shop.ds.enabled` که true نباشد، کل پیکربندی اتصال را کنار می‌گذارد و سفارش به استخر نمی‌رسد.
 
 ## ۱۶.۲ فهرست imports اسکن پکیج شما نیست
 
@@ -52,7 +54,9 @@
 
 ## ۱۶.۳ الگوی اتصال، و دو استخر وقتی شرط نوع را عوضی می‌خواند
 
-الگوی ذهنی `DataSourceAutoConfiguration` این است. کلاس‌های JDBC روی Classpath باشند. نوع Context اجازه بدهد. اگر کاربر DataSource نداده، از `spring.datasource` یکی بسازید. اگر URL نباشد، در حالت غیر embedded شکست قابل‌فهم بدهید، نه یک اتصال پوچ. «Starter JPA را اضافه کردم و برنامه بالا نیامد» اغلب شرط ویژگی است، نه خراب بودن Hibernate. چرخهٔ اتصال بعد از ساخته شدن Bean شروع می‌شود و مال [java-persistence](../java-persistence/00-README.md) است، نه مال این شرط.
+الگوی ذهنی `DataSourceAutoConfiguration` این است. کلاس‌های JDBC روی Classpath باشند. نوع Context اجازه بدهد. اگر کاربر DataSource نداده، از `spring.datasource` یکی بسازید.
+
+اگر URL نباشد، در حالت غیر embedded شکست قابل‌فهم بدهید، نه یک اتصال پوچ. «Starter JPA را اضافه کردم و برنامه بالا نیامد» اغلب شرط ویژگی است، نه خراب بودن Hibernate. چرخهٔ اتصال بعد از ساخته شدن Bean شروع می‌شود و مال [java-persistence](../java-persistence/00-README.md) است، نه مال این شرط.
 
 `@ConditionalOnBean` در کد خودتان شکننده است، چون به ترتیب ثبت تکیه دارد. برای اپ معمولی، `@Autowired` اجباری در سازنده صادق‌تر است. اگر Bean نباشد، همان Startup با نبود وابستگی می‌میرد و ۴۲ به فرآیند نیمه‌بالا نمی‌رسد.
 

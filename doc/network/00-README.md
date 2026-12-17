@@ -36,6 +36,7 @@
 |--------|--------|
 | [computers-networks](computers-networks/00-README.md) | CPU/RAM، شبکه، اینترنت و فرمان‌های روزمره |
 | [communication-protocols](communication-protocols/00-README.md) | TCP/UDP، HTTP، TLS، gRPC و انتخاب پروتکل |
+| [grpc](grpc/00-README.md) | gRPC از عادت REST تا قرارداد، مهلت و لبه |
 | [message-brokers](message-brokers/00-README.md) | Queue، Pub/Sub، Kafka، RabbitMQ و EDA |
 | [ssh](ssh/00-README.md) | دسترسی امن، Tunnel و عملیات SSH |
 
@@ -43,5 +44,6 @@
 
 1. `computers-networks` اگر مبانی ماشین/شبکه ضعیف است
 2. `communication-protocols` برای لایهٔ Application
-3. `message-brokers` وقتی ارتباط Async نیاز است
-4. `ssh` برای دسترسی عملیاتی به سرور
+3. `grpc` اگر فقط REST بلد هستید و تماس داخلی را می‌خواهید عمیق ببینید
+4. `message-brokers` وقتی ارتباط Async نیاز است
+5. `ssh` برای دسترسی عملیاتی به سرور
